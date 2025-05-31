@@ -2,45 +2,50 @@
 
 ## Overview
 
-The Booksmith project is organized using a modular, adapter-based architecture with a fluent API design. This document outlines the proposed code structure and organization to support the project's requirements, focusing on EPUB and Gitbook as primary output formats.
+The Booksmith project is organized using a modular, format-centric architecture with a functional API design. This document outlines the code structure and organization to support the project's requirements, focusing on conversion between formats with a standardized Book format as the intermediate representation.
+The Booksmith project is organized using a modular, format-centric architecture with a functional API design. This document outlines the code structure and organization to support the project's requirements, focusing on conversion between formats with a standardized Book format as the intermediate representation.
+The Booksmith project is organized using a modular, functional architecture with a consistent data flow pattern. This document outlines the code structure and organization to support the project's requirements, focusing on a clear transformation pipeline:
+
+```
+[word|pdf|epub] -> Book (internal format) -> [epub|gitbook]
+```
+The Booksmith project is organized using a functional approach with a central "Book" format as the core data structure. This document outlines the code structure and organization to support the project's requirements, focusing on EPUB and Gitbook as primary output formats.
 
 ## Directory Structure
 
 ```
 booksmith/
 ├── src/
-│   ├── adapters/             # Format-specific adapters
-│   │   ├── input/            # Input format adapters
-│   │   │   ├── epub/         # EPUB input adapter
-│   │   │   ├── pdf/          # PDF input adapter
-│   │   │   ├── docx/         # DOCX input adapter
-│   │   │   └── markdown/     # Markdown input adapter
-│   │   │
-│   │   └── output/           # Output format adapters
-│   │       ├── epub/         # EPUB output adapter
-│   │       └── gitbook/      # Gitbook output adapter
+│   ├── importers/            # Format-specific importers
+│   │   ├── epub/             # EPUB importer
+│   │   ├── pdf/              # PDF importer
+│   │   ├── docx/             # DOCX importer
+│   │   └── markdown/         # Markdown importer
+│   │
+│   ├── exporters/            # Format-specific exporters
+│   │   ├── epub/             # EPUB exporter
+│   │   └── gitbook/          # Gitbook exporter
 │   │
 │   ├── core/                 # Core functionality
-│   │   ├── book.js           # Book class implementation
-│   │   ├── metadata.js       # Metadata handling
-│   │   ├── content.js        # Content management
-│   │   └── assets.js         # Asset management
+│   │   ├── book.js           # Book format definition and operations
+│   │   ├── metadata.js       # Metadata handling utilities
+│   │   ├── content.js        # Content management utilities
+│   │   └── assets.js         # Asset management utilities
 │   │
 │   ├── utils/                # Utility functions
 │   │   ├── file.js           # File operations
 │   │   ├── parser.js         # Parsing utilities
-│   │   ├── converter.js      # Format conversion utilities
 │   │   └── validators.js     # Validation utilities
 │   │
 │   ├── cli/                  # CLI commands
 │   │   ├── index.js          # CLI entry point
 │   │   ├── init.js           # Initialize command
-│   │   ├── compile.js        # Compile command
+│   │   ├── export.js         # Export command
 │   │   ├── import.js         # Import command
 │   │   ├── serve.js          # Serve command
 │   │   └── clean.js          # Clean command
 │   │
-│   ├── processors/           # Content processing pipelines
+│   ├── processors/           # Book processing functions
 │   │   ├── cleanup.js        # Content cleanup
 │   │   ├── structuring.js    # Content structuring
 │   │   ├── vectorization.js  # Vector embedding support
@@ -59,7 +64,8 @@ booksmith/
 │
 └── tests/                    # Test files
     ├── unit/                 # Unit tests
-    │   ├── adapters/         # Tests for adapters
+    │   ├── importers/        # Tests for importers
+    │   ├── exporters/        # Tests for exporters
     │   ├── core/             # Tests for core functionality
     │   └── utils/            # Tests for utilities
     │
@@ -68,201 +74,271 @@ booksmith/
         └── workflows/        # Tests for end-to-end workflows
 ```
 
-## Fluent API Design
+## Functional API Design
 
-The Booksmith API uses a fluent interface pattern to enable method chaining:
+The Booksmith API uses a functional approach with the "Book" format as the central data structure:
 
 ```javascript
-// Example API usage
-book()
-  .from('path/to/source.epub')
-  .extract({ splitByChapter: true })
-  .to('path/to/output');
+// Import from an existing format to Book format
+const book = await importBook('path/to/source.epub');
 
-// Bundle example
-book()
-  .from('path/to/markdown')
-  .bundle({ format: 'epub', toc: true })
-  .to('path/to/output.epub');
+// Save the Book format
+await saveBook(book, 'book-directory');
+
+// Load a Book from disk
+const loadedBook = await loadBook('book-directory');
+
+// Process the Book
+const validatedBook = validateBook(book);
+const cleanedBook = cleanBook(book);
+
+// Export from Book to an output format
+await exportBook(book, 'path/to/output.epub', { format: 'epub' });
 ```
 
-### Core Book Function
+### Core Functions
 
-The main entry point of the API is the `book()` function which returns a chainable Book object:
+The main functions in the API work with the Book format:
 
 ```javascript
 /**
- * Creates a new Book instance with a fluent API
+ * Import from an external format to Book format
  * 
- * @returns {BookAPI} - A chainable Book API object
+ * @param {string} source - Source path
+ * @param {Object} options - Import options
+ * @returns {Promise<Book>} - A Book object
  */
-function book() {
-  const bookInstance = new Book();
-  
-  return {
-    // Source methods
-    from: (source) => { /* Load from source */ return this; },
-    
-    // Action methods
-    bundle: (options) => { /* Bundle to output format */ return this; },
-    extract: (options) => { /* Extract to markdown */ return this; },
-    split: (options) => { /* Split content */ return this; },
-    clean: (options) => { /* Clean content */ return this; },
-    fix: (options) => { /* Fix issues */ return this; },
-    
-    // Output method
-    to: (destination) => { /* Save to destination */ }
-  };
+async function importBook(source, options = {}) {
+  /* Determine format and use appropriate importer */
+}
+
+/**
+ * Export from Book format to an external format
+ * 
+ * @param {Book} book - Book object
+ * @param {string} destination - Destination path
+ * @param {Object} options - Export options (including format)
+ * @returns {Promise<string>} - Path to the output
+ */
+async function exportBook(book, destination, options = {}) {
+  /* Use appropriate exporter based on options.format */
+}
+
+/**
+ * Save a Book to disk in the internal format
+ * 
+ * @param {Book} book - Book object
+ * @param {string} path - Path to save to
+ */
+async function saveBook(book, path) {
+  /* Save metadata and content to disk */
+}
+
+/**
+ * Load a Book from disk
+ * 
+ * @param {string} path - Path to load from
+ * @returns {Promise<Book>} - A Book object
+ */
+async function loadBook(path) {
+  /* Load metadata and content from disk */
 }
 ```
 
 ## Module Dependencies
 
 ```
-                             ┌─────────┐
-                             │   CLI   │
-                             └────┬────┘
-                                  │
-                                  ▼
-┌─────────────────┐      ┌────────────────┐      ┌─────────────┐
-│ Input Adapters  │◄─────┤  Book API      ├─────►│  Output     │
-└─────┬───────────┘      └────────┬───────┘      │  Adapters   │
-      │                           │              └─────────────┘
-      │                           │
-      │                           ▼
-┌─────▼───────────┐      ┌────────────────┐
-│ Parser Utilities│      │ Core Managers  │
-└─────────────────┘      │ (Metadata,     │
-                         │  Content,      │
-                         │  Assets)       │
-                         └────────┬───────┘
-                                  │
-                                  ▼
-                         ┌────────────────┐
-                         │   Processors   │
-                         │   (Cleanup,    │
-                         │   Enhancement) │
-                         └────────────────┘
+                         ┌─────────┐
+                         │   CLI   │
+                         └────┬────┘
+                              │
+                              ▼
+┌─────────────┐      ┌────────────────┐      ┌─────────────┐
+│  Importers  │─────►│  Book Format   │─────►│  Exporters  │
+└─────────────┘      └────────┬───────┘      └─────────────┘
+                              │
+                              ▼
+                     ┌────────────────┐
+                     │   Processors   │
+                     │   (Validate,   │
+                     │    Clean,      │
+                     │    Split)      │
+                     └────────────────┘
+                              │
+                              ▼
+                     ┌────────────────┐
+                     │   Utilities    │
+                     │   (File I/O,   │
+                     │    Parsing)    │
+                     └────────────────┘
 ```
 
 ## Key Components
 
-### Book Class
+### Book Format
 
-The `Book` class is the internal data structure that represents a book:
+The `Book` format is the central data structure that represents a book:
 
 ```javascript
-class Book {
-  constructor(options = {}) {
-    this.metadata = options.metadata || {};
-    this.contents = options.contents || [];
-    this.assets = options.assets || [];
-    this.config = options.config || {};
-    this.id = options.id || generateId();
-  }
+/**
+ * Book format - the core data structure
+ */
+const book = {
+  // Core metadata
+  metadata: {
+    title: "Book Title",
+    author: "Author Name",
+    description: "Book description",
+    language: "en",
+    // Additional metadata fields
+  },
   
-  // Core methods for manipulating the book
-  addContent(content) { /* ... */ }
-  removeContent(id) { /* ... */ }
-  setMetadata(key, value) { /* ... */ }
-  addAsset(asset) { /* ... */ }
-  organize() { /* ... */ }
-}
+  // Content items (chapters, sections, etc.)
+  contents: [
+    {
+      id: "chapter-1",
+      file: "chapter1.md",
+      title: "Chapter 1",
+      order: 1,
+      type: "md",
+      content: "# Chapter 1\n\nContent goes here..."
+    },
+    // More content items
+  ],
+  
+  // Assets (images, etc.)
+  assets: [
+    {
+      id: "image-1",
+      file: "assets/image1.png",
+      type: "image/png"
+    },
+    // More assets
+  ]
+};
 ```
 
-### BookAPI Wrapper
+### Importers
 
-The `BookAPI` is a wrapper around the Book class that provides the fluent interface:
-
-```javascript
-class BookAPI {
-  constructor() {
-    this._book = new Book();
-    this._source = null;
-    this._destination = null;
-    this._actions = [];
-  }
-
-  // Source loaders
-  from(source) {
-    this._source = source;
-    this._actions.push({ type: 'load', source });
-    return this;
-  }
-  
-  // Actions
-  bundle(options = {}) {
-    this._actions.push({ type: 'bundle', options });
-    return this;
-  }
-  
-  extract(options = {}) {
-    this._actions.push({ type: 'extract', options });
-    return this;
-  }
-  
-  // Additional actions (split, clean, fix, etc.)
-  // ...
-  
-  // Output destination
-  to(destination) {
-    this._destination = destination;
-    // Execute all actions in the chain
-    return this._execute();
-  }
-  
-  // Private method to execute the action chain
-  async _execute() {
-    try {
-      // Process all actions in sequence
-      // ...
-      return result;
-    } catch (error) {
-      throw new Error(`BookAPI error: ${error.message}`);
-    }
-  }
-}
-```
-
-### Format Adapters
-
-#### Input Adapters
-
-Input adapters convert source formats to the Book object:
+Importers convert from external formats to our Book format:
 
 ```javascript
-class InputAdapter {
-  // Convert source format to Book object
-  async load(source, options) { /* ... */ }
+/**
+ * Base importer class
+ */
+class Importer {
+  // Returns whether this importer can handle the given source
+  canImport(source) { /* ... */ }
+  
+  // Imports from source to our internal book format
+  async import(source, options = {}) { /* ... */ }
+  
+  // Validates the source without fully processing it
+  async validate(source) { /* ... */ }
 }
 
-class EpubInputAdapter extends InputAdapter {
-  async load(source, options) {
-    // EPUB-specific implementation
+/**
+ * EPUB Importer implementation
+ */
+class EPUBImporter extends Importer {
+  // Specific implementation for EPUB format
+  async import(source, options = {}) {
+    // Load and extract EPUB content
+    // Convert to Book format
+    return book;
   }
 }
 ```
 
-#### Output Adapters
+### Exporters
 
-Output adapters convert the Book object to target formats:
+Exporters convert from our Book format to external formats:
 
 ```javascript
-class OutputAdapter {
-  // Convert Book object to target format
-  async save(book, destination, options) { /* ... */ }
+/**
+ * Base exporter class
+ */
+class Exporter {
+  // Returns whether this exporter can handle the given format
+  canExport(format) { /* ... */ }
+  
+  // Exports from our book format to the target format
+  async export(book, destination, options = {}) { /* ... */ }
 }
 
-class EpubOutputAdapter extends OutputAdapter {
-  async save(book, destination, options) {
-    // EPUB-specific implementation
+/**
+ * EPUB Exporter implementation
+ */
+class EPUBExporter extends Exporter {
+  // Specific implementation for EPUB format
+  async export(book, destination, options = {}) {
+    // Convert from Book format to EPUB
+    // Write to destination
+    return destinationPath;
   }
 }
+```
 
-class GitbookOutputAdapter extends OutputAdapter {
-  async save(book, destination, options) {
-    // Gitbook-specific implementation
+### Processors
+
+Processors transform the Book format in various ways:
+
+```javascript
+/**
+ * Validate a book
+ * 
+ * @param {Book} book - Book to validate
+ * @param {Object} options - Validation options
+ * @returns {Object} Validation results
+ */
+function validateBook(book, options = {}) {
+  const results = {
+    isValid: true,
+    issues: [],
+    warnings: []
+  };
+  
+  // Validate metadata
+  if (!book.metadata?.title) {
+    results.isValid = false;
+    results.issues.push({
+      type: 'metadata',
+      severity: 'error',
+      message: 'Book title is missing'
+    });
   }
+  
+  // Validate content
+  if (!book.contents?.length) {
+    results.isValid = false;
+    results.issues.push({
+      type: 'content',
+      severity: 'error',
+      message: 'Book has no content'
+    });
+  }
+  
+  return results;
+}
+
+/**
+ * Clean a book's content
+ * 
+ * @param {Book} book - Book to clean
+ * @param {Object} options - Cleaning options
+ * @returns {Book} Cleaned book
+ */
+function cleanBook(book, options = {}) {
+  // Create a deep copy to avoid mutations
+  const cleanedBook = JSON.parse(JSON.stringify(book));
+  
+  // Clean content
+  cleanedBook.contents = cleanedBook.contents.map(content => {
+    // Perform cleaning operations
+    return content;
+  });
+  
+  return cleanedBook;
 }
 ```
 
@@ -273,37 +349,65 @@ The codebase is designed to be used both as a library and as a CLI tool:
 ### Library Usage
 
 ```javascript
-import { book } from 'booksmith';
+import { importBook, exportBook, validateBook, saveBook, loadBook } from 'booksmith';
 
-// Extract from EPUB to Markdown
-await book()
-  .from('path/to/book.epub')
-  .extract()
-  .to('path/to/markdown');
+// Import from EPUB to Book format
+const book = await importBook('path/to/book.epub');
 
-// Bundle Markdown to EPUB
-await book()
-  .from('path/to/markdown')
-  .bundle({ format: 'epub' })
-  .to('path/to/book.epub');
+// Save Book format to disk
+await saveBook(book, 'book-directory');
+
+// Validate a book
+const validationResults = validateBook(book);
+console.log(validationResults);
+
+// Load a book from disk
+const loadedBook = await loadBook('book-directory');
+
+// Export Book to EPUB
+await exportBook(loadedBook, 'path/to/book.epub', { format: 'epub' });
 ```
 
 ### CLI Usage
 
 ```bash
-# Import from EPUB to Markdown
-booksmith import path/to/book.epub --out path/to/markdown
+# Import from EPUB to Book format
+booksmith import --source path/to/book.epub --output book-directory
 
-# Compile Markdown to EPUB
-booksmith compile path/to/markdown --format epub --out path/to/book.epub
+# Export Book format to EPUB
+booksmith export --source book-directory --format epub --output path/to/book.epub
+
+# Validate a Book
+booksmith validate --source book-directory
+
+# Clean a Book
+booksmith clean --source book-directory --output cleaned-book
 ```
 
 ## Extension Points
 
 The architecture is designed with several extension points:
 
-1. **New Format Adapters**: Add new input/output formats by implementing adapter interfaces
-2. **Content Processors**: Create custom processing pipelines
-3. **Enhancement Modules**: Add specialized content enhancement modules
+1. **New Importers**: Add support for new input formats by creating new importers
+2. **New Exporters**: Add support for new output formats by creating new exporters
+3. **Book Processors**: Create new processors that transform the Book format
+4. **Enhancement Modules**: Add specialized content enhancement capabilities
 
-Each extension point follows a plugin-like architecture that allows for modular development and easy integration.
+The functional design with well-defined interfaces makes extending the system straightforward:
+
+```javascript
+// Add a new importer
+registerImporter('docx', new DocxImporter());
+
+// Add a new exporter
+registerExporter('pdf', new PDFExporter());
+
+// Add a new processor
+function enrichBookWithAI(book) {
+  // Process book with AI enhancements
+  return enhancedBook;
+}
+
+// Use the new processor
+const enrichedBook = enrichBookWithAI(book);
+```

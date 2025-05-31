@@ -1,0 +1,76 @@
+# Booksmith LLM Coding Guidelines
+
+## Core Principles
+
+1. **Modularity**: Write small, focused modules that do one thing well
+2. **Simplicity**: Prefer simple approaches over complex ones
+3. **Readability**: Code should be easy to understand at a glance
+4. **Testability**: All functions should be easy to test in isolation
+5. **Consistency**: Follow established patterns throughout the codebase
+
+## Code Structure
+
+- **Functional Approach**: Prefer pure functions over stateful objects when possible
+- **Format-Centric Organization**: Group code by format with all related functionality together
+- **Shared Core**: Common operations go in the core modules
+- **Utility Functions**: Reusable helpers go in the utils directory
+
+## Function Design
+
+- Keep functions small and focused on a single task
+- Aim for functions under 25 lines of code where possible
+- Use descriptive function and parameter names
+- Add JSDoc comments to all exported functions
+- Use default parameters for optional values
+- Return early to avoid deep nesting
+
+## Asynchronous Code
+
+- Use async/await for asynchronous operations for readability
+- Avoid unnecessary async functions when operations can be synchronous
+- Handle errors with try/catch blocks at appropriate levels
+- Avoid excessive promise chains
+
+## Data Flow
+
+- Maintain a clear transformation pipeline:
+  ```
+  [source format] -> Book -> [target format]
+  ```
+- Use consistent data structures throughout the codebase
+- Be explicit about data transformations
+- Minimize side effects
+
+## JavaScript Practices
+
+- Use modern ES6+ features appropriately
+- Use const by default, let when needed, never var
+- Use object destructuring for cleaner function parameters
+- Use spread/rest operators for cleaner object manipulation
+- Use optional chaining and nullish coalescing where appropriate
+
+## Testing
+
+- Write unit tests for every function
+- Mock file system operations and external dependencies
+- Use descriptive test names that explain expected behavior
+- Group related tests together
+
+## File Structure
+
+- Use consistent file organization within each format module
+- Keep related code together
+- Export a consistent interface from each format module
+
+## Error Handling
+
+- Provide meaningful error messages
+- Include context in errors (e.g., file paths, format names)
+- Handle expected failure cases gracefully
+- Let unexpected errors propagate with proper context
+
+## Performance Considerations
+
+- Consider file size when handling large books
+- Process files incrementally when possible
+- Avoid loading entire books into memory when streaming is possible
