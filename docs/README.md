@@ -1,109 +1,71 @@
 # Booksmith
 
-Objective:
+## Goals and Objectives
 
-- Use markdown or variants like Rmarkdown, Jupyter notebooks, to write documentation.
-- Use a single source to generate multiple outputs like HTML, PDF, EPUB, Gitbook etc.
-- Users should be able to focus on content and not worry about the output format or styling.
+Booksmith is a tool designed to simplify the process of working with books and documentation in various formats. The primary objectives are:
 
-## Anatomy
+1. **Format-Agnostic Content Creation**: Allow authors to focus on content rather than formatting, using Markdown or variants like Rmarkdown and Jupyter notebooks.
 
-A book consists of the following:
+2. **Multi-Format Support**: Provide seamless conversion between different document formats including:
+   - Markdown → EPUB/PDF/HTML
+   - EPUB → Markdown structure
+   - PDF → Markdown structure
+   - DOC/DOCX → Markdown structure
 
-- content: A folder containing the actual content of the book. This includes chapters preface, introduction, afterword etc.
-- assets: A folder containing images, stylesheet
-- metadata: A file containing metadata about the book like title, author, description etc.
-- configuration: An optional configuration that can be used to customize the output of the book.
+3. **Content Organization**: Help authors organize their content with proper structure, metadata, and assets in a standardized way.
 
-## Approach
+4. **Content Cleanup**: Provide tools to clean up and improve messy content from existing books, especially those in EPUB format.
 
-- Write content in markdown, Rmarkdown, or jupyter notebooks
-- Each segment of the book is a separate file in the content folder. Sub folders can be used to further organize the content.
-- Folders should include an index file that contains metadata about the folder.
-- Users should prefix each file with a number to indicate the order of the segments.
-- Users can add metadata to each segment using frontmatter. Frontmatter can be used to override the order of the segments and can be used to rename the segment file.
+5. **Vectorization Support**: Enable the creation of structured book data that can be used for vector embeddings and retrieval.
 
-## Guidelines
+## Core Features
 
-Using adapters would enable us to build a flexible system that can support multiple input and output formats.
+- **Format Conversion**: Convert between different document formats while preserving structure, content, and metadata
+- **Content Extraction**: Extract and organize text, images, and metadata from various document formats
+- **Content Organization**: Organize content into a structured Markdown project with proper metadata
+- **Content Enhancement**: Clean up and improve the quality of extracted content
+- **Publishing**: Export organized content into polished output formats
 
-- Use adapters for different output formats like HTML, PDF, EPUB, Gitbook etc.
-- Use adapters to handle conversion of markdown, rmarkdown, jupyter notebooks to the desired output format.
+## Use Cases
 
-## Structure
+1. **Book Authoring**: Write books in Markdown and export to publication-quality formats
+2. **Documentation Management**: Maintain documentation in a format-agnostic way
+3. **Content Restoration**: Clean up poorly formatted EPUBs or other documents
+4. **Content Analysis**: Prepare content for AI analysis through structured extraction
+5. **Publishing Workflow**: Streamline the process from content creation to publication
 
-Given a folder of files and a metadata file, we can build a book object with the structure below. Additional properties can be added to each file. This metadata can eb further used by adapters to generate the desired output.
+## Architecture
 
-### Folder structure
+Booksmith uses a modular adapter-based architecture that allows for:
+
+- Input adapters for different source formats (PDF, EPUB, DOC, etc.)
+- Output adapters for different target formats (EPUB, PDF, HTML, etc.)
+- Processing pipelines that transform and enhance content
+- A unified book object model for consistent representation
+
+## Project Structure
 
 ```
 book-project/
-├── content/
+├── content/           # Book content in Markdown
 │   ├── 01-preface.md
 │   ├── 02-introduction.md
 │   └── 03-chapters/
 │       ├── 01-chapter1.md
 │       ├── 02-chapter2.md
 │       └── 03-chapter3.md
-├── assets/
+├── assets/            # Images, styles, and other assets
 │   ├── images/
 │   └── styles/
-├── metadata.json
-├── config.json
-└── .build/
+├── metadata.json      # Book metadata
+├── config.json        # Configuration options
+└── .build/            # Build outputs (generated)
 ```
 
-### Metadata
+## Getting Started
 
-```js
-{
-  metadata: {
-    title: "Book Title",
-    author: "Author Name",
-    description: "A short description of the book",
-    cover: "path/to/cover/image",
-    tags: ["tag1", "tag2"],
-    categories: ["category1", "category2"],
-  },
-  content: [
-    {
-      file: "path/to/01-preface.md",
-      order: 1,
-      type: "preface",
-      title: "Preface",
-    },
-    {
-      file: "path/to/02-introduction.md",
-      order: 2,
-      type: "introduction",
-      title: "Introduction",
-    },
-    {
-      file: "path/to/03-chapters/01-chapter1.md",
-      order: 3,
-      type: "chapter",
-      title: "Chapter 1",
-    },
-    {
-      file: "path/to/03-chapters/02-chapter2.md",
-      order: 4,
-      type: "chapter",
-      title: "Chapter 2",
-    },
-    {
-      file: "path/to/03-chapters/03-chapter3.md",
-      order: 5,
-      type: "chapter",
-      title: "Chapter 3",
-    },
-    {
-      file: "path/to/04-afterword.md",
-      order: 6,
-      type: "afterword",
-      title: "Afterword",
-    },
-  ]
-}
-```
+See the [requirements](requirements.md) for detailed information on supported formats and features.
 
-Different books can have different metadata and content structure. Adapters can be used to handle the conversion of the content to the desired output format.
+For information about the codebase organization, see the [structure](structure.md) document.
+
+To understand the implementation roadmap, see the [plan](plan.md) document.
