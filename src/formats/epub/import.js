@@ -1,8 +1,6 @@
-import { v4 as uuid } from '@lukeed/uuid/secure'
 import AdmZip from 'adm-zip'
 import path from 'path'
-import fs from 'fs/promises'
-import { marked } from 'marked'
+
 import { JSDOM } from 'jsdom'
 import { convertOpfToMetadata } from './opf.js'
 import { getInfoFromName } from '../../core/book.js'

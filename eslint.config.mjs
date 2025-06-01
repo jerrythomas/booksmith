@@ -2,7 +2,6 @@ import globals from 'globals'
 import pluginJs from '@eslint/js'
 
 export default [
-  { languageOptions: { globals: globals.browser } },
   pluginJs.configs.recommended,
   {
     ignores: [
@@ -23,9 +22,9 @@ export default [
         sourceType: 'module'
       },
       globals: {
-        browser: true,
-        es6: true,
-        node: true
+        ...globals.browser,
+        ...globals.es6,
+        ...globals.node
       }
     },
     rules: {
