@@ -98,4 +98,4 @@ export async function exportEpub(book, destination, options = {}) {
 	return writeEpub(data, source, destination, options)
 }
 
-export default { exportEpub }
+// No default export needed as we're using named exports

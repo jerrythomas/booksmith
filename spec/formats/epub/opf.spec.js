@@ -11,7 +11,7 @@ import {
 	extractDCMetadata,
 	extractIdentifierTags,
 	generateMetaTags
-} from '../src/opf.js'
+} from '../../../src/formats/epub/opf.js'
 
 describe('opf', () => {
 	describe('generateMetaTags', () => {

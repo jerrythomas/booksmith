@@ -46,7 +46,4 @@ export function generateHierarchicalTOC(contents, options = {}) {
 	return generateTOC(contents, options)
 }
 
-export default {
-	generateTOC,
-	generateHierarchicalTOC
-}
+// No default export needed as we're using named exports

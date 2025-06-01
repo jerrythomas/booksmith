@@ -277,4 +277,4 @@ async function writeBookToDisk(book, outputPath) {
 	}
 }
 
-export default { importEpub }
+// No default export needed as we're using named exports

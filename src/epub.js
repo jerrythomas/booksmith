@@ -1,5 +1,5 @@
 import { v4 as uuid } from '@lukeed/uuid/secure'
-import { getOPF } from './opf.js'
+import { getOPF } from './formats/epub/opf.js'
 import JSZip from 'jszip'
 import fs from 'fs'
 import path from 'path'
