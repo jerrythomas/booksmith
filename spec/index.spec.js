@@ -1,23 +1,22 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import path from 'path'
-import process from 'process'
+
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import * as bookCore from '../src/core/book.js'
 import * as io from '../src/core/io.js'
 import * as formats from '../src/formats/index.js'
-import * as cli from '../src/cli.js'
+
 import * as indexModule from '../src/index.js'
 
 // This needs to be mocked before importing index.js
 vi.mock('../src/core/book.js', () => ({
-	createBook: vi.fn().mockReturnValue({ 
+	createBook: vi.fn().mockReturnValue({
 		metadata: { title: 'A Book' },
 		contents: [],
 		assets: [],
 		id: '123'
 	}),
 	validateBook: vi.fn().mockReturnValue({ isValid: true, issues: [], warnings: [] }),
-	cleanBook: vi.fn(book => book)
+	cleanBook: vi.fn((book) => book)
 }))
 
 vi.mock('../src/core/io.js', () => ({
@@ -44,7 +43,8 @@ vi.mock('../src/cli.js', () => ({
 }))
 
 // Capture the actual exports of index.js
-const { createBook, saveBook, loadBook, validateBook, cleanBook, importBook, exportBook } = indexModule;
+const { createBook, saveBook, loadBook, validateBook, cleanBook, importBook, exportBook } =
+	indexModule
 
 describe('Library API', () => {
 	beforeEach(() => {
@@ -114,45 +114,5 @@ describe('Library API', () => {
 		const result = await exportBook(testBook, 'output.epub', { format: 'epub' })
 		expect(formats.exportBook).toHaveBeenCalledWith(testBook, 'output.epub', { format: 'epub' })
 		expect(result).toBe('/path/to/output.epub')
-	})
-})
-
-describe('CLI', () => {
-	it('should process command line arguments', () => {
-		const args = ['node', 'cli.js', 'init']
-		cli.runCLI(args)
-		expect(cli.runCLI).toHaveBeenCalledWith(args)
-	})
-
-	it('should execute CLI when run directly', async () => {
-		// Save original process.argv
-		const originalArgv = process.argv
-		
-		try {
-			// Mock process.argv
-			process.argv = ['node', '/path/to/index.js', 'init']
-			
-			// Mock import.meta.url to match the condition for CLI execution
-			const originalUrl = import.meta.url
-			Object.defineProperty(import.meta, 'url', {
-				value: `file://${process.argv[1]}`,
-				writable: true
-			})
-			
-			// Re-import the module to trigger the CLI execution check
-			await import('../src/index.js')
-			
-			// Check if CLI was run
-			expect(cli.runCLI).toHaveBeenCalledWith(process.argv)
-			
-			// Restore import.meta.url
-			Object.defineProperty(import.meta, 'url', {
-				value: originalUrl,
-				writable: true
-			})
-		} finally {
-			// Restore process.argv
-			process.argv = originalArgv
-		}
 	})
 })

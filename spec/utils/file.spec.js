@@ -48,22 +48,22 @@ describe('File Utilities', () => {
 
   describe('writeFile', () => {
     it('should write text content to a file', async () => {
-      // Mock directly instead of using spyOn since we're already mocking the module
-      fileUtils.makeDir = vi.fn().mockResolvedValue(undefined)
+      // Mock path.dirname to return a predictable value for testing
+      vi.spyOn(path, 'dirname').mockReturnValue('test')
       fs.writeFile.mockResolvedValue(undefined)
       
       await fileUtils.writeFile('test/file.txt', 'content')
       
       // Should create parent directory
-      expect(fileUtils.makeDir).toHaveBeenCalledWith('test')
+      expect(fs.mkdir).toHaveBeenCalledWith('test', { recursive: true })
       
       // Should write file with default encoding
       expect(fs.writeFile).toHaveBeenCalledWith('test/file.txt', 'content', 'utf8')
     })
 
     it('should write binary content', async () => {
-      // Mock directly
-      fileUtils.makeDir = vi.fn().mockResolvedValue(undefined)
+      // Mock path.dirname to return a predictable value for testing
+      vi.spyOn(path, 'dirname').mockReturnValue('test')
       fs.writeFile.mockResolvedValue(undefined)
       
       const binaryContent = Buffer.from('binary data')
@@ -74,8 +74,8 @@ describe('File Utilities', () => {
     })
 
     it('should throw errors', async () => {
-      // Mock directly
-      fileUtils.makeDir = vi.fn().mockResolvedValue(undefined)
+      // Mock path.dirname to return a predictable value for testing
+      vi.spyOn(path, 'dirname').mockReturnValue('test')
       fs.writeFile.mockRejectedValue(new Error('Write failed'))
       
       await expect(fileUtils.writeFile('test/file.txt', 'content'))
@@ -154,24 +154,27 @@ describe('File Utilities', () => {
 
     it('should list files recursively', async () => {
       // Mock recursive directory structure
-      fs.readdir.mockImplementation(async (dirPath) => {
+      fs.readdir.mockImplementation((dirPath) => {
         if (dirPath === '/test/dir') {
-          return [
+          return Promise.resolve([
             { name: 'file1.txt', isFile: () => true, isDirectory: () => false },
             { name: 'subdir', isFile: () => false, isDirectory: () => true }
-          ]
+          ])
         } else if (dirPath === '/test/dir/subdir') {
-          return [
+          return Promise.resolve([
             { name: 'file2.txt', isFile: () => true, isDirectory: () => false }
-          ]
+          ])
         }
-        return []
+        return Promise.resolve([])
       })
       
       // Mock path.join to combine paths
       vi.spyOn(path, 'join').mockImplementation((...args) => args.join('/'))
       
       const result = await fileUtils.listFiles('/test/dir', { recursive: true })
+      
+      // Ensure list is sorted for reliable test comparison
+      result.sort();
       
       expect(result).toEqual([
         '/test/dir/file1.txt',
