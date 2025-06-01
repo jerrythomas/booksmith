@@ -3,75 +3,36 @@
 ## Overview
 
 The Booksmith project is organized using a modular, format-centric architecture with a functional API design. This document outlines the code structure and organization to support the project's requirements, focusing on conversion between formats with a standardized Book format as the intermediate representation.
-The Booksmith project is organized using a modular, format-centric architecture with a functional API design. This document outlines the code structure and organization to support the project's requirements, focusing on conversion between formats with a standardized Book format as the intermediate representation.
-The Booksmith project is organized using a modular, functional architecture with a consistent data flow pattern. This document outlines the code structure and organization to support the project's requirements, focusing on a clear transformation pipeline:
+
+The core flow follows this pattern:
 
 ```
-[word|pdf|epub] -> Book (internal format) -> [epub|gitbook]
+[source format] -> Book format -> [target format]
 ```
-The Booksmith project is organized using a functional approach with a central "Book" format as the core data structure. This document outlines the code structure and organization to support the project's requirements, focusing on EPUB and Gitbook as primary output formats.
 
 ## Directory Structure
 
 ```
-booksmith/
-├── src/
-│   ├── importers/            # Format-specific importers
-│   │   ├── epub/             # EPUB importer
-│   │   ├── pdf/              # PDF importer
-│   │   ├── docx/             # DOCX importer
-│   │   └── markdown/         # Markdown importer
-│   │
-│   ├── exporters/            # Format-specific exporters
-│   │   ├── epub/             # EPUB exporter
-│   │   └── gitbook/          # Gitbook exporter
-│   │
-│   ├── core/                 # Core functionality
-│   │   ├── book.js           # Book format definition and operations
-│   │   ├── metadata.js       # Metadata handling utilities
-│   │   ├── content.js        # Content management utilities
-│   │   └── assets.js         # Asset management utilities
-│   │
-│   ├── utils/                # Utility functions
-│   │   ├── file.js           # File operations
-│   │   ├── parser.js         # Parsing utilities
-│   │   └── validators.js     # Validation utilities
-│   │
-│   ├── cli/                  # CLI commands
-│   │   ├── index.js          # CLI entry point
-│   │   ├── init.js           # Initialize command
-│   │   ├── export.js         # Export command
-│   │   ├── import.js         # Import command
-│   │   ├── serve.js          # Serve command
-│   │   └── clean.js          # Clean command
-│   │
-│   ├── processors/           # Book processing functions
-│   │   ├── cleanup.js        # Content cleanup
-│   │   ├── structuring.js    # Content structuring
-│   │   ├── vectorization.js  # Vector embedding support
-│   │   └── enhancement.js    # Content enhancement
-│   │
-│   ├── types.js              # TypeScript-like type definitions
-│   ├── constants.js          # Shared constants
-│   ├── index.js              # Library entry point
-│   └── cli.js                # CLI entry point (package.json "bin" target)
-│
-├── docs/                     # Documentation
-│   ├── README.md             # Overview and goals
-│   ├── requirements.md       # Detailed requirements
-│   ├── structure.md          # Code structure (this file)
-│   └── plan.md               # Implementation plan
-│
-└── tests/                    # Test files
-    ├── unit/                 # Unit tests
-    │   ├── importers/        # Tests for importers
-    │   ├── exporters/        # Tests for exporters
-    │   ├── core/             # Tests for core functionality
-    │   └── utils/            # Tests for utilities
-    │
-    └── integration/          # Integration tests
-        ├── cli/              # Tests for CLI commands
-        └── workflows/        # Tests for end-to-end workflows
+src/
+  formats/              - Format-specific modules
+    epub/
+      index.js          - Main exports (importBook, exportBook)
+      opf.js            - OPF file handling
+      toc.js            - TOC generation
+    markdown/
+      index.js          - Main exports
+      converter.js      - Markdown conversion utilities
+    pdf/
+      index.js          - Import only
+      parser.js         - PDF parsing utilities
+  core/                 - Core functionality
+    book.js             - Book creation and manipulation
+    io.js               - Book storage (saveBook, loadBook)
+  utils/                - Utility functions
+    validator.js        - Validation utilities
+    converter.js        - Shared conversion utilities
+  index.js              - Main API
+  cli.js                - CLI entry point
 ```
 
 ## Functional API Design
@@ -80,20 +41,20 @@ The Booksmith API uses a functional approach with the "Book" format as the centr
 
 ```javascript
 // Import from an existing format to Book format
-const book = await importBook('path/to/source.epub');
+const book = await importBook('path/to/source.epub')
 
 // Save the Book format
-await saveBook(book, 'book-directory');
+await saveBook(book, 'book-directory')
 
 // Load a Book from disk
-const loadedBook = await loadBook('book-directory');
+const loadedBook = await loadBook('book-directory')
 
 // Process the Book
-const validatedBook = validateBook(book);
-const cleanedBook = cleanBook(book);
+const validatedBook = validateBook(book)
+const cleanedBook = cleanBook(book)
 
 // Export from Book to an output format
-await exportBook(book, 'path/to/output.epub', { format: 'epub' });
+await exportBook(book, 'path/to/output.epub', { format: 'epub' })
 ```
 
 ### Core Functions
@@ -103,7 +64,7 @@ The main functions in the API work with the Book format:
 ```javascript
 /**
  * Import from an external format to Book format
- * 
+ *
  * @param {string} source - Source path
  * @param {Object} options - Import options
  * @returns {Promise<Book>} - A Book object
@@ -114,7 +75,7 @@ async function importBook(source, options = {}) {
 
 /**
  * Export from Book format to an external format
- * 
+ *
  * @param {Book} book - Book object
  * @param {string} destination - Destination path
  * @param {Object} options - Export options (including format)
@@ -126,7 +87,7 @@ async function exportBook(book, destination, options = {}) {
 
 /**
  * Save a Book to disk in the internal format
- * 
+ *
  * @param {Book} book - Book object
  * @param {string} path - Path to save to
  */
@@ -136,7 +97,7 @@ async function saveBook(book, path) {
 
 /**
  * Load a Book from disk
- * 
+ *
  * @param {string} path - Path to load from
  * @returns {Promise<Book>} - A Book object
  */
@@ -186,97 +147,61 @@ The `Book` format is the central data structure that represents a book:
 const book = {
   // Core metadata
   metadata: {
-    title: "Book Title",
-    author: "Author Name",
-    description: "Book description",
-    language: "en",
+    title: 'Book Title',
+    author: 'Author Name',
+    description: 'Book description',
+    language: 'en'
     // Additional metadata fields
   },
-  
+
   // Content items (chapters, sections, etc.)
   contents: [
     {
-      id: "chapter-1",
-      file: "chapter1.md",
-      title: "Chapter 1",
+      id: 'chapter-1',
+      file: 'chapter1.md',
+      title: 'Chapter 1',
       order: 1,
-      type: "md",
-      content: "# Chapter 1\n\nContent goes here..."
-    },
+      type: 'md',
+      content: '# Chapter 1\n\nContent goes here...'
+    }
     // More content items
   ],
-  
+
   // Assets (images, etc.)
   assets: [
     {
-      id: "image-1",
-      file: "assets/image1.png",
-      type: "image/png"
-    },
+      id: 'image-1',
+      file: 'assets/image1.png',
+      type: 'image/png'
+    }
     // More assets
   ]
+}
+```
+
+### Format Modules
+
+Each format module handles conversion to and from our Book format:
+
+```javascript
+// Example for a format supporting both import and export
+export default {
+  importBook(source, options) {
+    // Convert from this format to Book format
+  },
+
+  exportBook(book, destination, options) {
+    // Convert from Book format to this format
+  }
 };
-```
 
-### Importers
-
-Importers convert from external formats to our Book format:
-
-```javascript
-/**
- * Base importer class
- */
-class Importer {
-  // Returns whether this importer can handle the given source
-  canImport(source) { /* ... */ }
-  
-  // Imports from source to our internal book format
-  async import(source, options = {}) { /* ... */ }
-  
-  // Validates the source without fully processing it
-  async validate(source) { /* ... */ }
-}
-
-/**
- * EPUB Importer implementation
- */
-class EPUBImporter extends Importer {
-  // Specific implementation for EPUB format
-  async import(source, options = {}) {
-    // Load and extract EPUB content
-    // Convert to Book format
-    return book;
+// Example for a format supporting only import
+export default {
+  importBook(source, options) {
+    // Convert from this format to Book format
   }
-}
-```
-
-### Exporters
-
-Exporters convert from our Book format to external formats:
-
-```javascript
-/**
- * Base exporter class
- */
-class Exporter {
-  // Returns whether this exporter can handle the given format
-  canExport(format) { /* ... */ }
-  
-  // Exports from our book format to the target format
-  async export(book, destination, options = {}) { /* ... */ }
-}
-
-/**
- * EPUB Exporter implementation
- */
-class EPUBExporter extends Exporter {
-  // Specific implementation for EPUB format
-  async export(book, destination, options = {}) {
-    // Convert from Book format to EPUB
-    // Write to destination
-    return destinationPath;
-  }
-}
+  // No exportBook function indicates export not supported
+};
 ```
 
 ### Processors
@@ -286,7 +211,7 @@ Processors transform the Book format in various ways:
 ```javascript
 /**
  * Validate a book
- * 
+ *
  * @param {Book} book - Book to validate
  * @param {Object} options - Validation options
  * @returns {Object} Validation results
@@ -296,49 +221,49 @@ function validateBook(book, options = {}) {
     isValid: true,
     issues: [],
     warnings: []
-  };
-  
+  }
+
   // Validate metadata
   if (!book.metadata?.title) {
-    results.isValid = false;
+    results.isValid = false
     results.issues.push({
       type: 'metadata',
       severity: 'error',
       message: 'Book title is missing'
-    });
+    })
   }
-  
+
   // Validate content
   if (!book.contents?.length) {
-    results.isValid = false;
+    results.isValid = false
     results.issues.push({
       type: 'content',
       severity: 'error',
       message: 'Book has no content'
-    });
+    })
   }
-  
-  return results;
+
+  return results
 }
 
 /**
  * Clean a book's content
- * 
+ *
  * @param {Book} book - Book to clean
  * @param {Object} options - Cleaning options
  * @returns {Book} Cleaned book
  */
 function cleanBook(book, options = {}) {
   // Create a deep copy to avoid mutations
-  const cleanedBook = JSON.parse(JSON.stringify(book));
-  
+  const cleanedBook = JSON.parse(JSON.stringify(book))
+
   // Clean content
-  cleanedBook.contents = cleanedBook.contents.map(content => {
+  cleanedBook.contents = cleanedBook.contents.map((content) => {
     // Perform cleaning operations
-    return content;
-  });
-  
-  return cleanedBook;
+    return content
+  })
+
+  return cleanedBook
 }
 ```
 
@@ -349,23 +274,23 @@ The codebase is designed to be used both as a library and as a CLI tool:
 ### Library Usage
 
 ```javascript
-import { importBook, exportBook, validateBook, saveBook, loadBook } from 'booksmith';
+import { importBook, exportBook, validateBook, saveBook, loadBook } from 'booksmith'
 
 // Import from EPUB to Book format
-const book = await importBook('path/to/book.epub');
+const book = await importBook('path/to/book.epub')
 
 // Save Book format to disk
-await saveBook(book, 'book-directory');
+await saveBook(book, 'book-directory')
 
 // Validate a book
-const validationResults = validateBook(book);
-console.log(validationResults);
+const validationResults = validateBook(book)
+console.log(validationResults)
 
 // Load a book from disk
-const loadedBook = await loadBook('book-directory');
+const loadedBook = await loadBook('book-directory')
 
 // Export Book to EPUB
-await exportBook(loadedBook, 'path/to/book.epub', { format: 'epub' });
+await exportBook(loadedBook, 'path/to/book.epub', { format: 'epub' })
 ```
 
 ### CLI Usage
@@ -397,17 +322,17 @@ The functional design with well-defined interfaces makes extending the system st
 
 ```javascript
 // Add a new importer
-registerImporter('docx', new DocxImporter());
+registerImporter('docx', new DocxImporter())
 
 // Add a new exporter
-registerExporter('pdf', new PDFExporter());
+registerExporter('pdf', new PDFExporter())
 
 // Add a new processor
 function enrichBookWithAI(book) {
   // Process book with AI enhancements
-  return enhancedBook;
+  return enhancedBook
 }
 
 // Use the new processor
-const enrichedBook = enrichBookWithAI(book);
+const enrichedBook = enrichBookWithAI(book)
 ```

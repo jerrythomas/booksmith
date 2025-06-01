@@ -85,13 +85,13 @@ describe('book', () => {
 		it('should properly include cover image from metadata', async () => {
 			const folderPath = path.join('spec/fixtures', 'book_with_cover')
 			const book = await scanBookFolder(folderPath)
-			
+
 			// Check basic book properties
 			expect(book.metadata.title).toBe('Book With Cover')
 			expect(book.metadata.cover).toBe('assets/cover.png')
-			
+
 			// Verify cover image was added to assets
-			const coverAsset = book.assets.find(asset => asset.id === 'cover-image')
+			const coverAsset = book.assets.find((asset) => asset.id === 'cover-image')
 			expect(coverAsset).toBeDefined()
 			expect(coverAsset.file).toBe('assets/cover.png')
 			expect(coverAsset.type).toBe('image/png')
@@ -108,10 +108,10 @@ describe('book', () => {
 				},
 				assets: []
 			}
-			
+
 			const source = path.join('spec/fixtures', 'book_with_cover')
 			const result = await processSpecialAssets(book, source)
-			
+
 			// Verify the cover image was added to assets
 			expect(result.assets).toHaveLength(1)
 			expect(result.assets[0]).toEqual({
@@ -120,7 +120,7 @@ describe('book', () => {
 				type: 'image/png'
 			})
 		})
-		
+
 		it('should handle different image formats correctly', async () => {
 			// Let's test with different image extensions
 			const formats = [
@@ -130,18 +130,18 @@ describe('book', () => {
 				{ ext: 'gif', mime: 'image/gif' },
 				{ ext: 'svg', mime: 'image/svg+xml' },
 				{ ext: 'webp', mime: 'image/webp' }
-			];
-			
+			]
+
 			// Store original access function
-			const originalAccess = fs.access;
-			
+			const originalAccess = fs.access
+
 			try {
 				// Mock file access check to always succeed
-				fs.access = async () => {};
-				
+				fs.access = async () => {}
+
 				for (const format of formats) {
-					const coverPath = `assets/cover.${format.ext}`;
-					
+					const coverPath = `assets/cover.${format.ext}`
+
 					// Create a book object with this format
 					const book = {
 						metadata: {
@@ -149,25 +149,25 @@ describe('book', () => {
 							cover: coverPath
 						},
 						assets: []
-					};
-					
-					const source = path.join('spec/fixtures', 'book_with_cover');
-					const result = await processSpecialAssets(book, source);
-					
+					}
+
+					const source = path.join('spec/fixtures', 'book_with_cover')
+					const result = await processSpecialAssets(book, source)
+
 					// Verify the asset was added with correct mime type
-					expect(result.assets).toHaveLength(1);
+					expect(result.assets).toHaveLength(1)
 					expect(result.assets[0]).toEqual({
 						file: coverPath,
 						id: 'cover-image',
 						type: format.mime
-					});
+					})
 				}
 			} finally {
 				// Restore original function
-				fs.access = originalAccess;
+				fs.access = originalAccess
 			}
 		})
-		
+
 		it('should not duplicate cover image if already in assets', async () => {
 			// Create a book object with cover in metadata and assets
 			const book = {
@@ -183,15 +183,15 @@ describe('book', () => {
 					}
 				]
 			}
-			
+
 			const source = path.join('spec/fixtures', 'book_with_cover')
 			const result = await processSpecialAssets(book, source)
-			
+
 			// Verify no duplicate was added and ID was updated
 			expect(result.assets).toHaveLength(1)
 			expect(result.assets[0].id).toBe('cover-image')
 		})
-		
+
 		it('should handle non-existent cover image gracefully', async () => {
 			// Create a book object with non-existent cover path
 			const book = {
@@ -201,10 +201,10 @@ describe('book', () => {
 				},
 				assets: []
 			}
-			
+
 			const source = path.join('spec/fixtures', 'book_with_cover')
 			const result = await processSpecialAssets(book, source)
-			
+
 			// Verify no assets were added
 			expect(result.assets).toHaveLength(0)
 		})

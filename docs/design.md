@@ -74,7 +74,7 @@ export default {
   importBook(source, options) {
     // Convert from this format to Book format
   },
-  
+
   exportBook(book, destination, options) {
     // Convert from Book format to this format
   }
@@ -172,10 +172,11 @@ booksmith import --source book.epub --output ./my-book
 ```
 
 Implementation:
+
 ```javascript
 async function importCommand(source, output) {
-  const book = await importBook(source);
-  await saveBook(book, output);
+  const book = await importBook(source)
+  await saveBook(book, output)
 }
 ```
 
@@ -186,10 +187,11 @@ booksmith export --format epub --input ./my-book --output ./book.epub
 ```
 
 Implementation:
+
 ```javascript
 async function exportCommand(input, output, format) {
-  const book = await loadBook(input);
-  await exportBook(book, output, { format });
+  const book = await loadBook(input)
+  await exportBook(book, output, { format })
 }
 ```
 
@@ -200,11 +202,12 @@ booksmith validate --source ./my-book
 ```
 
 Implementation:
+
 ```javascript
 async function validateCommand(source) {
-  const book = await loadBook(source);
-  const results = validateBook(book);
-  displayResults(results);
+  const book = await loadBook(source)
+  const results = validateBook(book)
+  displayResults(results)
 }
 ```
 
@@ -226,10 +229,12 @@ async function validateCommand(source) {
 ## Testing Strategy
 
 1. **Unit Tests**: Test each function in isolation
+
    - Mock file system and external dependencies
    - Test edge cases and error conditions
 
 2. **Integration Tests**: Test complete workflows
+
    - Convert between formats
    - Validate real book content
    - Test CLI commands end-to-end

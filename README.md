@@ -60,42 +60,30 @@ booksmith clean --source book.epub --output ./clean-book
 Booksmith provides a fluent API for programmatic book manipulation:
 
 ```javascript
-import { book } from 'booksmith';
+import { book } from 'booksmith'
 
 // Create an EPUB from a folder of Markdown files
-await book()
-  .from('./my-book')
-  .bundle({ format: 'epub' })
-  .to('./my-book.epub');
+await book().from('./my-book').bundle({ format: 'epub' }).to('./my-book.epub')
 
 // Extract Markdown from an EPUB
-await book()
-  .from('./book.epub')
-  .extract()
-  .to('./markdown-book');
+await book().from('./book.epub').extract().to('./markdown-book')
 
 // Validate an EPUB
-const results = await book()
-  .from('./book.epub')
-  .validate({ strict: true })
-  .getBook()
-  .validate();
+const results = await book().from('./book.epub').validate({ strict: true }).getBook().validate()
 
 // Clean up a book and convert to Gitbook format
-await book()
-  .from('./messy-book.epub')
-  .clean()
-  .bundle({ format: 'gitbook' })
-  .to('./clean-gitbook');
+await book().from('./messy-book.epub').clean().bundle({ format: 'gitbook' }).to('./clean-gitbook')
 ```
 
 ## Supported Formats
 
 ### Input Formats
+
 - Markdown project directories
 - EPUB files
 
 ### Output Formats
+
 - EPUB
 - Gitbook
 

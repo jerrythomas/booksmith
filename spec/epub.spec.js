@@ -33,14 +33,51 @@ describe('generate', () => {
 					author: 'John Doe',
 					language: 'en'
 				},
-				assets: [{ file: 'cover.jpeg', id: 'cover-image', type: 'image/jpeg', content: Buffer.from('dummy image data') }],
+				assets: [
+					{
+						file: 'cover.jpeg',
+						id: 'cover-image',
+						type: 'image/jpeg',
+						content: Buffer.from('dummy image data')
+					}
+				],
 				contents: [
-					{ order: 1, file: 'contents/01-preface.xhtml', title: 'Preface', content: '<html><body>Preface content</body></html>' },
-					{ order: 2, file: 'contents/02-introduction.xhtml', title: 'Introduction', content: '<html><body>Introduction content</body></html>' },
-					{ order: 3, file: 'contents/03-chapters/01-chapter-1.xhtml', title: 'Chapter 1', content: '<html><body>Chapter 1 content</body></html>' },
-					{ order: 4, file: 'contents/03-chapters/02-chapter-2.xhtml', title: 'Chapter 2', content: '<html><body>Chapter 2 content</body></html>' },
-					{ order: 5, file: 'contents/03-chapters/03-chapter-3.xhtml', title: 'Chapter 3', content: '<html><body>Chapter 3 content</body></html>' },
-					{ order: 6, file: 'contents/04-afterword.xhtml', title: 'Conclusion', content: '<html><body>Afterword content</body></html>' }
+					{
+						order: 1,
+						file: 'contents/01-preface.xhtml',
+						title: 'Preface',
+						content: '<html><body>Preface content</body></html>'
+					},
+					{
+						order: 2,
+						file: 'contents/02-introduction.xhtml',
+						title: 'Introduction',
+						content: '<html><body>Introduction content</body></html>'
+					},
+					{
+						order: 3,
+						file: 'contents/03-chapters/01-chapter-1.xhtml',
+						title: 'Chapter 1',
+						content: '<html><body>Chapter 1 content</body></html>'
+					},
+					{
+						order: 4,
+						file: 'contents/03-chapters/02-chapter-2.xhtml',
+						title: 'Chapter 2',
+						content: '<html><body>Chapter 2 content</body></html>'
+					},
+					{
+						order: 5,
+						file: 'contents/03-chapters/03-chapter-3.xhtml',
+						title: 'Chapter 3',
+						content: '<html><body>Chapter 3 content</body></html>'
+					},
+					{
+						order: 6,
+						file: 'contents/04-afterword.xhtml',
+						title: 'Conclusion',
+						content: '<html><body>Afterword content</body></html>'
+					}
 				]
 			}
 
@@ -55,14 +92,51 @@ describe('generate', () => {
 					title: 'Test Book',
 					author: 'John Doe'
 				},
-				assets: [{ file: 'cover.jpeg', id: 'cover-image', type: 'image/jpeg', content: Buffer.from('dummy image data') }],
+				assets: [
+					{
+						file: 'cover.jpeg',
+						id: 'cover-image',
+						type: 'image/jpeg',
+						content: Buffer.from('dummy image data')
+					}
+				],
 				contents: [
-					{ order: 1, file: 'contents/01-preface.xhtml', title: 'Preface', content: '<html><body>Preface content</body></html>' },
-					{ order: 2, file: 'contents/02-introduction.xhtml', title: 'Introduction', content: '<html><body>Introduction content</body></html>' },
-					{ order: 3, file: 'contents/03-chapters/01-chapter-1.xhtml', title: 'Chapter 1', content: '<html><body>Chapter 1 content</body></html>' },
-					{ order: 4, file: 'contents/03-chapters/02-chapter-2.xhtml', title: 'Chapter 2', content: '<html><body>Chapter 2 content</body></html>' },
-					{ order: 5, file: 'contents/03-chapters/03-chapter-3.xhtml', title: 'Chapter 3', content: '<html><body>Chapter 3 content</body></html>' },
-					{ order: 6, file: 'contents/04-afterword.xhtml', title: 'Conclusion', content: '<html><body>Afterword content</body></html>' }
+					{
+						order: 1,
+						file: 'contents/01-preface.xhtml',
+						title: 'Preface',
+						content: '<html><body>Preface content</body></html>'
+					},
+					{
+						order: 2,
+						file: 'contents/02-introduction.xhtml',
+						title: 'Introduction',
+						content: '<html><body>Introduction content</body></html>'
+					},
+					{
+						order: 3,
+						file: 'contents/03-chapters/01-chapter-1.xhtml',
+						title: 'Chapter 1',
+						content: '<html><body>Chapter 1 content</body></html>'
+					},
+					{
+						order: 4,
+						file: 'contents/03-chapters/02-chapter-2.xhtml',
+						title: 'Chapter 2',
+						content: '<html><body>Chapter 2 content</body></html>'
+					},
+					{
+						order: 5,
+						file: 'contents/03-chapters/03-chapter-3.xhtml',
+						title: 'Chapter 3',
+						content: '<html><body>Chapter 3 content</body></html>'
+					},
+					{
+						order: 6,
+						file: 'contents/04-afterword.xhtml',
+						title: 'Conclusion',
+						content: '<html><body>Afterword content</body></html>'
+					}
 				]
 			}
 

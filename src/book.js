@@ -40,25 +40,25 @@ export function getInfoFromName(name) {
 	const order = match[2] ? Number(match[2]) : null
 	const title = match[3]
 	const ext = match[4]
-	
+
 	// Determine correct MIME type based on extension
-	let type;
+	let type
 	if (ext === 'jpg' || ext === 'jpeg') {
-		type = 'image/jpeg';
+		type = 'image/jpeg'
 	} else if (ext === 'png') {
-		type = 'image/png';
+		type = 'image/png'
 	} else if (ext === 'gif') {
-		type = 'image/gif';
+		type = 'image/gif'
 	} else if (ext === 'svg') {
-		type = 'image/svg+xml';
+		type = 'image/svg+xml'
 	} else if (ext === 'webp') {
-		type = 'image/webp';
+		type = 'image/webp'
 	} else if (contentTypes[ext]) {
-		type = contentTypes[ext];
+		type = contentTypes[ext]
 	} else {
-		type = ext;
+		type = ext
 	}
-	
+
 	return { order, title, type }
 }
 
@@ -80,7 +80,7 @@ export async function readMarkdownFile(filePath) {
 
 /**
  * Process special assets referenced in the metadata like cover images.
- * 
+ *
  * @param {Object} book - The book object with metadata.
  * @param {string} source - The base directory of the book.
  * @returns {Object} The updated book object with special assets included.
@@ -90,59 +90,61 @@ export async function processSpecialAssets(book, source) {
 	if (book.metadata.cover && typeof book.metadata.cover === 'string') {
 		try {
 			// Resolve the path to the cover image
-			const coverPath = book.metadata.cover;
-			const fullCoverPath = path.join(source, coverPath);
-			
+			const coverPath = book.metadata.cover
+			const fullCoverPath = path.join(source, coverPath)
+
 			// Check if file exists
-			await fs.access(fullCoverPath);
-			
+			await fs.access(fullCoverPath)
+
 			// Get file extension for mime type
-			const ext = path.extname(coverPath).substring(1).toLowerCase();
-			
+			const ext = path.extname(coverPath).substring(1).toLowerCase()
+
 			// Determine the MIME type based on file extension
-			let mimeType;
+			let mimeType
 			if (contentTypes[ext]) {
 				// Use predefined content type if available
-				mimeType = contentTypes[ext];
+				mimeType = contentTypes[ext]
 			} else if (ext.match(/^jpe?g$/i)) {
 				// Handle jpg/jpeg variants
-				mimeType = 'image/jpeg';
+				mimeType = 'image/jpeg'
 			} else if (ext === 'svg') {
 				// Handle SVG format specifically
-				mimeType = 'image/svg+xml';
+				mimeType = 'image/svg+xml'
 			} else if (ext.match(/^(png|gif|webp)$/i)) {
 				// Handle other common image formats
-				mimeType = `image/${ext}`;
+				mimeType = `image/${ext}`
 			} else {
 				// Default to generic image type
-				mimeType = 'image/png';
-				console.warn(`Unknown image type: ${ext}. Defaulting to image/png`);
+				mimeType = 'image/png'
+				console.warn(`Unknown image type: ${ext}. Defaulting to image/png`)
 			}
-			
+
 			// Check if cover already exists in assets
-			const coverExists = book.assets.some(asset => asset.file === coverPath);
-			
+			const coverExists = book.assets.some((asset) => asset.file === coverPath)
+
 			if (!coverExists) {
 				// Add cover to assets with standard ID
 				book.assets.push({
 					file: coverPath,
 					id: 'cover-image',
 					type: mimeType
-				});
+				})
 			} else {
 				// If cover exists, ensure it has the correct ID for OPF reference
-				const existingCover = book.assets.find(asset => asset.file === coverPath);
+				const existingCover = book.assets.find((asset) => asset.file === coverPath)
 				if (existingCover && existingCover.id !== 'cover-image') {
-					console.log(`Setting ID 'cover-image' for existing cover asset: ${coverPath}`);
-					existingCover.id = 'cover-image';
+					console.log(`Setting ID 'cover-image' for existing cover asset: ${coverPath}`)
+					existingCover.id = 'cover-image'
 				}
 			}
 		} catch (error) {
-			console.warn(`Cover image specified in metadata (${book.metadata.cover}) not found: ${error.message}`);
+			console.warn(
+				`Cover image specified in metadata (${book.metadata.cover}) not found: ${error.message}`
+			)
 		}
 	}
-	
-	return book;
+
+	return book
 }
 
 /**
@@ -182,7 +184,7 @@ export async function scanBookFolder(source) {
 		.map((item, index) => ({ ...item, order: index + 1 }))
 
 	// Process special assets like cover images
-	await processSpecialAssets(book, source);
+	await processSpecialAssets(book, source)
 
 	return book
 }

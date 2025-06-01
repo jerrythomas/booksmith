@@ -7,6 +7,7 @@ Booksmith is a tool designed to simplify the process of working with books and d
 1. **Format-Agnostic Content Creation**: Allow authors to focus on content rather than formatting, using Markdown or variants like Rmarkdown and Jupyter notebooks.
 
 2. **Multi-Format Support**: Provide seamless conversion between different document formats including:
+
    - Markdown → EPUB/PDF/HTML
    - EPUB → Markdown structure
    - PDF → Markdown structure
