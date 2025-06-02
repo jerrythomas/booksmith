@@ -5,6 +5,8 @@
  * EPUB3 (nav.xhtml) and EPUB2 (toc.ncx) formats.
  */
 
+import { JSDOM } from 'jsdom'
+
 /**
  * Locates the navigation file in an EPUB package
  * 
@@ -96,8 +98,71 @@ export function findNavigationFile(files, manifest, opfDir) {
  * @returns {Array<Object>} - Hierarchical TOC structure
  */
 export function parseNavDocument(navContent) {
-	// TODO: Implement EPUB3 navigation parsing
-	return []
+	try {
+		const dom = new JSDOM(navContent, { contentType: 'application/xhtml+xml' })
+		const document = dom.window.document
+		
+		// Find the TOC nav element
+		const tocNav = document.querySelector('nav[epub\\:type="toc"], nav[*|type="toc"]') ||
+					   document.querySelector('nav#toc') ||
+					   document.querySelector('nav')
+		
+		if (!tocNav) {
+			console.warn('No TOC navigation element found in nav document')
+			return []
+		}
+		
+		// Find the main list (ol or ul)
+		const mainList = tocNav.querySelector('ol, ul')
+		if (!mainList) {
+			console.warn('No list found in TOC navigation')
+			return []
+		}
+		
+		return parseNavList(mainList, 1)
+		
+	} catch (error) {
+		console.error('Failed to parse EPUB3 navigation document:', error)
+		return []
+	}
+}
+
+/**
+ * Recursively parses a navigation list (ol/ul)
+ * 
+ * @param {Element} listElement - The list element to parse
+ * @param {number} level - Current nesting level
+ * @returns {Array<Object>} - Array of TOC entries
+ */
+function parseNavList(listElement, level) {
+	const entries = []
+	
+	const listItems = listElement.querySelectorAll(':scope > li')
+	
+	listItems.forEach((li, index) => {
+		const link = li.querySelector('a')
+		if (!link) return
+		
+		const title = link.textContent?.trim() || `Section ${index + 1}`
+		const href = link.getAttribute('href') || ''
+		
+		const entry = {
+			title,
+			href,
+			level,
+			children: []
+		}
+		
+		// Look for nested lists
+		const nestedList = li.querySelector('ol, ul')
+		if (nestedList) {
+			entry.children = parseNavList(nestedList, level + 1)
+		}
+		
+		entries.push(entry)
+	})
+	
+	return entries
 }
 
 /**

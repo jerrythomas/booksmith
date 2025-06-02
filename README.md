@@ -3,59 +3,40 @@
 [![Test Coverage][coverage_badge]][coverage_url]
 [![Maintainability][maintainability_badge]][maintainability_url]
 
-A toolkit for writing, converting, and publishing books in various formats, with focus on EPUB and Gitbook output.
+Booksmith is a versatile library and command-line tool designed to convert books between various formats using a simplified markdown folder structure as an intermediate representation.
 
-## Features
-
-- **Fluent API**: Chainable API for easy integration in your workflows
-- **Format Conversion**: Convert between EPUB and Markdown with proper structure preservation
-- **Content Organization**: Auto-organize content into a structured book
-- **EPUB Validation**: Ensure your EPUB conforms to standards
-- **Clean Formatting**: Fix and improve document formatting and structure
-
-## Installation
+## Quick Start
 
 ```bash
-# Install globally
+# Install
 npm install -g booksmith
 
-# Or use with npx
-npx booksmith <command>
-```
-
-## CLI Usage
-
-### Initialize a new book project
-
-```bash
+# Initialize a new book project
 booksmith init --folder my-new-book
-```
 
-### Compile a Markdown folder to EPUB
+# Import from EPUB to Markdown
+booksmith import --source book.epub --output ./markdown-book
 
-```bash
+# Compile a Markdown folder to EPUB
 booksmith compile --format epub --input ./my-book --output ./my-book.epub
 ```
 
-### Import from EPUB to Markdown
+## Usage
+
+### Command Line Interface
 
 ```bash
-booksmith import --source book.epub --output ./markdown-book
-```
-
-### Validate and inspect a book
-
-```bash
+# Validate and inspect a book
 booksmith inspect --source book.epub
-```
 
-### Clean up a messy EPUB
-
-```bash
+# Clean up a messy EPUB
 booksmith clean --source book.epub --output ./clean-book
+
+# Preview book locally in a web browser (in progress)
+booksmith serve --source ./my-book --port 3000
 ```
 
-## API Usage
+### API Usage
 
 Booksmith provides a fluent API for programmatic book manipulation:
 
@@ -75,20 +56,14 @@ const results = await book().from('./book.epub').validate({ strict: true }).getB
 await book().from('./messy-book.epub').clean().bundle({ format: 'gitbook' }).to('./clean-gitbook')
 ```
 
-## Supported Formats
-
-### Input Formats
-
-- Markdown project directories
-- EPUB files
-
-### Output Formats
-
-- EPUB
-- Gitbook
-
 ## Project Status
 
+Legend:
+- ✅ Complete
+- 🚧 In Progress
+- ⬜ Planned
+
+Current status:
 - ✅ `init`: Initialize a new book project
 - ✅ `compile`: Compile book to EPUB/Gitbook format
 - 🚧 `import`: Import from EPUB to Markdown structure
@@ -96,13 +71,27 @@ await book().from('./messy-book.epub').clean().bundle({ format: 'gitbook' }).to(
 - 🚧 `clean`: Clean and fix formatting issues
 - ✅ `inspect`: Validate and inspect book content
 
+### Supported Formats
+
+**Import From**:
+- ✅ EPUB
+- ⬜ DOCX
+- ⬜ PDF
+- ⬜ GitBook
+
+**Export To**:
+- ✅ EPUB
+- ⬜ GitBook
+
 ## Documentation
 
-See the [full documentation](docs/README.md) for more details:
+For comprehensive documentation, please see the [docs](docs/README.md) folder:
 
-- [Requirements](docs/requirements.md): Supported formats and features
-- [Structure](docs/structure.md): Code organization
-- [Implementation Plan](docs/plan.md): Development roadmap
+- [Complete Overview](docs/README.md)
+- [Book Structure](docs/README.md#book-structure)
+- [Requirements](docs/requirements.md)
+- [Code Organization](docs/structure.md)
+- [Implementation Plan](docs/plan.md)
 
 ## License
 

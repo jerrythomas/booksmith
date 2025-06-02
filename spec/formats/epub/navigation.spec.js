@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { findNavigationFile } from '../../../src/formats/epub/navigation.js'
+import { findNavigationFile, parseNavDocument } from '../../../src/formats/epub/navigation.js'
+import fs from 'fs'
+import path from 'path'
 
 describe('EPUB Navigation Parser', () => {
+  const fixturesDir = path.join(process.cwd(), 'spec/fixtures/epub-navigation')
+
   describe('findNavigationFile', () => {
     it('should find EPUB3 nav document from manifest properties', () => {
       const files = [
@@ -147,12 +151,147 @@ describe('EPUB Navigation Parser', () => {
     })
   })
 
-  // TODO: Uncomment when parseNavDocument is implemented
-  // describe('parseNavDocument', () => {
-  //   it('should parse EPUB3 navigation document', () => {
-  //     // Test implementation here
-  //   })
-  // })
+  describe('parseNavDocument', () => {
+    it('should parse a minimal EPUB3 navigation document', () => {
+      const navContent = fs.readFileSync(path.join(fixturesDir, 'minimal-nav.xhtml'), 'utf8')
+      const result = parseNavDocument(navContent)
+
+      expect(Array.isArray(result)).toBe(true)
+      expect(result).toHaveLength(2)
+      expect(result[0]).toMatchObject({
+        title: 'Introduction',
+        href: 'intro.xhtml',
+        level: 1,
+        children: []
+      })
+      expect(result[1]).toMatchObject({
+        title: 'Conclusion',
+        href: 'conclusion.xhtml',
+        level: 1,
+        children: []
+      })
+    })
+
+    it('should parse simple navigation document with nested structure', () => {
+      const navContent = fs.readFileSync(path.join(fixturesDir, 'simple-nav.xhtml'), 'utf8')
+      const result = parseNavDocument(navContent)
+
+      expect(result).toHaveLength(5)
+      
+      // Test main chapters
+      expect(result[0]).toMatchObject({
+        title: 'Cover',
+        href: 'cover.xhtml',
+        level: 1,
+        children: []
+      })
+
+      expect(result[2]).toMatchObject({
+        title: 'Chapter 1: Introduction',
+        href: 'chapter1.xhtml',
+        level: 1
+      })
+      
+      // Test nested sections
+      expect(result[2].children).toHaveLength(2)
+      expect(result[2].children[0]).toMatchObject({
+        title: 'Section 1.1',
+        href: 'chapter1.xhtml#section1',
+        level: 2,
+        children: []
+      })
+      expect(result[2].children[1]).toMatchObject({
+        title: 'Section 1.2',
+        href: 'chapter1.xhtml#section2',
+        level: 2,
+        children: []
+      })
+    })
+
+    it('should parse complex nested navigation structure', () => {
+      const navContent = fs.readFileSync(path.join(fixturesDir, 'nested-nav.xhtml'), 'utf8')
+      const result = parseNavDocument(navContent)
+
+      expect(result).toHaveLength(7)
+      
+      // Test Part I structure
+      const partOne = result[2]
+      expect(partOne).toMatchObject({
+        title: 'Part I: Foundations',
+        href: 'part1.xhtml',
+        level: 1
+      })
+      expect(partOne.children).toHaveLength(2)
+      
+      // Test Chapter 1 nested structure
+      const chapter1 = partOne.children[0]
+      expect(chapter1).toMatchObject({
+        title: 'Chapter 1: Introduction',
+        href: 'chapter01.xhtml',
+        level: 2
+      })
+      expect(chapter1.children).toHaveLength(3)
+      
+      // Test deeply nested motivation section
+      const motivation = chapter1.children[1]
+      expect(motivation).toMatchObject({
+        title: '1.2 Motivation',
+        href: 'chapter01.xhtml#motivation',
+        level: 3
+      })
+      expect(motivation.children).toHaveLength(2)
+      expect(motivation.children[0]).toMatchObject({
+        title: '1.2.1 Problem Statement',
+        href: 'chapter01.xhtml#problem',
+        level: 4
+      })
+    })
+
+    it('should handle ul lists in navigation', () => {
+      const navContent = fs.readFileSync(path.join(fixturesDir, 'ul-nav.xhtml'), 'utf8')
+      const result = parseNavDocument(navContent)
+
+      expect(result).toHaveLength(4)
+      
+      const part1 = result[1]
+      expect(part1).toMatchObject({
+        title: 'Part 1: Basics',
+        href: 'part1.xhtml',
+        level: 1
+      })
+      expect(part1.children).toHaveLength(2)
+      
+      const part2 = result[2]
+      expect(part2.children[0].children).toHaveLength(2)
+      expect(part2.children[0].children[0]).toMatchObject({
+        title: 'Advanced Patterns',
+        href: 'chapter3.xhtml#section1',
+        level: 3
+      })
+    })
+
+    it('should return empty array when no nav element found', () => {
+      const result = parseNavDocument('<html><body></body></html>')
+      expect(result).toEqual([])
+    })
+
+    it('should return empty array when no list found in nav', () => {
+      const result = parseNavDocument('<html><body><nav epub:type="toc"><h1>Title</h1></nav></body></html>')
+      expect(result).toEqual([])
+    })
+
+    it('should handle parsing errors gracefully', () => {
+      const result = parseNavDocument('invalid xml <unclosed')
+      expect(result).toEqual([])
+    })
+
+    it('should handle malformed navigation document', () => {
+      const navContent = fs.readFileSync(path.join(fixturesDir, 'invalid-nav.xhtml'), 'utf8')
+      const result = parseNavDocument(navContent)
+      // Should return empty array due to malformed XML
+      expect(result).toEqual([])
+    })
+  })
 
   // TODO: Uncomment when parseNcxDocument is implemented
   // describe('parseNcxDocument', () => {
