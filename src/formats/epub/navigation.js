@@ -8,6 +8,115 @@
 import { JSDOM } from 'jsdom'
 
 /**
+ * Standard TOC structure returned by all parsing functions
+ * 
+ * @typedef {Object} TocStructure
+ * @property {Array<Object>} entries - TOC entries
+ */
+
+/**
+ * TOC entry with hierarchical structure
+ * 
+ * @typedef {Object} TocEntry
+ * @property {string} title - Entry title
+ * @property {string} href - Link to content
+ * @property {number} level - Nesting level
+ * @property {Array<TocEntry>} children - Child entries
+ */
+
+/**
+ * Finds a file by predicate function
+ * 
+ * @param {Array<Object>} files - All files from the EPUB
+ * @param {Function} predicate - Function to test each file
+ * @returns {Object|null} - Matching file or null
+ */
+function findFileByPredicate(files, predicate) {
+	return files.find(file => file && predicate(file));
+}
+
+/**
+ * Resolves path relative to OPF directory
+ * 
+ * @param {string} href - File href
+ * @param {string} opfDir - Directory containing the OPF file
+ * @returns {string} - Resolved path
+ */
+function resolvePath(href, opfDir) {
+	return opfDir ? `${opfDir}/${href}` : href;
+}
+
+/**
+ * Creates a result object for a navigation file
+ * 
+ * @param {string} type - Type of navigation file ('epub3' or 'epub2')
+ * @param {Object} file - File object
+ * @returns {Object} - Navigation file result
+ */
+function createNavigationResult(type, file) {
+	return {
+		type,
+		file,
+		path: file.path
+	};
+}
+
+/**
+ * Navigation file pattern definitions
+ */
+const NAV_PATTERNS = [
+	{
+		type: 'epub3',
+		manifestPredicate: item => 
+			item.properties && 
+			Array.isArray(item.properties) && 
+			item.properties.includes('nav'),
+		filePredicate: file => 
+			file.path.endsWith('nav.xhtml') || 
+			file.path.endsWith('nav.html') ||
+			file.path.includes('navigation')
+	},
+	{
+		type: 'epub2',
+		manifestPredicate: item => 
+			item['media-type'] === 'application/x-dtbncx+xml' ||
+			(item.href && item.href.endsWith('.ncx')),
+		filePredicate: file => 
+			file.path.endsWith('.ncx') ||
+			file.path.includes('toc.ncx')
+	}
+];
+
+/**
+ * Finds an item in the manifest based on a predicate function
+ * 
+ * @param {Array<Object>} manifest - Manifest items from OPF
+ * @param {Function} predicate - Function to test each item
+ * @returns {Object|null} - Navigation item or null
+ */
+function findInManifest(manifest, predicate) {
+	return manifest.find(predicate);
+}
+
+/**
+ * Tries to find navigation file using manifest entries
+ * 
+ * @param {Array<Object>} files - All files from the EPUB
+ * @param {Array<Object>} manifest - Manifest items from OPF
+ * @param {string} opfDir - Directory containing the OPF file
+ * @param {Object} pattern - Navigation pattern definition
+ * @returns {Object|null} - Navigation file info or null
+ */
+function findNavFromManifest(files, manifest, opfDir, pattern) {
+	const item = findInManifest(manifest, pattern.manifestPredicate);
+	if (!item || !item.href) return null;
+	
+	const path = resolvePath(item.href, opfDir);
+	const file = files.find(f => f.path === path);
+	return file ? createNavigationResult(pattern.type, file) : null;
+}
+
+/**
  * Locates the navigation file in an EPUB package
  * 
  * @param {Array<Object>} files - All files from the EPUB
@@ -18,77 +127,53 @@ import { JSDOM } from 'jsdom'
 export function findNavigationFile(files, manifest, opfDir) {
 	// Handle edge cases
 	if (!files || !manifest || !Array.isArray(files) || !Array.isArray(manifest)) {
-		return null
+		return null;
 	}
 	
-	// First, try to find EPUB3 nav document from manifest
-	const navItem = manifest.find(item => 
-		item.properties && Array.isArray(item.properties) && item.properties.includes('nav')
-	)
-	
-	if (navItem && navItem.href) {
-		const navPath = opfDir ? `${opfDir}/${navItem.href}` : navItem.href
-		const navFile = files.find(file => file.path === navPath)
+	// Try each navigation pattern in order
+	for (const pattern of NAV_PATTERNS) {
+		// First try to find in manifest
+		const navFromManifest = findNavFromManifest(files, manifest, opfDir, pattern);
+		if (navFromManifest) return navFromManifest;
 		
-		if (navFile) {
-			return {
-				type: 'epub3',
-				file: navFile,
-				path: navPath
-			}
-		}
+		// Then try direct file search
+		const matchedFile = findFileByPredicate(files, pattern.filePredicate);
+		if (matchedFile) return createNavigationResult(pattern.type, matchedFile);
 	}
 	
-	// Fall back to looking for toc.ncx (EPUB2)
-	const ncxItem = manifest.find(item => 
-		item['media-type'] === 'application/x-dtbncx+xml' ||
-		(item.href && item.href.endsWith('.ncx'))
-	)
-	
-	if (ncxItem && ncxItem.href) {
-		const ncxPath = opfDir ? `${opfDir}/${ncxItem.href}` : ncxItem.href
-		const ncxFile = files.find(file => file.path === ncxPath)
-		
-		if (ncxFile) {
-			return {
-				type: 'epub2',
-				file: ncxFile,
-				path: ncxPath
-			}
-		}
-	}
-	
-	// Last resort: search by filename patterns
-	// First try nav.xhtml, nav.html, or files containing 'navigation'
-	const navFile = files.find(file => 
-		file.path.endsWith('nav.xhtml') || 
-		file.path.endsWith('nav.html') ||
-		file.path.includes('navigation')
-	)
-	
-	if (navFile) {
-		return {
-			type: 'epub3',
-			file: navFile,
-			path: navFile.path
-		}
-	}
-	
-	// Then try .ncx files or toc.ncx
-	const ncxFile = files.find(file => 
-		file.path.endsWith('.ncx') ||
-		file.path.includes('toc.ncx')
-	)
-	
-	if (ncxFile) {
-		return {
-			type: 'epub2',
-			file: ncxFile,
-			path: ncxFile.path
-		}
-	}
-	
-	return null
+	return null;
+}
+
+/**
+ * Parses HTML content into a DOM document
+ * 
+ * @param {string} htmlContent - HTML content to parse
+ * @returns {Document} - DOM document
+ */
+function parseHtml(htmlContent) {
+	return new JSDOM(htmlContent, { contentType: 'application/xhtml+xml' }).window.document;
+}
+
+/**
+ * Finds the TOC navigation element in the document
+ * 
+ * @param {Document} document - DOM document
+ * @returns {Element|null} - TOC navigation element or null
+ */
+function findTocNavElement(document) {
+	return document.querySelector('nav[epub\\:type="toc"], nav[*|type="toc"]') ||
+		   document.querySelector('nav#toc') ||
+		   document.querySelector('nav');
+}
+
+/**
+ * Finds the main list element (ol/ul) in the navigation element
+ * 
+ * @param {Element} navElement - Navigation element
+ * @returns {Element|null} - List element or null
+ */
+function findMainList(navElement) {
+	return navElement.querySelector('ol, ul');
 }
 
 /**
@@ -99,32 +184,72 @@ export function findNavigationFile(files, manifest, opfDir) {
  */
 export function parseNavDocument(navContent) {
 	try {
-		const dom = new JSDOM(navContent, { contentType: 'application/xhtml+xml' })
-		const document = dom.window.document
+		const document = parseHtml(navContent);
 		
 		// Find the TOC nav element
-		const tocNav = document.querySelector('nav[epub\\:type="toc"], nav[*|type="toc"]') ||
-					   document.querySelector('nav#toc') ||
-					   document.querySelector('nav')
-		
+		const tocNav = findTocNavElement(document);
 		if (!tocNav) {
-			console.warn('No TOC navigation element found in nav document')
-			return []
+			console.warn('No TOC navigation element found in nav document');
+			return [];
 		}
 		
 		// Find the main list (ol or ul)
-		const mainList = tocNav.querySelector('ol, ul')
+		const mainList = findMainList(tocNav);
 		if (!mainList) {
-			console.warn('No list found in TOC navigation')
-			return []
+			console.warn('No list found in TOC navigation');
+			return [];
 		}
 		
-		return parseNavList(mainList, 1)
+		return parseNavList(mainList, 1);
 		
 	} catch (error) {
-		console.error('Failed to parse EPUB3 navigation document:', error)
-		return []
+		console.error('Failed to parse EPUB3 navigation document:', error);
+		return [];
 	}
+}
+
+/**
+ * Extracts link information from a list item
+ * 
+ * @param {Element} listItem - List item element
+ * @param {number} index - Index of the list item
+ * @returns {Object|null} - Link information or null if no link found
+ */
+function extractLinkInfo(listItem, index) {
+	const link = listItem.querySelector('a');
+	if (!link) return null;
+	
+	return {
+		title: link.textContent?.trim() || `Section ${index + 1}`,
+		href: link.getAttribute('href') || ''
+	};
+}
+
+/**
+ * Finds nested list in a list item
+ * 
+ * @param {Element} listItem - List item element
+ * @returns {Element|null} - Nested list element or null
+ */
+function findNestedList(listItem) {
+	return listItem.querySelector('ol, ul');
+}
+
+/**
+ * Creates a TOC entry object
+ * 
+ * @param {string} title - Entry title
+ * @param {string} href - Entry href
+ * @param {number} level - Nesting level
+ * @returns {Object} - TOC entry
+ */
+function createTocEntry(title, href, level) {
+	return {
+		title,
+		href,
+		level,
+		children: []
+	};
 }
 
 /**
@@ -135,34 +260,46 @@ export function parseNavDocument(navContent) {
  * @returns {Array<Object>} - Array of TOC entries
  */
 function parseNavList(listElement, level) {
-	const entries = []
+	const entries = [];
 	
-	const listItems = listElement.querySelectorAll(':scope > li')
+	const listItems = listElement.querySelectorAll(':scope > li');
 	
 	listItems.forEach((li, index) => {
-		const link = li.querySelector('a')
-		if (!link) return
+		const linkInfo = extractLinkInfo(li, index);
+		if (!linkInfo) return;
 		
-		const title = link.textContent?.trim() || `Section ${index + 1}`
-		const href = link.getAttribute('href') || ''
-		
-		const entry = {
-			title,
-			href,
-			level,
-			children: []
-		}
+		const entry = createTocEntry(linkInfo.title, linkInfo.href, level);
 		
 		// Look for nested lists
-		const nestedList = li.querySelector('ol, ul')
+		const nestedList = findNestedList(li);
 		if (nestedList) {
-			entry.children = parseNavList(nestedList, level + 1)
+			entry.children = parseNavList(nestedList, level + 1);
 		}
 		
-		entries.push(entry)
-	})
+		entries.push(entry);
+	});
 	
-	return entries
+	return entries;
+}
+
+/**
+ * Parses XML content into a DOM document
+ * 
+ * @param {string} xmlContent - XML content to parse
+ * @returns {Document} - DOM document
+ */
+function parseXml(xmlContent) {
+	return new JSDOM(xmlContent, { contentType: 'application/xml' }).window.document;
+}
+
+/**
+ * Finds the navMap element in NCX document
+ * 
+ * @param {Document} document - DOM document
+ * @returns {Element|null} - navMap element or null
+ */
+function findNavMap(document) {
+	return document.querySelector('navMap');
 }
 
 /**
@@ -172,8 +309,23 @@ function parseNavList(listElement, level) {
  * @returns {Promise<Array<Object>>} - Hierarchical TOC structure
  */
 export async function parseNcxDocument(ncxContent) {
-	// TODO: Implement EPUB2 NCX parsing
-	return []
+	try {
+		const document = parseXml(ncxContent);
+		const navMap = findNavMap(document);
+		
+		if (!navMap) {
+			console.warn('No navMap element found in NCX document');
+			return [];
+		}
+		
+		// TODO: Implement navPoint processing
+		// Return empty array for now
+		return [];
+		
+	} catch (error) {
+		console.error('Failed to parse EPUB2 NCX document:', error);
+		return [];
+	}
 }
 
 /**
