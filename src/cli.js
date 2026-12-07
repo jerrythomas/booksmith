@@ -11,6 +11,7 @@ import { importBook, exportBook, getSupportedFormats } from './formats/index.js'
 import { startPreview, remoteHostWarning } from './serve/preview.js'
 import { resolveAuthor, gitUserName } from './review/author.js'
 import { exportPacket, listAnnotations } from './review/commands.js'
+import { listChanges, showChange, undoChange } from './changes/commands.js'
 
 /**
  * Initializes a new book project.
@@ -259,6 +260,27 @@ async function reviewList(folder = '.') {
 }
 
 /**
+ * Registers the commands that inspect and undo changesets.
+ *
+ * @param {import('sade').Sade} prog - Program to extend
+ */
+function registerChangeCommands(prog) {
+	const print = (lines) => lines.forEach((line) => console.log(line))
+	prog
+		.command('changes list [folder]')
+		.describe('List changesets (drafted and saved edits)')
+		.action((folder = '.') => print(listChanges(folder)))
+	prog
+		.command('changes show <id> [folder]')
+		.describe('Show a changeset and each of its edits')
+		.action((id, folder = '.') => print(showChange(folder, id)))
+	prog
+		.command('changes undo <id> [folder]')
+		.describe('Undo a saved changeset, restoring the files it changed')
+		.action((id, folder = '.') => console.log(undoChange(folder, id)))
+}
+
+/**
  * Registers the review commands.
  *
  * @param {import('sade').Sade} prog - Program to extend
@@ -290,6 +312,7 @@ function createProgram() {
 	registerPreviewCommands(prog)
 	registerMaintenanceCommands(prog)
 	registerReviewCommands(prog)
+	registerChangeCommands(prog)
 	return prog
 }
 

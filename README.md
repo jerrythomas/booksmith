@@ -31,6 +31,9 @@ booksmith serve [dir] [--port 4321] [--poll] [--author <name>]  # live preview o
 booksmith validate --source <dir>                  # broken links/images, missing titles or cover
 booksmith review export [dir] [--status open] [--format md|json] [--output <file>]  # review packet
 booksmith review list [dir]                        # annotations, their status and orphans
+booksmith changes list [dir]                       # drafted and saved changesets
+booksmith changes show <id> [dir]                  # a changeset's edits and decisions
+booksmith changes undo <id> [dir]                  # restore the files a saved changeset changed
 booksmith init --folder <dir>                      # new book project with book.json
 booksmith export --source <dir> --output <file>    # older form of build (format from extension or --format)
 booksmith clean --source <dir> [--output <dir>]    # trim metadata, tidy blank lines (unchanged files untouched)

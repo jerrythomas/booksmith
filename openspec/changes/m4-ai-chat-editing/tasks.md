@@ -8,7 +8,7 @@
 - [x] 1.4 Spec + impl accept/reject per edit; save = atomic write + history + annotation resolve
 - [x] 1.5 Spec + impl conflict detection (hash changed since draft)
 - [x] 1.6 Spec + impl `--git` commit of exactly the touched paths; `changes undo` byte-identical restore
-- [ ] 1.7 CLI `changes list|show|undo`
+- [x] 1.7 CLI `changes list|show|undo`
 
 ## 2. AI agent
 
