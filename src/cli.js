@@ -69,7 +69,8 @@ async function serve(folder, opts) {
 		folder,
 		port: Number(opts.port),
 		host: opts.host,
-		poll: Boolean(opts.poll)
+		poll: Boolean(opts.poll),
+		onError: (error) => console.error(`Error: annotation request failed: ${error.message}`)
 	})
 	const warning = remoteHostWarning(opts.host)
 	if (warning) console.warn(warning)

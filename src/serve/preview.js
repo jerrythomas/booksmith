@@ -6,6 +6,7 @@ import { loadBook } from '../core/io.js'
 import { exportSite } from '../formats/site/export.js'
 import { siteRoute } from '../render/links.js'
 import { createStaticServer } from './server.js'
+import { annotationsApi, ANNOTATIONS_PATH } from './annotations.js'
 
 const DEBOUNCE_MS = 100
 const IGNORED_SEGMENT = /^(\..+|node_modules|dist)$/
@@ -145,22 +146,41 @@ function rebuilder(state) {
 	}
 }
 
+/** Live-reload events and the annotation API (writable only on a loopback interface). */
+function previewRoutes({ channel, folder, author, host, onError }) {
+	const api = annotationsApi({ folder, author, writable: LOOPBACK.has(host), onError })
+	return {
+		'/_booksmith/events': channel.handler,
+		[ANNOTATIONS_PATH]: api,
+		[`${ANNOTATIONS_PATH}/*`]: api
+	}
+}
+
 /**
  * Starts a live preview of a book folder: builds the site into a temp folder, serves it, watches
  * the folder, rebuilds after changes and tells open pages to reload.
  *
- * @param {{ folder: string, port?: number, host?: string, mermaid?: Object, poll?: boolean }} options
- *   `poll` watches by polling instead of native file events
+ * @param {{ folder: string, port?: number, host?: string, mermaid?: Object, poll?: boolean,
+ *   author?: string }} options - `poll` watches by polling instead of native file events;
+ *   `author` signs annotations made in the preview; `onError` hears about unexpected failures
  * @returns {Promise<{ url: string, close: () => Promise<void> }>} - Running preview
  */
-export async function startPreview({ folder, port, host, mermaid, poll = false }) {
+export async function startPreview({
+	folder,
+	port,
+	host = '127.0.0.1',
+	mermaid,
+	poll = false,
+	author = 'anonymous',
+	onError
+}) {
 	const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-preview-'))
 	const build = { live: true, mermaid }
 	const book = await loadBook(folder)
 	await exportSite(book, dist, build)
 
 	const channel = eventChannel()
-	const routes = { '/_booksmith/events': channel.handler }
+	const routes = previewRoutes({ channel, folder, author, host, onError })
 	const server = await createStaticServer({ root: dist, port, host, routes })
 	const queue = rebuilder({ folder, dist, build, channel, book })
 	const watcher = await watchBook(folder, poll, queue.enqueue)

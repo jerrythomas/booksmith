@@ -57,7 +57,9 @@ describe('static file server', () => {
 		'/%2e%2e/%2e%2e/etc/passwd',
 		'/..%2f..%2fbooksmith-secret.txt',
 		'/missing/',
-		'/%zz'
+		'/%zz',
+		// a static site has no annotation API (only booksmith serve does)
+		'/_booksmith/api/annotations'
 	])('answers 404 for %s', async (pathname) => {
 		const response = await fetch(`${server.url.replace(/\/$/, '')}${pathname}`)
 		expect(response.status).toBe(404)

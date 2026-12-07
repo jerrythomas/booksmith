@@ -6,7 +6,7 @@
       elsewhere, 40/40 orphaned once their text is deleted; `spec/review/corpus.spec.js`)
 - [x] 3 Spec + impl orphan detection; orphans listed, never removed
 - [x] 4 Spec + impl SVG targets (element id, else text content; SVG images as a whole, by source)
-- [ ] 5 Spec + impl serve API: list/create/update; same-origin JSON writes only (403/415), body
+- [x] 5 Spec + impl serve API: list/create/update; same-origin JSON writes only (403/415), body
       limit 64 KB (413), no writes on a non-loopback host
 - [ ] 6 Viewer (serve only): select → annotate popover; highlights; side panel with filters;
       threads; resolve

@@ -19,7 +19,7 @@ const MEDIA_TYPES = {
 }
 
 /** The page's inline JSON data block is not script, so CSP can forbid inline scripts entirely. */
-const SECURITY_HEADERS = {
+export const SECURITY_HEADERS = {
 	'X-Content-Type-Options': 'nosniff',
 	'Content-Security-Policy': [
 		"default-src 'self'",
@@ -77,8 +77,24 @@ function serveFile(root, request, response) {
 }
 
 /**
- * Starts an HTTP server for a built site. `routes` maps exact paths to handlers (used for live
- * reload and, later, the review and editing APIs); everything else is served from `root`.
+ * The handler for a path: an exact route, else the longest `<prefix>/*` route the path is under.
+ *
+ * @param {Record<string, Function>} routes - Routes by path
+ * @param {string} pathname - Request path
+ * @returns {Function|undefined} - Handler
+ */
+function routeFor(routes, pathname) {
+	if (routes[pathname]) return routes[pathname]
+	const prefix = Object.keys(routes)
+		.filter((key) => key.endsWith('/*') && pathname.startsWith(key.slice(0, -1)))
+		.sort((a, b) => b.length - a.length)[0]
+	return prefix && routes[prefix]
+}
+
+/**
+ * Starts an HTTP server for a built site. `routes` maps paths to handlers (live reload, the review
+ * API); a key ending in `/*` also matches every path under it. Everything else is served from
+ * `root`.
  *
  * @param {{ root: string, port?: number, host?: string, routes?: Record<string, Function> }} options
  * @returns {Promise<{ url: string, close: () => Promise<void>, server: http.Server }>} - Server
@@ -86,7 +102,8 @@ function serveFile(root, request, response) {
 export function createStaticServer({ root, port = 4321, host = '127.0.0.1', routes = {} }) {
 	const server = http.createServer((request, response) => {
 		const { pathname } = new URL(request.url, 'http://localhost')
-		if (routes[pathname]) return routes[pathname](request, response)
+		const route = routeFor(routes, pathname)
+		if (route) return route(request, response)
 		if (request.method !== 'GET' && request.method !== 'HEAD') {
 			response.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET, HEAD' })
 			return response.end()
