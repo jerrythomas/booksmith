@@ -318,18 +318,19 @@ export function extractOPFMetadata(metadataJson) {
  * @returns {Promise<Object>} - The metadata structure.
  */
 export async function convertOpfToMetadata(opfContent) {
-	const opfJson = await convertXmlToJson(opfContent)
+	// the parser drops the document root, so this is already the <package> element's content
+	const pkg = await convertXmlToJson(opfContent)
 
-	const metadata = opfJson.package.metadata
-	const manifest = asArray(opfJson.package.manifest.item)
-	const spine = asArray(opfJson.package.spine.itemref)
+	const metadata = pkg.metadata
+	const manifest = asArray(pkg.manifest.item)
+	const spine = asArray(pkg.spine.itemref)
 
+	// content is what the spine reads, in spine order; the navigation document is not a chapter
+	const order = (item) => spine.findIndex((itemref) => itemref['idref'] === item['id']) + 1
 	const content = manifest
-		.filter((item) => item['media-type'] === 'application/xhtml+xml')
-		.map((item) => ({
-			...item,
-			order: spine.findIndex((itemref) => itemref['idref'] === item['id']) + 1
-		}))
+		.filter((item) => item['media-type'] === 'application/xhtml+xml' && order(item) > 0)
+		.map((item) => ({ ...item, order: order(item) }))
+		.sort((a, b) => a.order - b.order)
 
 	const assets = manifest.filter((item) => item['media-type'] !== 'application/xhtml+xml')
 

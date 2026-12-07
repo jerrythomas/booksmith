@@ -172,6 +172,17 @@ function processAssetFiles(assetFiles, assetItems, opfDir) {
 }
 
 /**
+ * The text of a Dublin Core element as parsed (a string, an element with attributes, or a list).
+ *
+ * @param {string|Object|Array|undefined} value - Parsed dc:* value
+ * @returns {string|undefined} - Its text
+ */
+function dcText(value) {
+	const first = Array.isArray(value) ? value[0] : value
+	return typeof first === 'object' && first !== null ? first._ : first
+}
+
+/**
  * Import an EPUB file and convert it to Book format
  *
  * @param {string} source - Path to the EPUB file
@@ -205,10 +216,9 @@ export async function importEpub(source, options = {}) {
 		// Create the final Book object
 		const book = {
 			metadata: {
-				title: metadata.title || path.basename(source, '.epub'),
-				author: metadata.creator || 'Unknown',
-				language: metadata.language || 'en'
-				// Add other metadata as needed
+				title: dcText(metadata['dc:title']) || path.basename(source, '.epub'),
+				author: dcText(metadata['dc:creator']) || 'Unknown',
+				language: dcText(metadata['dc:language']) || 'en'
 			},
 			contents: processedContents,
 			assets: processedAssets

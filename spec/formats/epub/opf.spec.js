@@ -209,8 +209,8 @@ describe('opf', () => {
 	})
 	describe('convertOpfToMetadata', () => {
 		it('should convert OPF content from XML to the metadata structure', async () => {
+			// a real OPF: <package> is the document root (no wrapper element)
 			const opfContent = `
-			     <xml>
             <package>
                 <metadata>
                     <dc:title>Test Book</dc:title>
@@ -226,7 +226,6 @@ describe('opf', () => {
                     <itemref idref="item2"/>
                 </spine>
             </package>
-          </xml>
         `
 
 			const expected = {

@@ -74,10 +74,11 @@ describe('EPUB Import', () => {
 
 			// Mock convertOpfToMetadata
 			convertOpfToMetadata.mockResolvedValue({
+				// the shape the real parser produces (Dublin Core keys)
 				metadata: {
-					title: 'Test Book',
-					creator: 'Test Author',
-					language: 'en'
+					'dc:title': 'Test Book',
+					'dc:creator': 'Test Author',
+					'dc:language': 'en'
 				},
 				content: [],
 				assets: []
