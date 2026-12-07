@@ -29,7 +29,7 @@
 
 - [x] 4.1 EPUB exporter uses the renderer (epubcheck still green); nav.xhtml built from `book.nav`
       (design-docs fixture also passes epubcheck: 0 errors, 0 warnings)
-- [ ] 4.2 `validate` reports broken links and missing assets
+- [x] 4.2 `validate` reports broken links and missing assets
 - [ ] 4.3 CLI `build <folder> --epub <file>`; `export` becomes an alias
 - [ ] 4.4 Acceptance: build this repo's `docs/` to EPUB in CI
 - [ ] 4.5 Spec + impl lossless save: `saveBook` writes only user front matter and non-default

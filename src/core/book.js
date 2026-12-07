@@ -7,6 +7,7 @@ import { v4 as uuid } from '@lukeed/uuid/secure'
 import { contentTypes } from '../constants.js'
 import { compareReadingOrder } from '../utils.js'
 import { fileExists } from '../utils/file.js'
+import { createRenderer } from '../render/pipeline.js'
 
 /**
  * Reads a JSON file and returns its content as an object.
@@ -119,6 +120,32 @@ function missingCoverWarnings(book) {
 	return [{ type: 'asset', file: cover, message: `Cover image ${cover} not found` }]
 }
 
+const BROKEN_LINK_MESSAGES = {
+	'file-not-found': 'which does not exist',
+	'fragment-not-found': 'but that heading does not exist',
+	'outside-book': 'which is outside the book'
+}
+
+/**
+ * Renders every page to find links and images that point nowhere. Diagrams are not rendered;
+ * only references are checked.
+ *
+ * @param {Object} book - Book with contents and assets
+ * @returns {Array<Object>} - One warning per broken link or image
+ */
+function brokenLinkWarnings(book) {
+	if (!book.contents?.length) return []
+	const renderer = createRenderer({ target: 'site', book, mermaid: { command: null } })
+	return book.contents.flatMap((item) =>
+		renderer.render(item).brokenLinks.map(({ href, reason }) => ({
+			type: 'link',
+			file: item.file,
+			href,
+			message: `${item.file} links to ${href}, ${BROKEN_LINK_MESSAGES[reason]}`
+		}))
+	)
+}
+
 /**
  * Validate a book object
  *
@@ -171,7 +198,11 @@ export function validateBook(book) {
 		})
 	}
 
-	results.warnings.push(...missingCoverWarnings(book), ...(book.warnings ?? []))
+	results.warnings.push(
+		...missingCoverWarnings(book),
+		...(book.warnings ?? []),
+		...brokenLinkWarnings(book)
+	)
 	return results
 }
 

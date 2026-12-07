@@ -3,6 +3,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { loadFolder } from '../../src/core/loader.js'
+import { validateBook } from '../../src/core/book.js'
 
 const DESIGN_DOCS = path.join('spec', 'fixtures', 'design-docs')
 
@@ -181,6 +182,53 @@ describe('loadFolder', () => {
 		it('records the absolute source folder', async () => {
 			const book = await loadFolder(DESIGN_DOCS)
 			expect(book.source).toBe(path.resolve(DESIGN_DOCS))
+		})
+	})
+
+	describe('validation', () => {
+		it('reports broken links and missing images as warnings', async () => {
+			writeFiles(tmp, ['b.md'])
+			fs.writeFileSync(
+				path.join(tmp, 'a.md'),
+				'# A\n\n[gone](gone.md) [bad heading](b.md#nope) [escape](../../x.md) ![lost](lost.png)\n'
+			)
+
+			const result = validateBook(await loadFolder(tmp))
+
+			expect(result.isValid).toBe(true)
+			expect(result.warnings).toEqual([
+				{
+					type: 'link',
+					file: 'a.md',
+					href: 'gone.md',
+					message: 'a.md links to gone.md, which does not exist'
+				},
+				{
+					type: 'link',
+					file: 'a.md',
+					href: 'b.md#nope',
+					message: 'a.md links to b.md#nope, but that heading does not exist'
+				},
+				{
+					type: 'link',
+					file: 'a.md',
+					href: '../../x.md',
+					message: 'a.md links to ../../x.md, which is outside the book'
+				},
+				{
+					type: 'link',
+					file: 'a.md',
+					href: 'lost.png',
+					message: 'a.md links to lost.png, which does not exist'
+				}
+			])
+		})
+
+		it('reports the broken link in the design-docs fixture', async () => {
+			const { warnings } = validateBook(await loadFolder(DESIGN_DOCS))
+			expect(warnings).toEqual([
+				expect.objectContaining({ file: '01-overview.md', href: 'archive.md' })
+			])
 		})
 	})
 
