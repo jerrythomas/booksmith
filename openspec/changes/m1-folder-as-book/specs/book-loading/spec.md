@@ -63,3 +63,15 @@ pattern in `.booksmithignore` (gitignore syntax).
 - **GIVEN** a folder containing `node_modules/x.md`, `.git/y.md`, `drafts/z.md` and a `.booksmithignore` listing `drafts/`
 - **WHEN** `loadFolder` runs
 - **THEN** none of `x.md`, `y.md` or `z.md` appear in `book.contents`
+
+### Requirement: Saving an unchanged book is lossless
+
+Saving a loaded book SHALL NOT add loader-internal fields (`order`, `type`, derived `title`,
+`source`) to Markdown front matter or default-valued fields to `book.json`. Loading and saving a
+book without changes SHALL leave every source file byte-identical.
+
+#### Scenario: Clean in place without changes
+
+- **GIVEN** the `book_with_cover` fixture copied to a temp folder
+- **WHEN** `booksmith clean --source <copy>` runs and there is nothing to clean
+- **THEN** every file in the copy is byte-identical to the fixture
