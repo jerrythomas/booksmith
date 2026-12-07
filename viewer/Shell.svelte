@@ -42,11 +42,34 @@
 	onMount(() => (mounted = true))
 	onMount(() => zoomableDiagrams(article))
 
-	// review (live preview only): loaded on demand, so static sites never download it
+	// review and chat (live preview only): loaded on demand, so static sites never download them
 	let reviewOpen = $state(false)
+	let chatOpen = $state(false)
+	let chatLoaded = $state(false)
+	let chat = $state(null)
 	let headerHeight = $state(0)
 	let reviewer = $state()
 	const review = $derived(live && mounted)
+
+	onMount(() => {
+		if (!live) return
+		import('./chat/client.js')
+			.then(({ chatStatus }) => chatStatus())
+			.then((status) => (chat = status))
+			.catch(() => (chat = { enabled: false, message: 'Chat is unavailable in this preview' }))
+	})
+
+	/** Opens one side panel, closing the other. */
+	function toggle(panel) {
+		if (panel === 'chat') {
+			chatLoaded = true
+			chatOpen = !chatOpen
+			if (chatOpen) reviewOpen = false
+		} else {
+			reviewOpen = !reviewOpen
+			if (reviewOpen) chatOpen = false
+		}
+	}
 
 	/** A diagram element picked in the lightbox: close it and open the annotation form. */
 	function annotateDiagram(element) {
@@ -107,8 +130,16 @@
 				<button
 					type="button"
 					aria-expanded={reviewOpen}
-					onclick={() => (reviewOpen = !reviewOpen)}
+					onclick={() => toggle('review')}
 					class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Review</button
+				>
+				<button
+					type="button"
+					aria-expanded={chatOpen}
+					disabled={!chat?.enabled}
+					title={chat && !chat.enabled ? chat.message : undefined}
+					onclick={() => toggle('chat')}
+					class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Chat</button
 				>
 			{/if}
 			<button
@@ -144,6 +175,11 @@
 	{#if review}
 		{#await import('./review/Review.svelte') then { default: Review }}
 			<Review bind:this={reviewer} bind:open={reviewOpen} {article} content={page.id} {nav} />
+		{/await}
+	{/if}
+	{#if live && chatLoaded && chat?.enabled}
+		{#await import('./chat/Chat.svelte') then { default: Chat }}
+			<Chat bind:open={chatOpen} status={chat} {page} {article} />
 		{/await}
 	{/if}
 </div>

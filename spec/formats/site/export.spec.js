@@ -145,11 +145,13 @@ describe('static site export', () => {
 			expect(
 				chunks.some((chunk) => read(`_booksmith/${chunk}`).includes('booksmith-annotations'))
 			).toBe(true)
-			// a chunk must import the viewer under the very URL the page loaded it from, or the
+			// a chunk that imports the viewer must use the very URL the page loaded it from, or the
 			// browser runs a second copy of it (and of Svelte)
-			for (const chunk of chunks) {
-				expect(read(`_booksmith/${chunk}`)).toContain(`../${path.basename(entry)}`)
-			}
+			const imports = chunks.flatMap((chunk) =>
+				[...read(`_booksmith/${chunk}`).matchAll(/\.\.\/(viewer[^"'`]*)/g)].map((m) => m[1])
+			)
+			expect(imports.length).toBeGreaterThan(0)
+			expect(new Set(imports)).toEqual(new Set([path.basename(entry)]))
 		})
 
 		it("applies the reader's theme before the page paints", () => {
@@ -175,7 +177,9 @@ describe('static site export', () => {
 			expect(data.page).toEqual({
 				id: '01-overview',
 				title: 'System Overview',
-				route: '/01-overview/'
+				route: '/01-overview/',
+				// the source file, which the chat panel names as the request's scope
+				file: '01-overview.md'
 			})
 			expect(data.html).toBeUndefined()
 			expect(data.nav).toHaveLength(3)

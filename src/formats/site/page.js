@@ -117,7 +117,7 @@ function neighbours(nav, id) {
  */
 export function shellProps(book, item, rendered) {
 	const nav = book.nav ?? []
-	const page = { id: item.id, title: item.title, route: siteRoute(item.file) }
+	const page = { id: item.id, title: item.title, route: siteRoute(item.file), file: item.file }
 	return {
 		site: { title: book.metadata?.title ?? '', home: '/' },
 		page,

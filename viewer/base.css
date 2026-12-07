@@ -398,3 +398,228 @@ article [data-annotated] {
     display: none !important;
   }
 }
+
+/* --- chat (live preview with MUSE_API_KEY) --- */
+
+header button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.chat-panel[hidden] {
+  display: none;
+}
+
+.chat-model {
+  margin-left: 0.5rem;
+  color: var(--ink-faint);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.chat-notice {
+  display: grid;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.chat-notice button,
+.chat-form button[type='submit'],
+.chat-review {
+  justify-self: start;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--primary);
+  border-radius: 0.25rem;
+  color: var(--primary);
+}
+
+.chat-log {
+  flex: 1;
+  min-height: 8rem;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.chat-entry {
+  white-space: pre-wrap;
+  font-size: 0.875rem;
+}
+
+.chat-entry[data-role='user'] {
+  justify-self: end;
+  max-width: 85%;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--paper-soft);
+}
+
+.chat-entry[data-role='tool']::before {
+  content: '· ';
+}
+
+.chat-entry[data-role='tool'],
+.chat-entry[data-role='note'] {
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+.chat-entry[data-error] {
+  color: var(--danger);
+}
+
+.chat-form {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.chat-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.chat-scope legend {
+  float: left;
+  margin-right: 0.25rem;
+  color: var(--ink-faint);
+}
+
+.chat-form textarea {
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.changeset-review {
+  width: min(56rem, 95vw);
+  max-height: 90vh;
+  padding: 1rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.5rem;
+  overflow-y: auto;
+}
+
+.changeset-review::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.changeset-header h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.changeset-header p,
+.changeset-edit-head {
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+.changeset-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.75rem 0;
+  border-bottom: 1px solid var(--paper-mute);
+}
+
+.changeset-tabs button {
+  padding: 0.375rem 0.75rem;
+  border-bottom: 2px solid transparent;
+}
+
+.changeset-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+}
+
+.changeset-edit,
+.changeset-page {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--paper-mute);
+}
+
+.changeset-edit-head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.changeset-edit[data-decision='rejected'] .changeset-diff {
+  opacity: 0.5;
+}
+
+.changeset-diff {
+  margin: 0;
+  padding: 0.5rem;
+  overflow-x: auto;
+  border-radius: 0.25rem;
+  background: var(--paper-soft);
+  font-size: 0.8125rem;
+}
+
+.changeset-diff span {
+  display: block;
+}
+
+.changeset-diff .removed {
+  color: var(--danger);
+}
+
+.changeset-diff .added {
+  color: var(--success);
+}
+
+.changeset-actions,
+.changeset-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.changeset-footer {
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.changeset-review button {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.changeset-review button[aria-pressed='true'] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.changeset-review button:disabled {
+  opacity: 0.5;
+}
+
+.changeset-save {
+  border-color: var(--primary) !important;
+  color: var(--primary);
+}
+
+@media print {
+  .chat-panel,
+  .changeset-review {
+    display: none !important;
+  }
+}

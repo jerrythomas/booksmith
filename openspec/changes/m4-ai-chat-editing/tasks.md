@@ -25,7 +25,7 @@
 
 ## 3. UI
 
-- [ ] 3.1 Chat panel (lazy chunk) with streaming, scope chips, attach review packet; disabled
+- [x] 3.1 Chat panel (lazy chunk) with streaming, scope chips, attach review packet; disabled
       with the MUSE_API_KEY hint when no key
-- [ ] 3.2 Diff review: rendered and source views, accept/reject per edit, Save button
-- [ ] 3.3 Playwright e2e with a mocked AI: comment → changeset → save → reload shows the change
+- [x] 3.2 Diff review: rendered and source views, accept/reject per edit, Save button
+- [x] 3.3 Playwright e2e with a mocked AI: comment → changeset → save → reload shows the change
