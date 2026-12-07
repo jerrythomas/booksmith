@@ -174,3 +174,6 @@ dist
 # Finder (MacOS) folder config
 .DS_Store
 _books
+
+# Prebuilt reader viewer (bun run build:viewer)
+src/assets/viewer/

@@ -16,7 +16,7 @@
 
 ## 3. Viewer
 
-- [ ] 3.1 Scaffold `viewer/` (Svelte 5 + Rokkit + UnoCSS, versions pinned in design.md) and
+- [x] 3.1 Scaffold `viewer/` (Svelte 5 + Rokkit + UnoCSS, versions pinned in design.md) and
       `bun run build:viewer` emitting `src/assets/viewer/{server.js,viewer.js,viewer.css}`
       (gitignored; run before tests in CI and on prepublish); verify: a spec imports server.js and
       renders a Shell to HTML

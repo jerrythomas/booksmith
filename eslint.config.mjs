@@ -8,6 +8,7 @@ export default [
       '**/dist/**',
       '**/node_modules/**',
       '**/coverage/**',
+      'src/assets/viewer/**',
       '**/.svelte-kit/',
       '**/build/**',
       'packages/archive',
