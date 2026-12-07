@@ -41,6 +41,19 @@ function headingsOf(tree) {
 }
 
 /**
+ * Rehype plugin: gives every <svg> its namespace, which XHTML (EPUB) needs and HTML ignores.
+ *
+ * @returns {Function} - Transformer
+ */
+function rehypeSvgNamespace() {
+	return (tree) => {
+		visit(tree, 'element', (node) => {
+			if (node.tagName === 'svg') node.properties.xmlns = 'http://www.w3.org/2000/svg'
+		})
+	}
+}
+
+/**
  * The Markdown → hast processor: parse, sanitise user HTML, then add heading ids, links and
  * images for the target.
  *
@@ -60,6 +73,7 @@ function markdownToHast({ target, book, context, mermaid }) {
 			.use(rehypeRaw)
 			// sanitise user input before adding our own ids, links and inline SVG (sanitised separately)
 			.use(rehypeSanitize, SANITIZE_SCHEMA)
+			.use(rehypeSvgNamespace)
 			.use(rehypeSlug)
 			.use(rehypeLinks, { target, index, context })
 			.use(rehypeImages, { target, index, book, context })

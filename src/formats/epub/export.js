@@ -4,22 +4,38 @@ import fs from 'fs'
 import path from 'path'
 import { getOPF } from './opf.js'
 import { generateTOC } from './toc.js'
-import { renderXhtml, toXhtmlPath } from './xhtml.js'
+import { xhtmlDocument, toXhtmlPath } from './xhtml.js'
+import { createRenderer } from '../../render/pipeline.js'
 import { EPUB_FILES } from '../../constants.js'
 import { resolveInside } from '../../utils/paths.js'
 
 /**
- * Converts each Markdown content item into its packaged XHTML document.
+ * Renders every content item to its packaged XHTML document with the shared renderer.
+ * Pages that contain inline SVG are marked so the manifest can declare it.
  *
- * @param {Array<Object>} contents - Book content items (Markdown)
- * @returns {Array<Object>} - Content items pointing at XHTML files with rendered content
+ * @param {Object} book - Book with `contents`, `assets` and `metadata`
+ * @param {Object} options - Export options (`mermaid` is passed to the renderer)
+ * @returns {{ contents: Array<Object>, generated: Array<Object> }} - XHTML content items and the
+ *   assets the renderer generated (e.g. diagrams)
  */
-function toXhtmlContents(contents) {
-	return contents.map((item) => ({
-		...item,
-		file: toXhtmlPath(item.file),
-		content: renderXhtml(item)
-	}))
+function renderContents(book, options) {
+	const renderer = createRenderer({ target: 'epub', book, mermaid: options.mermaid })
+	const generated = new Map()
+	const contents = (book.contents ?? []).map((item) => {
+		const result = renderer.render(item)
+		result.generated.forEach((asset) => generated.set(asset.file, asset))
+		return {
+			...item,
+			file: toXhtmlPath(item.file),
+			properties: /<svg[\s>]/.test(result.html) ? 'svg' : undefined,
+			content: xhtmlDocument({
+				title: item.title,
+				language: book.metadata?.language,
+				body: result.html
+			})
+		}
+	})
+	return { contents, generated: [...generated.values()] }
 }
 
 /**
@@ -59,18 +75,21 @@ function buildArchive({ opf, toc, contents, assets, source }) {
 }
 
 /**
- * Fills in package defaults (id, language) and renders the content as XHTML.
+ * Fills in package defaults (id, language), renders the content as XHTML and adds generated assets.
  *
  * @param {Object} book - Book object
+ * @param {Object} options - Export options
  * @returns {Object} - Book ready for packaging; the input is not mutated
  */
-function packageOf(book) {
+function packageOf(book, options) {
+	const metadata = { language: 'en', ...book.metadata }
+	const { contents, generated } = renderContents({ ...book, metadata }, options)
 	return {
 		...book,
 		id: book.id ?? uuid(),
-		metadata: { language: 'en', ...book.metadata },
-		contents: toXhtmlContents(book.contents ?? []),
-		assets: book.assets ?? []
+		metadata,
+		contents,
+		assets: [...(book.assets ?? []), ...generated]
 	}
 }
 
@@ -79,14 +98,15 @@ function packageOf(book) {
  *
  * @param {Object} book - Book object; `book.source` is the folder its assets are read from
  * @param {string} destination - Path of the EPUB file to write
- * @param {Object} [options] - `{ source?: string }`; overrides `book.source`
+ * @param {Object} [options] - `{ source?: string, mermaid?: Object }`; `source` overrides
+ *   `book.source`, `mermaid` configures diagram rendering
  * @returns {Promise<string>} - `destination`
  */
 export async function exportEpub(book, destination, options = {}) {
-	const pkg = packageOf(book)
+	const pkg = packageOf(book, options)
 	const zip = buildArchive({
 		opf: getOPF(pkg),
-		toc: generateTOC(pkg.contents),
+		toc: generateTOC(pkg.contents, book.nav),
 		contents: pkg.contents,
 		assets: pkg.assets,
 		source: options.source ?? book.source

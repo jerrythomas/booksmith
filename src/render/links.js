@@ -167,7 +167,25 @@ export function isRelative(href) {
 }
 
 /**
- * Rehype plugin: rewrites relative links for the target and records broken ones.
+ * Records a broken link. In the EPUB a dangling reference makes the package invalid, so the link
+ * is replaced by its text.
+ *
+ * @param {{ target: string, context: Object }} options - Plugin options
+ * @param {string} href - Link as written
+ * @param {string} reason - Why it is broken
+ * @param {[Object, number, Object]} location - The anchor, its index and its parent
+ * @returns {number|undefined} - Index to continue at after unwrapping
+ */
+function reportBroken({ target, context }, href, reason, [node, position, parent]) {
+	context.broken.push({ from: context.item.id, href, reason })
+	if (target !== 'epub') return undefined
+	parent.children.splice(position, 1, ...node.children)
+	return position
+}
+
+/**
+ * Rehype plugin: rewrites relative links for the target and records broken ones. In the EPUB a
+ * broken link is replaced by its text, since a dangling reference makes the package invalid.
  * `context.item` is the page being rendered; broken links are pushed to `context.broken`.
  *
  * @param {{ target: 'site'|'epub', index: Object, context: Object }} options - Plugin options
@@ -176,16 +194,15 @@ export function isRelative(href) {
 export function rehypeLinks({ target, index, context }) {
 	return (tree) => {
 		const pageIds = idsIn(tree)
-		visit(tree, 'element', (node) => {
+		visit(tree, 'element', (node, position, parent) => {
 			const href = node.tagName === 'a' ? node.properties.href : undefined
-			if (!isRelative(href)) return
+			if (!isRelative(href)) return undefined
 
 			const resolved = resolve(href, context.item.file ?? '', index, pageIds)
-			if (resolved.reason) {
-				context.broken.push({ from: context.item.id, href, reason: resolved.reason })
-			} else {
-				node.properties.href = rewrite(target, href, resolved)
-			}
+			if (resolved.reason)
+				return reportBroken({ target, context }, href, resolved.reason, [node, position, parent])
+			node.properties.href = rewrite(target, href, resolved)
+			return undefined
 		})
 	}
 }

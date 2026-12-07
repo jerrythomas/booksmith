@@ -189,7 +189,9 @@ export function getManifest(contents, assets) {
 
 	contents.forEach((item, index) => {
 		manifestArray.push(
-			`<item id="${contentId(item, index)}" href="${escapeXml(item.file)}" media-type="application/xhtml+xml"/>`
+			`<item id="${contentId(item, index)}" href="${escapeXml(item.file)}" media-type="application/xhtml+xml"${
+				item.properties ? ` properties="${escapeXml(item.properties)}"` : ''
+			}/>`
 		)
 	})
 

@@ -6,6 +6,9 @@ import { resolveInside } from '../utils/paths.js'
 import { sanitizeNode } from './sanitize.js'
 
 const INLINE_MARKER = '{inline}'
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
+/** Marks an image whose source could not be resolved. */
+const BROKEN = Symbol('broken image')
 const SVG_FILE = /\.svg$/i
 const XML_PROLOGUE = /<\?xml[^>]*\?>|<!DOCTYPE[^>]*>/gi
 
@@ -67,7 +70,7 @@ function svgElement(markup, label, prefix) {
 	const svg = root.children.find((node) => node.type === 'element' && node.tagName === 'svg')
 	if (!svg) return undefined
 	const clean = prefixReferences(sanitizeNode(svg, prefix), prefix)
-	clean.properties = { ...clean.properties, role: 'img', ariaLabel: label }
+	clean.properties = { ...clean.properties, xmlns: SVG_NAMESPACE, role: 'img', ariaLabel: label }
 	return clean
 }
 
@@ -87,19 +90,19 @@ function takeInlineMarker(parent, index) {
 }
 
 /**
- * The book file an image source points at, or undefined after recording why it is broken.
+ * The book file an image source points at, or BROKEN after recording why it is broken.
  *
  * @param {string} src - Image source as written
  * @param {Object} index - Result of indexBook
  * @param {Object} context - Render context (`item`, `broken`)
- * @returns {string|undefined} - Book-relative asset path
+ * @returns {string|symbol} - Book-relative asset path, or BROKEN
  */
 function checkedSource(src, index, context) {
 	const file = targetFile(src, context.item.file ?? '')
 	if (file !== null && index.assets.has(file)) return file
 	const reason = file === null ? 'outside-book' : 'file-not-found'
 	context.broken.push({ from: context.item.id, href: src, reason })
-	return undefined
+	return BROKEN
 }
 
 /**
@@ -134,6 +137,41 @@ function inlineSvg(node, file, marked, { book, context }) {
 }
 
 /**
+ * In the EPUB a missing image would make the package invalid, so it is replaced by its alt text;
+ * on the site it stays (and is reported).
+ *
+ * @param {string} target - Output target
+ * @param {Object} node - img element
+ * @param {number} position - Index in the parent
+ * @param {Object} parent - Parent element
+ * @returns {undefined}
+ */
+function replaceBroken(target, node, position, parent) {
+	if (target === 'epub')
+		parent.children[position] = { type: 'text', value: node.properties.alt ?? '' }
+	return undefined
+}
+
+/**
+ * Inlines the image as SVG when asked to, otherwise records the asset and sets its source.
+ *
+ * @param {{ target: string, book: Object, context: Object }} options - Plugin options
+ * @param {[Object, number, Object]} location - The img element, its index and its parent
+ * @param {string} file - Book-relative asset path
+ * @returns {Array|undefined} - Visitor instruction
+ */
+function placeImage({ target, book, context }, [node, position, parent], file) {
+	const svg = inlineSvg(node, file, takeInlineMarker(parent, position), { book, context })
+	if (svg) {
+		parent.children[position] = svg
+		return [SKIP, position + 1]
+	}
+	context.assets.add(file)
+	if (target === 'site') node.properties.src = `/${file}`
+	return undefined
+}
+
+/**
  * Rehype plugin for images: checks relative sources, inlines SVGs marked `{inline}` (or all
  * SVGs when the page's front matter says `svg: inline`), and rewrites the rest for the target.
  * Referenced asset paths are added to `context.assets`; broken ones to `context.broken`.
@@ -145,16 +183,10 @@ export function rehypeImages({ target, index, book, context }) {
 	return (tree) => {
 		visit(tree, 'element', (node, position, parent) => {
 			const file = imageFile(node, index, context)
-			if (!file) return undefined
-
-			const svg = inlineSvg(node, file, takeInlineMarker(parent, position), { book, context })
-			if (svg) {
-				parent.children[position] = svg
-				return [SKIP, position + 1]
-			}
-			context.assets.add(file)
-			if (target === 'site') node.properties.src = `/${file}`
-			return undefined
+			if (file === BROKEN) return replaceBroken(target, node, position, parent)
+			return file
+				? placeImage({ target, book, context }, [node, position, parent], file)
+				: undefined
 		})
 	}
 }

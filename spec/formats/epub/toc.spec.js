@@ -33,9 +33,9 @@ describe('EPUB TOC', () => {
 		it('should handle empty contents array', () => {
 			const result = generateTOC([])
 
-			// Should still produce a valid but empty TOC
-			expect(result).toContain('<ol>\n\n</ol>')
+			// Should still produce the nav element, just without entries
 			expect(result).toContain('<nav epub:type="toc" id="toc">')
+			expect(result).not.toContain('<li>')
 		})
 
 		it('should handle special characters in titles', () => {

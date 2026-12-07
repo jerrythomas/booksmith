@@ -8,6 +8,7 @@ import { loadBook } from '../../../src/core/io.js'
 import { exportEpub } from '../../../src/formats/epub/export.js'
 
 const MINIMAL = path.join('spec', 'fixtures', 'minimal')
+const DESIGN_DOCS = path.join('spec', 'fixtures', 'design-docs')
 
 function readEpub(file) {
 	return JSZip.loadAsync(fs.readFileSync(file))
@@ -175,5 +176,79 @@ describe('EPUB export', () => {
 		const zip = await readEpub(await exportEpub(book, path.join(tmp, 'bin.epub')))
 
 		expect(Buffer.compare(await zip.file('images/pixel.png').async('nodebuffer'), png)).toBe(0)
+	})
+
+	describe('from the design-docs fixture (shared renderer)', () => {
+		let zip
+		let opf
+
+		beforeEach(async () => {
+			const book = await loadBook(DESIGN_DOCS)
+			zip = await readEpub(await exportEpub(book, path.join(tmp, 'design.epub')))
+			opf = await zip.file('content.opf').async('string')
+		})
+
+		const xhtml = (file) => zip.file(file).async('string')
+
+		it('builds a nested navigation document from book.nav', async () => {
+			const nav = parseXml(await zip.file('toc.xhtml').async('string'))
+			const architecture = Array.from(nav.querySelectorAll('nav li')).find((li) =>
+				li.querySelector(':scope > a')?.textContent.includes('Architecture')
+			)
+
+			expect(architecture.querySelector(':scope > a').getAttribute('href')).toBe(
+				'02-architecture/README.xhtml'
+			)
+			expect(architecture.querySelector(':scope > ol > li > a').getAttribute('href')).toBe(
+				'02-architecture/01-data-flow.xhtml'
+			)
+		})
+
+		it('rewrites links between pages to the packaged XHTML files', async () => {
+			expect(await xhtml('README.xhtml')).toContain(
+				'href="02-architecture/01-data-flow.xhtml#queues"'
+			)
+		})
+
+		it('inlines SVG in the SVG namespace and declares it in the manifest', async () => {
+			const page = await xhtml('02-architecture/01-data-flow.xhtml')
+			const item = manifestItems(opf).find(
+				(entry) => entry.href === '02-architecture/01-data-flow.xhtml'
+			)
+
+			expect(page).toContain('<svg xmlns="http://www.w3.org/2000/svg"')
+			expect(
+				parseXml(opf).querySelector(`manifest > item[id="${item.id}"]`).getAttribute('properties')
+			).toBe('svg')
+		})
+
+		it('turns a broken link into plain text instead of a dangling reference', async () => {
+			const page = await xhtml('01-overview.xhtml')
+
+			expect(page).not.toMatch(/href="archive/)
+			expect(page).toContain('the archive')
+		})
+	})
+
+	it('sanitises raw HTML in the Markdown', async () => {
+		const book = {
+			metadata: { title: 'Unsafe' },
+			contents: [
+				{
+					id: 'one',
+					file: 'one.md',
+					title: 'One',
+					order: 1,
+					content: '# One\n\n<script>alert(1)</script><b onclick="x()">b</b>'
+				}
+			],
+			assets: []
+		}
+
+		const zip = await readEpub(await exportEpub(book, path.join(tmp, 'unsafe.epub')))
+		const page = await zip.file('one.xhtml').async('string')
+
+		expect(page).not.toMatch(/<script|onclick|alert/)
+		expect(page).toContain('<b>b</b>')
 	})
 })
