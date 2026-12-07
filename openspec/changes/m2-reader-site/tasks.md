@@ -30,7 +30,7 @@
 
 ## 4. Serve
 
-- [ ] 4.1 Spec + impl: server serves the in-memory build; traversal attempts → 404
+- [x] 4.1 Spec + impl: server serves the in-memory build; traversal attempts → 404
 - [ ] 4.2 Spec + impl: watcher → incremental rebuild → SSE `reload` with affected routes
 - [ ] 4.3 Spec + impl: loopback by default; remote-host warning
 - [ ] 4.4 CLI `serve`, `build --site`; docs updated
