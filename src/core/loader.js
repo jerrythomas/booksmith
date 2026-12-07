@@ -4,7 +4,8 @@ import { mergeDeepRight } from 'ramda'
 import ignore from 'ignore'
 
 import { CONFIG_FILE, DEFAULTS } from '../constants.js'
-import { compareReadingOrder, excludeFile } from '../utils.js'
+import { compareReadingOrder, excludeFile, humanise } from '../utils.js'
+import { buildNav } from './nav.js'
 import {
 	getInfoFromName,
 	readJsonFileWithDefaults,
@@ -27,18 +28,6 @@ const SETEXT_H1 = /^(\S[^\n]*)\n=+[ \t]*$/m
 export function firstHeading(markdown) {
 	const match = markdown.match(ATX_H1) ?? markdown.match(SETEXT_H1)
 	return match?.[1].trim()
-}
-
-/**
- * Turns a file name stem into a readable title: separators become spaces and the first letter
- * is capitalised (`chapter-one` → `Chapter one`).
- *
- * @param {string} stem - File name without numeric prefix and extension
- * @returns {string} - Title
- */
-export function humanise(stem) {
-	const words = stem.replace(/[-_]+/g, ' ').trim()
-	return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 /**
@@ -171,6 +160,7 @@ export async function loadFolder(root) {
 		...mergeDeepRight(mergeDeepRight(DEFAULTS, derived), config),
 		source,
 		contents,
+		nav: buildNav({ contents }),
 		assets: files.filter((item) => item.type !== 'md')
 	}
 	return processSpecialAssets(book, source)

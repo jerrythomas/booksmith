@@ -138,3 +138,15 @@ const XML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'
 export function escapeXml(value) {
 	return String(value).replace(/[&<>"']/g, (char) => XML_ENTITIES[char])
 }
+
+/**
+ * Turns a file name stem into a readable title: separators become spaces and the first letter
+ * is capitalised (`chapter-one` → `Chapter one`).
+ *
+ * @param {string} stem - File name without numeric prefix and extension
+ * @returns {string} - Title
+ */
+export function humanise(stem) {
+	const words = stem.replace(/[-_]+/g, ' ').trim()
+	return words.charAt(0).toUpperCase() + words.slice(1)
+}
