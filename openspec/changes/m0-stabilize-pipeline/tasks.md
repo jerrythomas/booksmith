@@ -16,15 +16,17 @@
 
 ## 2. Valid EPUB export
 
-- [ ] 2.1 Spec: exporting `spec/fixtures/minimal` yields `.xhtml` entries (no `.md`) whose
+- [x] 2.1 Spec: exporting `spec/fixtures/minimal` yields `.xhtml` entries (no `.md`) whose
       body contains `<h1>` rendered from the Markdown
-- [ ] 2.2 Spec: manifest ids are unique and match `^[A-Za-z_][\w.-]*$` (no `undefined`)
-- [ ] 2.3 Spec: exactly one `dcterms:modified`, in `CCYY-MM-DDThh:mm:ssZ` format
-- [ ] 2.4 Spec: assets are read relative to `book.source` (set by `loadBook`), not cwd
-- [ ] 2.5 Spec: `exportBook(book, 'out/x.epub')` writes exactly that file
-- [ ] 2.6 Spec: an `.svg` asset gets media-type `image/svg+xml`
-- [ ] 2.7 Implement; add `epubcheck` (Java jar or `@likecoin/epubcheck-ts`) to the CI workflow
-      on the exported fixture
+- [x] 2.2 Spec: manifest ids are unique and match `^[A-Za-z_][\w.-]*$` (no `undefined`)
+- [x] 2.3 Spec: exactly one `dcterms:modified`, in `CCYY-MM-DDThh:mm:ssZ` format
+- [x] 2.4 Spec: assets are read relative to `book.source` (set by `loadBook`), not cwd
+- [x] 2.5 Spec: `exportBook(book, 'out/x.epub')` writes exactly that file
+- [x] 2.6 Spec: an `.svg` asset gets media-type `image/svg+xml`
+- [x] 2.7 Implement; add `epubcheck` (Java jar or `@likecoin/epubcheck-ts`) to the CI workflow
+      on the exported fixture (done: official W3C epubcheck 5.4.0 jar, sha256-pinned, fetched by
+      `scripts/epubcheck.js`; `spec/formats/epub/epubcheck.spec.js` asserts 0 errors; CI sets up
+      Java 21 and caches the jar. Implementation in 319cee0)
 
 ## 3. CLI
 

@@ -1,0 +1,29 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import { loadBook } from '../../../src/core/io.js'
+import { exportEpub } from '../../../src/formats/epub/export.js'
+import { ensureEpubcheck, runEpubcheck } from '../../../scripts/epubcheck.js'
+
+const MINIMAL = path.join('spec', 'fixtures', 'minimal')
+
+describe('exported EPUBs pass epubcheck', () => {
+	let tmp
+
+	beforeAll(async () => {
+		tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-epubcheck-'))
+		await ensureEpubcheck()
+	}, 120_000)
+
+	afterAll(() => {
+		fs.rmSync(tmp, { recursive: true, force: true })
+	})
+
+	it('reports no errors for the minimal fixture', async () => {
+		const book = await loadBook(MINIMAL)
+		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'minimal.epub')))
+
+		expect(report.errors).toEqual([])
+	}, 60_000)
+})
