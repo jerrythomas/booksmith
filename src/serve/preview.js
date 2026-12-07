@@ -10,6 +10,19 @@ import { createStaticServer } from './server.js'
 const DEBOUNCE_MS = 100
 const IGNORED_SEGMENT = /^(\..+|node_modules|dist)$/
 
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1'])
+
+/**
+ * A warning when the preview would be reachable from other machines, else null.
+ *
+ * @param {string} host - Interface the preview binds to
+ * @returns {string|null} - Warning text
+ */
+export function remoteHostWarning(host) {
+	if (LOOPBACK.has(host)) return null
+	return `Warning: the preview is reachable from other machines on ${host}; anyone who can reach it can read the book`
+}
+
 /**
  * Server-sent events channel for reload notices.
  *

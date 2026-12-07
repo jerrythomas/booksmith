@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { startPreview } from '../../src/serve/preview.js'
+import { startPreview, remoteHostWarning } from '../../src/serve/preview.js'
 
 /**
  * Collects server-sent events from the preview's event stream.
@@ -61,8 +61,10 @@ describe('live preview', () => {
 			change(fs.readFileSync(path.join(folder, file), 'utf8'))
 		)
 
-	it('serves the book with live reload enabled', async () => {
+	it('serves the book with live reload enabled, on the loopback interface', async () => {
 		const html = await page('/01-overview/')
+
+		expect(new URL(preview.url).hostname).toBe('127.0.0.1')
 
 		expect(html).toContain('<h2 id="goals">Goals</h2>')
 		expect(html).toMatch(/"live":true/)
@@ -93,5 +95,16 @@ describe('live preview', () => {
 
 		expect(await stream.next()).toEqual({ type: 'nav' })
 		expect(await page('/03-runbook/')).toContain('Restart the ledger.')
+	})
+})
+
+describe('preview host', () => {
+	it('warns when the preview is reachable from other machines', () => {
+		expect(remoteHostWarning('127.0.0.1')).toBeNull()
+		expect(remoteHostWarning('localhost')).toBeNull()
+		expect(remoteHostWarning('::1')).toBeNull()
+		expect(remoteHostWarning('0.0.0.0')).toBe(
+			'Warning: the preview is reachable from other machines on 0.0.0.0; anyone who can reach it can read the book'
+		)
 	})
 })
