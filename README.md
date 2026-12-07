@@ -36,6 +36,11 @@ booksmith import --source <file.epub> --output <dir>  # EPUB to a Markdown folde
 booksmith formats                                  # list import and export formats
 ```
 
+`serve` reacts to the operating system's file events, which usually arrive within a second (on
+macOS occasionally several). Add `--poll` to check for changes on a timer instead: it reloads
+within a second every time, and it also works where file events are unavailable, such as network
+drives, containers and sandboxes.
+
 Every command exits with code 1 and prints `Error: <message>` to stderr when it fails.
 
 ## Book folder layout

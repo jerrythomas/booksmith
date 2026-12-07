@@ -16,8 +16,9 @@
 
 ## Remaining
 
-- Lighthouse accessibility ≥ 95 not measured (downloading Lighthouse 13.6.0 needs approval)
-- Confirm CI green on `7c6379b`, then archive M2 (ask: sync and archive)
+- Lighthouse accessibility ≥ 95 not measured: the auto-mode classifier blocks `npx lighthouse`;
+  the user runs it with `!` (servers on 4375 fixture, 4376 docs)
+- CI green on `7c6379b`; archive M2 after Lighthouse (ask: sync and archive)
 
 ## Next command
 
@@ -26,7 +27,6 @@ against `booksmith serve` (fixture and `docs/`), then `openspec-archive-change m
 
 ## Open questions
 
-- Live reload default: native file events (35 ms–1.4 s on macOS, one 4.85 s outlier) or polling?
 - CI: `actions/checkout@v3` / `setup-node@v3` are mutable tags on EOL Node 20
 - Real Mermaid render needs `mmdc`'s headless Chrome; only the failure path is verified
 
