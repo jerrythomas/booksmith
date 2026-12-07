@@ -7,7 +7,8 @@ import {
 } from '../../src/core/book.js'
 import { loadFolder } from '../../src/core/loader.js'
 import path from 'path'
-import fs from 'fs/promises'
+import fs from 'fs'
+import os from 'os'
 
 describe('book', () => {
 	describe('readJsonFile', () => {
@@ -132,39 +133,19 @@ describe('book', () => {
 				{ ext: 'webp', mime: 'image/webp' }
 			]
 
-			// Store original access function
-			const originalAccess = fs.access
-
+			const source = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-cover-'))
 			try {
-				// Mock file access check to always succeed
-				fs.access = async () => {}
-
 				for (const format of formats) {
-					const coverPath = `assets/cover.${format.ext}`
+					const coverPath = `cover.${format.ext}`
+					fs.writeFileSync(path.join(source, coverPath), 'image bytes')
+					const book = { metadata: { title: 'Test Book', cover: coverPath }, assets: [] }
 
-					// Create a book object with this format
-					const book = {
-						metadata: {
-							title: 'Test Book',
-							cover: coverPath
-						},
-						assets: []
-					}
-
-					const source = path.join('spec/fixtures', 'book_with_cover')
 					const result = await processSpecialAssets(book, source)
 
-					// Verify the asset was added with correct mime type
-					expect(result.assets).toHaveLength(1)
-					expect(result.assets[0]).toEqual({
-						file: coverPath,
-						id: 'cover-image',
-						type: format.mime
-					})
+					expect(result.assets).toEqual([{ file: coverPath, id: 'cover-image', type: format.mime }])
 				}
 			} finally {
-				// Restore original function
-				fs.access = originalAccess
+				fs.rmSync(source, { recursive: true, force: true })
 			}
 		})
 

@@ -6,7 +6,7 @@ import { v4 as uuid } from '@lukeed/uuid/secure'
 
 import { contentTypes } from '../constants.js'
 import { compareReadingOrder } from '../utils.js'
-import { fileExists } from '../utils/file.js'
+import { resolveInside } from '../utils/paths.js'
 import { createRenderer } from '../render/pipeline.js'
 
 /**
@@ -67,15 +67,31 @@ export async function readMarkdownFile(filePath) {
 }
 
 /**
+ * Whether a file exists inside the book folder (symlinks resolved, no escaping via ../).
+ *
+ * @param {string} source - Book folder
+ * @param {string} file - Path relative to it
+ * @returns {boolean} - True for an existing file inside the folder
+ */
+function isInsideFolder(source, file) {
+	try {
+		resolveInside(source, file)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
  * Process special assets referenced in the metadata like cover images.
  *
  * @param {Object} book - The book object with metadata.
  * @param {string} source - The base directory of the book.
  * @returns {Object} The updated book object with special assets included.
  */
-export async function processSpecialAssets(book, source) {
+export function processSpecialAssets(book, source) {
 	const cover = book.metadata.cover
-	if (typeof cover !== 'string' || !(await fileExists(path.join(source, cover)))) return book
+	if (typeof cover !== 'string' || !isInsideFolder(source, cover)) return book
 
 	const existing = book.assets.find((asset) => asset.file === cover)
 	if (existing) {

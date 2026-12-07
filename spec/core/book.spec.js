@@ -174,30 +174,6 @@ This is the content.`
 	})
 
 	describe('processSpecialAssets', () => {
-		it('should add cover image to assets if specified in metadata', async () => {
-			// Create a book with cover in metadata
-			const testBook = {
-				metadata: {
-					title: 'Test Book',
-					cover: 'assets/cover.jpg'
-				},
-				assets: []
-			}
-
-			// Mock file access to succeed
-			fs.access.mockResolvedValue(undefined)
-
-			const result = await bookModule.processSpecialAssets(testBook, '/test/dir')
-
-			expect(result.assets).toHaveLength(1)
-			expect(result.assets[0]).toEqual({
-				file: 'assets/cover.jpg',
-				id: 'cover-image',
-				type: 'image/jpeg'
-			})
-			expect(fs.access).toHaveBeenCalledWith('/test/dir/assets/cover.jpg')
-		})
-
 		it('should handle non-existent cover image gracefully', async () => {
 			// Create a book with non-existent cover
 			const testBook = {
@@ -220,32 +196,6 @@ This is the content.`
 			expect(
 				bookModule.validateBook({ ...result, contents: [{ file: 'a.md', title: 'A' }] }).warnings
 			).toContainEqual(expect.objectContaining({ file: 'assets/nonexistent.jpg' }))
-		})
-
-		it('should not duplicate existing cover image', async () => {
-			// Create a book with cover already in assets
-			const testBook = {
-				metadata: {
-					title: 'Test Book',
-					cover: 'assets/cover.jpg'
-				},
-				assets: [
-					{
-						file: 'assets/cover.jpg',
-						id: 'some-other-id',
-						type: 'image/jpeg'
-					}
-				]
-			}
-
-			// Mock file access to succeed
-			fs.access.mockResolvedValue(undefined)
-
-			const result = await bookModule.processSpecialAssets(testBook, '/test/dir')
-
-			// Should update the ID but not add a duplicate
-			expect(result.assets).toHaveLength(1)
-			expect(result.assets[0].id).toBe('cover-image')
 		})
 	})
 

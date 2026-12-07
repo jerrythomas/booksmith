@@ -232,6 +232,23 @@ describe('loadFolder', () => {
 		})
 	})
 
+	it('ignores a cover image that lies outside the book folder', async () => {
+		const folder = path.join(tmp, 'book')
+		writeFiles(folder, ['README.md'])
+		fs.writeFileSync(path.join(tmp, 'outside.png'), 'png')
+		fs.writeFileSync(
+			path.join(folder, 'book.json'),
+			JSON.stringify({ metadata: { title: 'T', cover: '../outside.png' } })
+		)
+
+		const book = await loadFolder(folder)
+
+		expect(book.assets).toEqual([])
+		expect(validateBook(book).warnings).toContainEqual(
+			expect.objectContaining({ type: 'asset', file: '../outside.png' })
+		)
+	})
+
 	it('lets book.json metadata override the derived defaults', async () => {
 		fs.writeFileSync(path.join(tmp, 'README.md'), '# From Heading\n')
 		fs.writeFileSync(
