@@ -5,8 +5,8 @@
 - [x] 1.1 Spec + impl `resolveInRoot` with traversal/absolute/symlink cases
 - [x] 1.2 Spec + impl changeset model, virtual file map, unique-match `replace`
 - [x] 1.3 Spec + impl preview render over the virtual map
-- [ ] 1.4 Spec + impl accept/reject per edit; save = atomic write + history + annotation resolve
-- [ ] 1.5 Spec + impl conflict detection (hash changed since draft)
+- [x] 1.4 Spec + impl accept/reject per edit; save = atomic write + history + annotation resolve
+- [x] 1.5 Spec + impl conflict detection (hash changed since draft)
 - [ ] 1.6 Spec + impl `--git` commit of exactly the touched paths; `changes undo` byte-identical restore
 - [ ] 1.7 CLI `changes list|show|undo`
 
