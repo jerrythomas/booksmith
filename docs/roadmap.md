@@ -98,9 +98,9 @@ Principles:
 
 ## 5. Decisions needed (each has a recommendation)
 
-1. **Viewer UI stack.** Recommended: Svelte 5 + Rokkit, prerendered to static HTML
-   with hydration for the interactive panels (matches your other projects).
-   Alternative: zero-dependency HTML templates plus a small vanilla-JS client.
+1. **Viewer UI stack.** Decided (2026-12-07): Svelte 5 + Rokkit. Pages are server-rendered at
+   build time and hydrated by a prebuilt client bundle shipped in the package; see the M2
+   design.
 2. **Annotation storage.** Recommended: sidecar `.booksmith/annotations/<file>.jsonl`
    inside the book folder, committed with the docs. Alternative: a single SQLite file.
 3. **AI provider.** Recommended: the Claude API with tool use. Default model

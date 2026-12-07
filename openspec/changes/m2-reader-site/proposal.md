@@ -26,9 +26,11 @@ editing or built as a static site to share or host.
 ## Impact
 
 - Capabilities: `reader-site` (ADDED), `search` (ADDED), `cli` (ADDED `serve`, `build --site`)
-- New runtime deps: `minisearch`, `chokidar`, `sirv` (or node:http + a small static handler)
-- Viewer source: `viewer/` (stack decision: Svelte 5 + Rokkit recommended, see roadmap §5),
-  built to `src/assets/viewer/`
+- New runtime deps: `minisearch` (index built at build time, also bundled into the viewer),
+  `chokidar` (serve); static files served with `node:http` and a small confined handler
+- Viewer: Svelte 5 + Rokkit (decided 2026-12-07). Source in `viewer/`, prebuilt by
+  `build:viewer` into `src/assets/viewer/`; Svelte, Rokkit, Vite and UnoCSS are build-time
+  (dev) dependencies only, so users need no frontend toolchain
 
 ## Success measure
 

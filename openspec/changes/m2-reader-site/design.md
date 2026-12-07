@@ -9,11 +9,45 @@ dist/
   assets/...                      copied from book assets (paths preserved)
   _booksmith/nav.json             NavNode[] (routes, titles, headings)
   _booksmith/search-index.json    MiniSearch serialised index
-  _booksmith/viewer.{js,css}      client bundle
+  _booksmith/viewer.{js,css}      client bundle (copied from src/assets/viewer/)
 ```
 
 Pages are fully readable without JS. JS adds search, TOC state, the theme toggle,
 the SVG lightbox, and (in serve mode) live reload plus the M3/M4 panels.
+
+## Viewer: Svelte 5 + Rokkit
+
+Decided 2026-12-07 (roadmap §5.1).
+
+```
+viewer/
+  Shell.svelte          header, TOC, page outline, breadcrumb, prev/next, article
+  Toc.svelte            Rokkit Tree over book.nav; every entry is an <a href>
+  Search.svelte         Rokkit CommandPalette fed by MiniSearch results
+  entry-server.js       render(props) via svelte/server -> { head, body }
+  entry-client.js       hydrate(Shell, { target, props }) on page load
+  vite.config.js        two builds: SSR (Svelte bundled in) and client
+src/assets/viewer/      build output (gitignored): server.js, viewer.js, viewer.css
+```
+
+- **Prebuilt, no toolchain for users.** `bun run build:viewer` runs both Vite builds. The output
+  is produced before tests in CI and before publishing (`prepublishOnly`), and shipped in the
+  package. Svelte, Rokkit, Vite, UnoCSS (and `shiki`, a required peer of `@rokkit/ui`) are dev
+  dependencies only.
+- **Server rendering at build time.** The site builder imports `src/assets/viewer/server.js` and
+  renders every page's Shell to HTML; the client bundle hydrates it. No SvelteKit.
+- **Article content** is the M1 renderer's site output, already sanitised, inserted with
+  `{@html}`. Hydration data (nav, page meta) goes in a `<script type="application/json">` with
+  `<` escaped, never as inline JS.
+- **Rokkit.** TOC: `Tree` (data-first items, built-in keyboard navigation and ARIA), customised
+  through snippets so entries render as real links. Search: `CommandPalette` with `mod+k` and `/`
+  shortcuts. Styling: UnoCSS with the `@rokkit/unocss` preset and semantic tokens; light/dark via
+  Rokkit skins. Exact component APIs are checked against the Rokkit docs as each task is built.
+- **Versions** (two-week rule at decision time): svelte 5.59.1, vite 8.3.8,
+  @sveltejs/vite-plugin-svelte 7.3.1, unocss 66.13.0, @rokkit/* 1.16.2.
+- **Risk → mitigation.** If Rokkit's `Tree` cannot server-render real links, the TOC renders as a
+  plain Svelte list of links and `Tree` takes over only after hydration, so pages still work
+  without JavaScript.
 
 ## Search documents
 
