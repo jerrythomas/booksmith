@@ -56,6 +56,11 @@ pattern in a `.booksmithignore` file (gitignore syntax) are skipped.
 A GitBook-style `SUMMARY.md` at the root, if present, sets the order and nesting instead; files
 it does not list are added under "Other" and reported by `booksmith validate`.
 
+SVG images can be inlined with `![Caption](diagram.svg){inline}` (or `svg: inline` in front matter).
+Fenced ` ```mermaid ` blocks are rendered to SVG when the Mermaid CLI (`mmdc`, with its headless
+Chrome) is installed; otherwise they stay as code and a warning is reported. All HTML and SVG is
+sanitised.
+
 ## Library API
 
 ```javascript

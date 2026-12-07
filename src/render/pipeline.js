@@ -12,6 +12,7 @@ import { visit } from 'unist-util-visit'
 import { indexBook, rehypeLinks } from './links.js'
 import { rehypeImages } from './images.js'
 import { SANITIZE_SCHEMA } from './sanitize.js'
+import { mermaidCommand, rehypeMermaid } from './mermaid.js'
 
 const HEADING = /^h([1-6])$/
 
@@ -43,11 +44,11 @@ function headingsOf(tree) {
  * The Markdown → hast processor: parse, sanitise user HTML, then add heading ids, links and
  * images for the target.
  *
- * @param {{ target: string, book: Object, context: Object }} options - Target, book and the
- *   per-render context shared with the plugins
+ * @param {{ target: string, book: Object, context: Object, mermaid?: Object }} options - Target,
+ *   book, the per-render context shared with the plugins, and Mermaid options
  * @returns {import('unified').Processor} - Processor
  */
-function markdownToHast({ target, book, context }) {
+function markdownToHast({ target, book, context, mermaid }) {
 	const index = indexBook(book)
 	return (
 		unified()
@@ -62,38 +63,56 @@ function markdownToHast({ target, book, context }) {
 			.use(rehypeSlug)
 			.use(rehypeLinks, { target, index, context })
 			.use(rehypeImages, { target, index, book, context })
+			.use(rehypeMermaid, { target, context, command: mermaidCommand(mermaid?.command) })
 	)
+}
+
+/**
+ * Per-render state shared with the plugins.
+ *
+ * @returns {Object} - Empty render context
+ */
+function freshContext() {
+	return {
+		item: {},
+		broken: [],
+		assets: new Set(),
+		svgCount: 0,
+		warnings: [],
+		generated: new Map()
+	}
 }
 
 /**
  * Creates the Markdown renderer shared by every output. Targets differ only in how links and
  * assets are mapped and how the result is serialised.
  *
- * @param {{ target: 'site'|'epub', book?: Object }} options - Output target, and the book whose
- *   pages and assets links may point at
- * @returns {{ render: Function }} - `render(item)` → `{ html, hast, headings, brokenLinks, assets }`
+ * @param {{ target: 'site'|'epub', book?: Object, mermaid?: { command?: string[]|null } }} options -
+ *   Output target, the book whose pages and assets links may point at, and the Mermaid CLI
+ *   (default: `mmdc` on the PATH; `null` disables)
+ * @returns {{ render: Function }} - `render(item)` → `{ html, hast, headings, brokenLinks, assets,
+ *   generated, warnings }`
  */
-export function createRenderer({ target, book = {} }) {
+export function createRenderer({ target, book = {}, mermaid }) {
 	if (!STRINGIFY[target]) throw new Error(`Unknown render target: ${target}`)
 
 	// Rendering is synchronous, so per-call state can be shared with the plugins safely.
-	const context = { item: {}, broken: [], assets: new Set(), svgCount: 0 }
-	const toHast = markdownToHast({ target, book, context })
+	const context = freshContext()
+	const toHast = markdownToHast({ target, book, context, mermaid })
 	const toHtml = unified().use(rehypeStringify, STRINGIFY[target])
 
 	return {
 		render(item) {
-			context.item = item
-			context.broken = []
-			context.assets = new Set()
-			context.svgCount = 0
+			Object.assign(context, freshContext(), { item })
 			const hast = toHast.runSync(toHast.parse(item.content ?? ''))
 			return {
 				html: toHtml.stringify(hast),
 				hast,
 				headings: headingsOf(hast),
 				brokenLinks: context.broken,
-				assets: [...context.assets]
+				assets: [...context.assets],
+				generated: [...context.generated.values()],
+				warnings: context.warnings
 			}
 		}
 	}

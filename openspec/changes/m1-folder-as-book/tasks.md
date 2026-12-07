@@ -22,7 +22,8 @@
 - [x] 3.2 Spec + impl link rewriting for both targets, fragments preserved, broken links collected
 - [x] 3.3 Spec + impl SVG: referenced (img) and inline modes; asset collection
 - [x] 3.4 Spec + impl sanitisation with an XSS payload corpus (script, onload, javascript:, foreignObject)
-- [ ] 3.5 Spec + impl optional mermaid (skipped with a warning when the CLI is absent)
+- [x] 3.5 Spec + impl optional mermaid (skipped with a warning when the CLI is absent)
+      (also when it fails, e.g. no headless Chrome; verified against the real mmdc on this machine)
 
 ## 4. Wire-up
 

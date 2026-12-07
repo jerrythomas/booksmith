@@ -113,8 +113,13 @@ export const SANITIZE_SCHEMA = {
  *
  * @param {Object} node - hast node
  * @param {string} [clobberPrefix] - Prefix for ids and names (defaults to `user-content-`)
+ * @param {Object} [schema] - Schema to apply (defaults to the renderer's)
  * @returns {Object} - Sanitised copy
  */
-export function sanitizeNode(node, clobberPrefix = SANITIZE_SCHEMA.clobberPrefix) {
-	return sanitize(node, { ...SANITIZE_SCHEMA, clobberPrefix })
+export function sanitizeNode(
+	node,
+	clobberPrefix = SANITIZE_SCHEMA.clobberPrefix,
+	schema = SANITIZE_SCHEMA
+) {
+	return sanitize(node, { ...schema, clobberPrefix })
 }
