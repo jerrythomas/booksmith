@@ -13,6 +13,13 @@ import { resolveInRoot } from '../utils/paths.js'
 
 const path = (description) => ({ type: 'string', description })
 
+const RESOLVES = {
+	type: 'array',
+	items: { type: 'string' },
+	description:
+		'Ids of the review annotations this edit addresses (from list_annotations or a review packet)'
+}
+
 /** Tool definitions in the Messages API format. */
 export const TOOLS = [
 	{
@@ -68,7 +75,8 @@ export const TOOLS = [
 			properties: {
 				path: path('File to edit'),
 				old_string: { type: 'string', description: 'Exact text to replace (unique in the file)' },
-				new_string: { type: 'string', description: 'Replacement text' }
+				new_string: { type: 'string', description: 'Replacement text' },
+				resolves: RESOLVES
 			},
 			required: ['path', 'old_string', 'new_string']
 		}
@@ -81,7 +89,8 @@ export const TOOLS = [
 			type: 'object',
 			properties: {
 				path: path('File to create or rewrite (.md or .svg)'),
-				content: { type: 'string' }
+				content: { type: 'string' },
+				resolves: RESOLVES
 			},
 			required: ['path', 'content']
 		}
@@ -89,6 +98,16 @@ export const TOOLS = [
 ]
 
 const json = (value) => ({ content: JSON.stringify(value, null, 2) })
+
+/** Adds annotation ids an edit addresses to the changeset's `resolves`, without duplicates. */
+function addResolves(changeset, ids) {
+	if (!Array.isArray(ids)) return
+	const known = new Set(changeset.resolves)
+	for (const id of ids.filter((value) => typeof value === 'string' && !known.has(value))) {
+		known.add(id)
+		changeset.resolves.push(id)
+	}
+}
 
 /** A drafted file's text, failing clearly when it does not exist. */
 function drafted(changeset, root, file) {
@@ -161,13 +180,15 @@ async function listAnnotations({ root, files }, { status, path: file } = {}) {
 	return json(annotations.map((annotation) => annotationSummary(annotation, files)).filter(wanted))
 }
 
-function recordEdit({ root, changeset }, input) {
+function recordEdit({ root, changeset }, { resolves, ...input }) {
 	const edit = proposeEdit(changeset, root, input)
+	addResolves(changeset, resolves)
 	return { content: `Recorded edit ${edit.id} to ${edit.path}` }
 }
 
-function recordFile({ root, changeset }, input) {
+function recordFile({ root, changeset }, { resolves, ...input }) {
 	const edit = proposeFile(changeset, root, input)
+	addResolves(changeset, resolves)
 	const what = changeset.base[edit.path] === null ? 'new file' : 'rewrite of'
 	return { content: `Recorded edit ${edit.id}: ${what} ${edit.path}` }
 }

@@ -120,6 +120,23 @@ describe('agent tools', () => {
 		expect(fs.existsSync(path.join(root, '03-runbook.md'))).toBe(false)
 	})
 
+	it('records which annotations an edit resolves', async () => {
+		await run('propose_edit', {
+			path: FLOW,
+			old_string: 'unbounded',
+			new_string: 'capped',
+			resolves: ['01A', '01B']
+		})
+		await run('propose_file', {
+			path: '03-runbook.md',
+			content: '# Runbook\n',
+			resolves: ['01B', '01C']
+		})
+
+		expect(changeset.resolves).toEqual(['01A', '01B', '01C'])
+		expect(changeset.edits[0]).not.toHaveProperty('resolves')
+	})
+
 	it.each([
 		['read_page', { path: '../secret.md' }, /outside the book/],
 		['read_page', { path: 'missing.md' }, /does not exist/],
