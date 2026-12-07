@@ -151,6 +151,39 @@ describe('loadFolder', () => {
 		})
 	})
 
+	describe('identity', () => {
+		it('gives each content item its path without extension as id', async () => {
+			const book = await loadFolder(DESIGN_DOCS)
+
+			expect(book.contents.map((item) => item.id)).toEqual([
+				'README',
+				'01-overview',
+				'02-architecture/README',
+				'02-architecture/01-data-flow'
+			])
+		})
+
+		it('produces the same ids on every load', async () => {
+			const first = await loadFolder(DESIGN_DOCS)
+			const second = await loadFolder(DESIGN_DOCS)
+
+			expect(second.contents.map((item) => item.id)).toEqual(first.contents.map((item) => item.id))
+		})
+
+		it('keeps the path id even when front matter declares its own id', async () => {
+			fs.writeFileSync(path.join(tmp, 'page.md'), '---\nid: custom\n---\n# Page\n')
+
+			const book = await loadFolder(tmp)
+
+			expect(book.contents[0].id).toBe('page')
+		})
+
+		it('records the absolute source folder', async () => {
+			const book = await loadFolder(DESIGN_DOCS)
+			expect(book.source).toBe(path.resolve(DESIGN_DOCS))
+		})
+	})
+
 	it('lets book.json metadata override the derived defaults', async () => {
 		fs.writeFileSync(path.join(tmp, 'README.md'), '# From Heading\n')
 		fs.writeFileSync(

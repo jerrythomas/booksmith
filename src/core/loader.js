@@ -106,6 +106,17 @@ async function listFiles(source) {
 }
 
 /**
+ * Stable id of a content item: its path relative to the book folder, without the extension.
+ * It is the join key for annotations and changesets, so front matter cannot override it.
+ *
+ * @param {string} file - `/`-separated relative path
+ * @returns {string} - Content id, e.g. `02-architecture/01-data-flow`
+ */
+export function contentId(file) {
+	return file.replace(/\.(md|markdown)$/i, '')
+}
+
+/**
  * Reads every Markdown file into a content item: its front matter becomes item fields and
  * the body becomes `content`.
  *
@@ -119,7 +130,7 @@ async function readContents(source, items) {
 			// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- item.file comes from readdir of the book folder
 			const { metadata, content } = await readMarkdownFile(path.join(source, item.file))
 			const title = metadata.title ?? firstHeading(content) ?? humanise(item.title)
-			return { ...item, ...metadata, title, content }
+			return { ...item, ...metadata, id: contentId(item.file), title, content }
 		})
 	)
 	return contents.sort(compareReadingOrder).map((item, index) => ({ ...item, order: index + 1 }))
