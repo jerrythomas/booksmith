@@ -45,7 +45,15 @@ src/assets/viewer/      build output (gitignored): server.js, viewer.js, viewer.
   UI itself is a native `<dialog>` with an ARIA combobox and listbox, not Rokkit's `CommandPalette`:
   the palette only filters registered commands by label, so it cannot show MiniSearch-ranked
   full-text hits with snippets (found while implementing 2.3). Styling: UnoCSS with the
-  `@rokkit/unocss` preset and semantic tokens; light/dark via Rokkit skins.
+  `@rokkit/unocss` preset and semantic tokens, the Tailwind reset (`@unocss/reset`), and only the
+  Rokkit component themes the viewer uses (tree, item, connector), not the full theme bundle.
+- **Theme (found while implementing 3.4).** The default skin maps surface and ink to one palette,
+  so its dark block repeats the light values. The viewer uses Rokkit's `sea-glass` palette family,
+  whose surface/ink are light/dark pairs. A blocking `_booksmith/theme.js` in `<head>` sets
+  `data-mode` before first paint (inline scripts are refused by the CSP): the reader's stored
+  choice, else the system preference. Only an explicit toggle is stored, so readers who never
+  toggle keep following their system setting live; `themable` is used without its `storageKey`
+  because that would store the first-load mode. Printing switches to light and back.
 - **Versions** (two-week rule at decision time): svelte 5.59.1, vite 8.3.8,
   @sveltejs/vite-plugin-svelte 7.3.1, unocss 66.13.0, @rokkit/* 1.16.2.
 - **Risk → resolved.** A probe showed Rokkit's `Tree` server-renders real `<a href>` links with

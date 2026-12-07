@@ -1,6 +1,6 @@
 /**
  * Builds the reader viewer into src/assets/viewer/: server.js (server render, Svelte bundled in),
- * viewer.js and viewer.css (browser). Run with `bun run build:viewer`; the test suite runs it
+ * viewer.js and viewer.css (browser) and theme.js (pre-paint theme). Run with `bun run build:viewer`; the test suite runs it
  * before every test run and prepublishOnly runs it before publishing.
  */
 import fs from 'fs'
@@ -20,7 +20,8 @@ const outDir = path.join(root, 'src', 'assets', 'viewer')
  * (and Shiki's grammar chunks) although the viewer uses a few. Its JS modules and Shiki are treated
  * as side-effect free so unused ones are dropped; CSS imports still count as side effects.
  */
-const SIDE_EFFECT_FREE = /node_modules[\\/](shiki|@shikijs|@rokkit[\\/]ui[\\/]dist)[\\/][^?]*\.(js|svelte)$/
+const SIDE_EFFECT_FREE =
+	/node_modules[\\/](shiki|@shikijs|@rokkit[\\/]ui[\\/]dist)[\\/][^?]*\.(js|svelte)$/
 const treeshake = { moduleSideEffects: (id) => !SIDE_EFFECT_FREE.test(id) }
 
 const shared = { root: viewer, configFile: false, logLevel: 'warn', mode: 'production' }
@@ -72,6 +73,8 @@ export async function buildViewer() {
 		fs.rmSync(outDir, { recursive: true, force: true })
 		await serverBuild()
 		await clientBuild()
+		// the pre-paint theme script runs before any bundle loads, so it ships as written
+		fs.copyFileSync(path.join(viewer, 'theme.js'), path.join(outDir, 'theme.js'))
 	} finally {
 		process.env.NODE_ENV = previous
 	}

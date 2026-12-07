@@ -41,6 +41,7 @@
     "@types/eslint__js": "^9.14.0",
     "@types/ramda": "^0.30.2",
     "@unocss/extractor-svelte": "66.13.0",
+    "@unocss/reset": "66.13.0",
     "@vitest/coverage-v8": "4.1.12",
     "bumpp": "^10.1.1",
     "eslint": "^9.27.0",

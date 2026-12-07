@@ -6,8 +6,9 @@
 	import Search from './Search.svelte'
 	import { trackSections } from './sections.js'
 	import { onMount } from 'svelte'
-	import { commands } from '@rokkit/states'
-	import { shortcuts } from '@rokkit/actions'
+	import { commands, vibe } from '@rokkit/states'
+	import { shortcuts, themable } from '@rokkit/actions'
+	import { chooseMode } from './mode.js'
 
 	/**
 	 * Page shell shared by the static site build (server render) and the browser (hydration).
@@ -27,8 +28,13 @@
 
 	let searchOpen = $state(false)
 	let activeSection = $state(null)
+	let mounted = $state(false)
+	// the server cannot know the reader's theme (viewer/theme.js applies it before paint), so the
+	// toggle's state is only claimed once running in the browser
+	const dark = $derived(mounted && vibe.mode === 'dark')
 
 	onMount(() => trackSections((id) => (activeSection = id)))
+	onMount(() => (mounted = true))
 
 	onMount(() =>
 		commands.registerMany([
@@ -52,27 +58,41 @@
 </script>
 
 <div class="min-h-screen bg-paper text-ink" data-booksmith-shell use:shortcuts={commands}>
-	<header class="flex items-center justify-between gap-4 px-4 py-3 border-b border-ink-soft">
-		<a href={site.home} class="font-heading text-lg">{site.title}</a>
-		<button
-			type="button"
-			onclick={() => (searchOpen = true)}
-			class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Search</button
-		>
+	<a href="#content" class="skip-link">Skip to content</a>
+	<header
+		class="flex items-center justify-between gap-4 px-4 py-3 border-b border-ink-soft"
+		data-chrome
+	>
+		<a href={site.home} class="font-heading text-lg min-w-0 truncate">{site.title}</a>
+		<div class="flex items-center gap-2 shrink-0">
+			<button
+				type="button"
+				onclick={() => (searchOpen = true)}
+				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Search</button
+			>
+			<button
+				type="button"
+				aria-pressed={dark}
+				onclick={() => chooseMode(!dark)}
+				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Dark mode</button
+			>
+		</div>
 	</header>
-	<div class="grid gap-8 px-4 py-6 lg:grid-cols-[16rem_minmax(0,1fr)_12rem]">
-		<aside>
+	<div class="layout grid gap-8 px-4 py-6">
+		<aside class="layout-contents" data-chrome>
 			<Toc items={nav} current={page.id} />
 		</aside>
-		<main class="min-w-0">
+		<main id="content" tabindex="-1" class="layout-main min-w-0">
 			<Breadcrumb crumbs={breadcrumb} />
 			<article class="prose max-w-none mt-4">{@html html}</article>
 			<Pager {prev} {next} />
 		</main>
-		<aside>
+		<aside class="layout-outline" data-chrome>
 			<Outline {headings} active={activeSection} />
 		</aside>
 	</div>
 </div>
+
+<svelte:body use:themable={{ theme: vibe }} />
 
 <Search bind:open={searchOpen} />

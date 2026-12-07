@@ -1,0 +1,151 @@
+/*
+ * Viewer base styles: the page layout, the skip link and print rules.
+ * Colours come from Rokkit's named tokens (--paper, --ink, ...), which follow data-mode.
+ */
+
+/* the Tailwind reset (imported before this file) handles box-sizing, margins and list styles */
+
+html {
+  color-scheme: light;
+}
+
+html[data-mode='dark'] {
+  color-scheme: dark;
+}
+
+/* article typography in the theme's colours, so it follows light and dark */
+.prose {
+  --un-prose-body: var(--ink-mute);
+  --un-prose-headings: var(--ink);
+  --un-prose-lead: var(--ink-soft);
+  --un-prose-links: var(--primary);
+  --un-prose-bold: var(--ink);
+  --un-prose-counters: var(--ink-faint);
+  --un-prose-bullets: var(--ink-faint);
+  --un-prose-hr: var(--paper-mute);
+  --un-prose-quotes: var(--ink);
+  --un-prose-quote-borders: var(--paper-mute);
+  --un-prose-captions: var(--ink-faint);
+  --un-prose-code: var(--ink);
+  --un-prose-pre-code: var(--ink);
+  --un-prose-pre-bg: var(--paper-soft);
+  --un-prose-th-borders: var(--paper-edge);
+  --un-prose-td-borders: var(--paper-mute);
+}
+
+/* --- layout: article first on narrow screens, three columns on wide ones --- */
+
+.layout {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 90rem;
+  margin-inline: auto;
+}
+
+.layout-main {
+  order: 1;
+}
+
+.layout-contents {
+  order: 2;
+}
+
+.layout-outline {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .layout {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+
+  .layout-contents {
+    order: 0;
+  }
+}
+
+@media (min-width: 80rem) {
+  .layout {
+    grid-template-columns: 16rem minmax(0, 1fr) 12rem;
+  }
+
+  .layout-outline {
+    display: block;
+    order: 2;
+  }
+
+  .layout-outline > nav {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+.layout-main:focus {
+  outline: none;
+}
+
+/* --- wide content scrolls inside the article instead of widening the page --- */
+
+article :where(pre, table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+article :where(img, svg, video) {
+  max-width: 100%;
+  height: auto;
+}
+
+article {
+  overflow-wrap: break-word;
+}
+
+/* --- skip link: off-screen until focused --- */
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -10rem;
+  z-index: 50;
+  padding: 0.5rem 1rem;
+  border-radius: 0.25rem;
+  background: var(--paper);
+  color: var(--ink);
+  outline: 2px solid currentColor;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* --- print: the article only --- */
+
+@media print {
+  html {
+    color-scheme: light;
+  }
+
+  .skip-link,
+  [data-chrome],
+  [data-booksmith-shell] nav,
+  dialog {
+    display: none !important;
+  }
+
+  .layout {
+    display: block;
+    padding: 0;
+  }
+
+  article :where(pre, table) {
+    overflow: visible;
+  }
+
+  article :where(h1, h2, h3) {
+    break-after: avoid;
+  }
+
+  article :where(pre, figure, img, svg, table) {
+    break-inside: avoid;
+  }
+}

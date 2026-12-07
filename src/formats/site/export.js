@@ -26,7 +26,7 @@ function viewerServer() {
 /**
  * Short content hashes of the viewer bundle, used to version its URLs.
  *
- * @returns {{ js: string, css: string }} - Hashes
+ * @returns {{ js: string, css: string, theme: string }} - Hashes
  */
 function viewerVersions() {
 	const hash = (file) =>
@@ -34,7 +34,7 @@ function viewerVersions() {
 			.update(fs.readFileSync(path.join(VIEWER, file)))
 			.digest('hex')
 			.slice(0, 12)
-	return { js: hash('viewer.js'), css: hash('viewer.css') }
+	return { js: hash('viewer.js'), css: hash('viewer.css'), theme: hash('theme.js') }
 }
 
 /**
@@ -152,7 +152,7 @@ export async function exportSite(book, destination, options = {}) {
 	writeAssets(book, destination, generated)
 	write(destination, '_booksmith/nav.json', JSON.stringify(book.nav ?? []))
 	write(destination, '_booksmith/search-index.json', buildSearchIndex(book))
-	for (const file of ['viewer.js', 'viewer.css']) {
+	for (const file of ['viewer.js', 'viewer.css', 'theme.js']) {
 		write(destination, `_booksmith/${file}`, fs.readFileSync(path.join(VIEWER, file)))
 	}
 	return destination

@@ -146,7 +146,7 @@ function versioned(url, version) {
  *
  * @param {Object} props - Shell props
  * @param {{ head: string, body: string }} shell - Server-rendered shell
- * @param {{ language?: string, versions?: { js?: string, css?: string } }} [options] - Document
+ * @param {{ language?: string, versions?: { js?: string, css?: string, theme?: string } }} [options] - Document
  *   language, and content hashes appended to the viewer URLs so browsers never run a stale viewer
  * @returns {string} - HTML document
  */
@@ -162,6 +162,7 @@ export function pageDocument(props, shell, { language = 'en', versions = {} } = 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>${escapeHtml(title)}</title>
+<script src="${versioned('/_booksmith/theme.js', versions.theme)}"></script>
 <link rel="stylesheet" href="${versioned('/_booksmith/viewer.css', versions.css)}">
 ${shell.head}
 </head>

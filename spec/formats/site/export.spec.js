@@ -127,6 +127,19 @@ describe('static site export', () => {
 				/^\/_booksmith\/viewer\.js\?v=[0-9a-f]{12}$/
 			)
 		})
+
+		it("applies the reader's theme before the page paints", () => {
+			const doc = page('01-overview/index.html')
+			const script = doc.querySelector('head script[src^="/_booksmith/theme.js"]')
+
+			expect(fs.existsSync(path.join(dist, '_booksmith/theme.js'))).toBe(true)
+			// a classic script in <head> blocks rendering until the theme is set; inline scripts are
+			// refused by the preview's Content-Security-Policy
+			expect(script).not.toBeNull()
+			expect(script.hasAttribute('type')).toBe(false)
+			expect(script.hasAttribute('defer') || script.hasAttribute('async')).toBe(false)
+			expect(script.getAttribute('src')).toMatch(/^\/_booksmith\/theme\.js\?v=[0-9a-f]{12}$/)
+		})
 	})
 
 	describe('hydration data', () => {
@@ -171,7 +184,12 @@ describe('static site export', () => {
 				await exportBook(book, tmp, { format: 'site' })
 				const doc = new JSDOM(fs.readFileSync(path.join(tmp, 'index.html'), 'utf8')).window.document
 
-				expect(doc.querySelectorAll('script')).toHaveLength(2)
+				// only booksmith's own scripts: the theme, the hydration data and the viewer
+				expect(
+					[...doc.querySelectorAll('script')].map(
+						(script) => script.id || script.getAttribute('src').split('?')[0]
+					)
+				).toEqual(['/_booksmith/theme.js', 'booksmith-data', '/_booksmith/viewer.js'])
 				expect(JSON.parse(doc.getElementById('booksmith-data').textContent).page.title).toBe(
 					'</script><script>alert(1)</script>'
 				)

@@ -26,7 +26,9 @@
       no-JS jsdom spec finds every nav link and the article
 - [x] 3.3 TOC tree with active-section tracking (scroll position rather than IntersectionObserver;
       a deep-linked or clicked section stays marked until the reader scrolls by hand)
-- [ ] 3.4 Theme toggle (Rokkit skins, light/dark), print CSS, 400 px layout, keyboard nav
+- [x] 3.4 Theme toggle (Rokkit skins, light/dark), print CSS, 400 px layout, keyboard nav
+      (pre-paint theme script, system preference until the reader chooses, skip link; verify:
+      e2e/layout.e2e.js, including text contrast ≥ 7:1 in both themes)
 - [ ] 3.5 SVG lightbox with zoom/pan
 - [ ] 3.6 Playwright smoke: open, navigate, search, deep link
 
