@@ -1,3 +1,9 @@
+> **Superseded (2026-12-07)** by the OpenSpec change `m6-epub-import-fidelity`
+> (`openspec/changes/archive/…-m6-epub-import-fidelity` once archived) and the `epub-import`
+> spec. Kept for history; the functions tracked below were replaced by `src/formats/epub/`
+> `package.js`, `manifest.js`, `navigation.js` (`extractTocFromEpub`), `plan.js`, `split.js`,
+> `html-to-md.js`, `convert.js`, `metadata.js` and `import.js`.
+
 # EPUB TOC-Based Import Implementation Tracking
 
 ## Navigation Module (`navigation.js`)

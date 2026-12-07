@@ -38,7 +38,7 @@ booksmith changes undo <id> [dir]                  # restore the files a saved c
 booksmith init --folder <dir>                      # new book project with book.json
 booksmith export --source <dir> --output <file>    # older form of build (format from extension or --format)
 booksmith clean --source <dir> [--output <dir>]    # trim metadata, tidy blank lines (unchanged files untouched)
-booksmith import --source <file.epub> --output <dir>  # EPUB to a Markdown folder (broken until M6)
+booksmith import --source <file.epub> --output <dir> [--force]  # EPUB 2/3 to a Markdown folder
 booksmith formats                                  # list import and export formats
 ```
 
@@ -91,16 +91,16 @@ await exportBook(book, './my-book.epub', { format: 'epub' })
 
 ## Status
 
-| Feature                                                                 | State                                                       |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `build` any Markdown folder (book.json optional) to EPUB 3              | ✅ working; epubcheck-clean, including this repo's `docs/`  |
-| Navigation from folders or `SUMMARY.md`; heading anchors; link checking | ✅ working                                                  |
-| Inline SVG, Mermaid (with `mmdc`), sanitised HTML                       | ✅ working                                                  |
-| `init`, `validate`, `formats`, `clean` (lossless), `export`             | ✅ working                                                  |
-| `import` from EPUB                                                      | ❌ broken on real EPUBs (OPF parse mismatch); rebuilt in M6 |
-| Reader site: TOC, search, deep links, themes, diagram zoom, live reload | ✅ working (M2)                                             |
-| Review annotations in `serve`, `review export` / `review list`          | ✅ working (M3)                                             |
-| AI editing with Muse: `serve` chat, `booksmith ai`, reviewed changesets | ✅ working (M4); needs `MUSE_API_KEY`                       |
+| Feature                                                                 | State                                                      |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `build` any Markdown folder (book.json optional) to EPUB 3              | ✅ working; epubcheck-clean, including this repo's `docs/` |
+| Navigation from folders or `SUMMARY.md`; heading anchors; link checking | ✅ working                                                 |
+| Inline SVG, Mermaid (with `mmdc`), sanitised HTML                       | ✅ working                                                 |
+| `init`, `validate`, `formats`, `clean` (lossless), `export`             | ✅ working                                                 |
+| `import` from EPUB 2/3: TOC layout, Markdown, links, assets, metadata   | ✅ working (M6)                                            |
+| Reader site: TOC, search, deep links, themes, diagram zoom, live reload | ✅ working (M2)                                            |
+| Review annotations in `serve`, `review export` / `review list`          | ✅ working (M3)                                            |
+| AI editing with Muse: `serve` chat, `booksmith ai`, reviewed changesets | ✅ working (M4); needs `MUSE_API_KEY`                      |
 
 Milestones are described in [docs/roadmap.md](docs/roadmap.md) and specified as OpenSpec changes
 under [openspec/changes](openspec/changes).

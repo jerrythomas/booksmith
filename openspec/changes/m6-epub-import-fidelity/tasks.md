@@ -37,7 +37,11 @@ entry names, but the rewrite should resolve hrefs with `path.posix` and reject `
 - [x] 6.1 Existing JSON front matter still loads (saveBook already writes YAML since M1); verify: io spec
 - [x] 6.2 Rewrite `importEpub` as the four-stage pipeline, delete `writeBookToDisk` and the textContent converter; verify: `bun run test:ci` green
 - [x] 6.3 Round trip: import `minimal.epub` → load → export → epubcheck 0 errors, TOC titles equal; verify: integration spec in CI
-- [ ] 6.4 Measure import time on a generated ~5 MB EPUB and record it in this file; update the README import status
+- [x] 6.4 Measure import time on a generated ~5 MB EPUB and record it in this file; update the README import status
+      (measured 2026-12-07, Apple M4 Max, Node 25.8.0: a generated EPUB of 4.05 MB on disk, 5.98 MB
+      uncompressed, 160 chapters with 3 fragment sections, footnotes, cross-chapter links and a
+      25 KB incompressible image each → 640 pages and 160 images, 0 warnings; import 3.3–3.7 s,
+      write 0.2–0.3 s over three runs; README status updated)
 - [x] 6.5 `booksmith import` refuses a non-empty output folder unless `--force`; verify: CLI spec
 
 ## Workflow follow-up
