@@ -70,3 +70,57 @@ describe('HTML to Markdown', () => {
 		expect(out).toBe('[Next](chapter-2.md#x) ![A](images/a.png)')
 	})
 })
+
+describe('HTML with no plain Markdown equivalent', () => {
+	it('turns a figure into its image and an italic caption', () => {
+		expect(md('<figure><img src="a.png" alt="A"/><figcaption>The map</figcaption></figure>')).toBe(
+			'![A](a.png)\n\n*The map*'
+		)
+	})
+
+	it('turns EPUB footnotes into GFM footnotes', () => {
+		const html =
+			'<p>A claim<a epub:type="noteref" href="#n1">1</a>.</p><aside epub:type="footnote" id="n1"><p>The source.</p></aside>'
+
+		expect(md(html)).toBe('A claim[^n1].\n\n[^n1]: The source.')
+	})
+
+	it('understands ARIA footnote roles too', () => {
+		const html =
+			'<p>Fact<a role="doc-noteref" href="#fn-2">2</a></p><div role="doc-footnote" id="fn-2"><p>Proof.</p></div>'
+
+		expect(md(html)).toBe('Fact[^fn-2]\n\n[^fn-2]: Proof.')
+	})
+
+	it.each([
+		[
+			'subscripts and superscripts',
+			'<p>H<sub>2</sub>O and x<sup>2</sup></p>',
+			'H<sub>2</sub>O and x<sup>2</sup>'
+		],
+		[
+			'definition lists',
+			'<dl><dt>Term</dt><dd>Meaning</dd></dl>',
+			'<dl><dt>Term</dt><dd>Meaning</dd></dl>'
+		],
+		['keyboard keys', '<p>Press <kbd>Ctrl</kbd></p>', 'Press <kbd>Ctrl</kbd>']
+	])('keeps %s as HTML', (_name, html, expected) => {
+		expect(md(html)).toBe(expected)
+	})
+
+	it('sanitises the HTML it keeps', () => {
+		expect(md('<p><sup onclick="x()" style="color:red">1</sup></p>')).toBe('<sup>1</sup>')
+		const svg = md(
+			'<p><svg viewBox="0 0 2 2"><script>x()</script><circle r="1" onload="x()"/></svg></p>'
+		)
+		expect(svg).toContain('<svg')
+		expect(svg).not.toMatch(/script|onload/)
+	})
+
+	it('drops scripts, styles and embedded documents, and javascript: links', () => {
+		const html =
+			'<p>Hi</p><script>alert(1)</script><style>p{color:red}</style><iframe src="https://evil.example"></iframe><p onclick="x()">Clicked.</p><p><a href="javascript:x()">bad link</a></p>'
+
+		expect(md(html)).toBe('Hi\n\nClicked.\n\nbad link')
+	})
+})
