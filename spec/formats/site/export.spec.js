@@ -5,6 +5,7 @@ import path from 'path'
 import { JSDOM } from 'jsdom'
 import { loadBook } from '../../../src/core/io.js'
 import { exportBook } from '../../../src/formats/index.js'
+import { loadSearchIndex, search } from '../../../src/search/query.js'
 
 const DESIGN_DOCS = path.join('spec', 'fixtures', 'design-docs')
 
@@ -106,6 +107,11 @@ describe('static site export', () => {
 				'System Overview',
 				'Architecture'
 			])
+		})
+
+		it('writes a search index the browser can load and query', () => {
+			const index = loadSearchIndex(read('_booksmith/search-index.json'))
+			expect(search(index, 'dead letter')[0].route).toBe('/02-architecture/01-data-flow/#queues')
 		})
 
 		it('ships the viewer bundle and links it from every page', () => {

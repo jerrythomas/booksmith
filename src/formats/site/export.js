@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url'
 import { createRenderer } from '../../render/pipeline.js'
 import { resolveInside } from '../../utils/paths.js'
 import { pageDocument, readingOrder, shellProps } from './page.js'
+import { buildSearchIndex } from '../../search/index.js'
 
 const VIEWER = fileURLToPath(new URL('../../assets/viewer/', import.meta.url))
 const LANDING_PAGE = /^(readme|index)\.(md|markdown)$/i
@@ -105,7 +106,7 @@ function writeAssets(book, dist, generated) {
 
 /**
  * Exports a book as a static reading site: one server-rendered page per content item, the
- * book's assets, the navigation data and the viewer bundle.
+ * book's assets, the navigation data, the search index and the viewer bundle.
  *
  * @param {Object} book - Book (as loaded by loadBook)
  * @param {string} destination - Output folder
@@ -116,6 +117,7 @@ export async function exportSite(book, destination, options = {}) {
 	const generated = await writePages(book, destination, options)
 	writeAssets(book, destination, generated)
 	write(destination, '_booksmith/nav.json', JSON.stringify(book.nav ?? []))
+	write(destination, '_booksmith/search-index.json', buildSearchIndex(book))
 	for (const file of ['viewer.js', 'viewer.css']) {
 		write(destination, `_booksmith/${file}`, fs.readFileSync(path.join(VIEWER, file)))
 	}
