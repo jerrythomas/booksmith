@@ -1,6 +1,10 @@
-# book-loading — delta
+# book-loading Specification
 
-## ADDED Requirements
+## Purpose
+
+Turning a folder of Markdown files (book.json optional) into a Book: metadata, ordered contents with stable ids and titles, assets, a navigation tree, and lossless saving back to disk.
+
+## Requirements
 
 ### Requirement: Folder without book.json loads
 

@@ -1,6 +1,10 @@
-# render-pipeline — delta
+# render-pipeline Specification
 
-## ADDED Requirements
+## Purpose
+
+The single Markdown renderer shared by every output (site and EPUB): GitHub-flavoured Markdown, heading anchors, link and image resolution, inline SVG, optional Mermaid diagrams, and sanitised output.
+
+## Requirements
 
 ### Requirement: Single renderer for all targets
 

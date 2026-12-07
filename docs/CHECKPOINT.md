@@ -1,6 +1,6 @@
 # Checkpoint
 
-**Slice:** M1 — any folder is a book (`openspec/changes/m1-folder-as-book`)
+**Slice:** M1 complete and archived; M2 (reader site) next
 **Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07 · 17/17 tasks
 
 ## Done
@@ -16,13 +16,13 @@
 
 ## Remaining
 
-- Confirm CI is green on the final M1 commit, then archive M1 (syncs `book-loading`,
-  `render-pipeline` into `openspec/specs/`)
-- Next milestone: M2 reader site (needs the viewer stack decision, roadmap §5.1)
+- M1 archived (`openspec/changes/archive/2026-12-07-m1-folder-as-book`); main specs now
+  `cli`, `epub-export`, `book-loading`, `render-pipeline`. CI green on `01d5160`.
+- Next milestone: M2 reader site. Blocked on one decision: the viewer stack (roadmap §5.1).
 
 ## Next command
 
-`gh run list --branch feature/restructure --limit 1`, then `openspec-archive-change m1-folder-as-book`.
+Decide the M2 viewer stack, then `openspec-apply-change m2-reader-site` (task 1.1).
 
 ## Open questions
 
