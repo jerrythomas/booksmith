@@ -1,4 +1,3 @@
-// vitest.config.ts
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
@@ -8,9 +7,8 @@ export default defineConfig({
 
 		coverage: {
 			reporter: ['text', 'lcov', 'html'],
-			all: true,
-			include: ['src'],
-			exclude: ['spec', 'src/core/types.js']
+			include: ['src/**/*.js'],
+			exclude: ['src/core/types.js']
 		}
 	}
 })
