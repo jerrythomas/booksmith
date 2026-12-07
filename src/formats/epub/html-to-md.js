@@ -95,7 +95,7 @@ const linkRules = ({ link = (href) => href, image = (src) => src } = {}) => ({
 		filter: (node) => node.nodeName === 'A' && node.getAttribute('href'),
 		replacement: (content, node) => {
 			const href = node.getAttribute('href')
-			return UNSAFE_URL.test(href) ? content : `[${content}](${link(href)})`
+			return UNSAFE_URL.test(href) ? content : `[${content}](${link(href, node)})`
 		}
 	},
 	images: {
@@ -103,7 +103,7 @@ const linkRules = ({ link = (href) => href, image = (src) => src } = {}) => ({
 		replacement: (content, node) => {
 			const src = node.getAttribute('src')
 			return src && !UNSAFE_URL.test(src)
-				? `![${node.getAttribute('alt') ?? ''}](${image(src)})`
+				? `![${node.getAttribute('alt') ?? ''}](${image(src, node)})`
 				: ''
 		}
 	}
@@ -215,8 +215,8 @@ function definition(turndown, { label: name, element }) {
  * Converts XHTML content to Markdown.
  *
  * @param {string|Element} input - HTML, or a DOM element whose content to convert (not changed)
- * @param {{ link?: (href: string) => string, image?: (src: string) => string }} [options] -
- *   Rewrites each link href and image src
+ * @param {{ link?: (href: string, node: Element) => string, image?: (src: string, node: Element)
+ *   => string }} [options] - Rewrites each link href and image src (the node shows where it is)
  * @returns {string} - Markdown
  */
 export function htmlToMarkdown(input, options) {

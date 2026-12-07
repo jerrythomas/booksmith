@@ -25,11 +25,11 @@ entry names, but the rewrite should resolve hrefs with `path.posix` and reject `
 
 - [x] 4.1 `planOutput`: numbered folders and files from the TOC, `README.md` for parent text; verify: spec for the nested-TOC scenario paths
 - [x] 4.2 Fragment splitting on the DOM; verify: spec for the two-anchor scenario plus the text-conservation invariant
-- [ ] 4.3 Link map `href#id → path.md#slug` using the M1 slugger, with nearest-heading fallback and warnings for unresolved links; verify: cross-chapter link spec
+- [x] 4.3 Link map `href#id → path.md#slug` using the M1 slugger, with nearest-heading fallback and warnings for unresolved links; verify: cross-chapter link spec
 
 ## 5. Assets and metadata
 
-- [ ] 5.1 Extract assets with preserved relative paths and rewrite image references; verify: duplicate-basename spec
+- [x] 5.1 Extract assets with preserved relative paths and rewrite image references; verify: duplicate-basename spec
 - [ ] 5.2 Map full OPF metadata (description, publisher, date, identifiers, subjects, series, cover) to `book.json`; front matter with title + source href; verify: cover + ISBN spec
 
 ## 6. Wire-up

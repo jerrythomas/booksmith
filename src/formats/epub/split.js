@@ -84,10 +84,13 @@ function slice(document, start, end) {
 	return range.cloneContents()
 }
 
-/** Adds a slice to a segment, importing its nodes into the segments' document. */
-function append(segment, fragment) {
-	for (const node of fragment.childNodes)
-		segment.append(segment.ownerDocument.importNode(node, true))
+/** Adds a slice to a segment inside a wrapper naming its source page (for resolving links). */
+function append(segment, fragment, source) {
+	if (!fragment.childNodes.length) return
+	const wrapper = segment.ownerDocument.createElement('div')
+	wrapper.setAttribute('data-epub-source', source)
+	for (const node of fragment.childNodes) wrapper.append(segment.ownerDocument.importNode(node, true))
+	segment.append(wrapper)
 }
 
 /** Pages to read: the spine, then any page the plan points at that the spine leaves out. */
@@ -103,15 +106,16 @@ function pageOrder(opf, plan) {
  * @param {Object} state - Segments, the pending holder and the current entry
  * @param {Document} document - The page
  * @param {Array<Object>} starts - The page's entries in document order (from startsIn)
+ * @param {string} source - The page's archive path
  * @returns {number|null} - The current entry after this page
  */
-function splitPage({ segments, pending, current }, document, starts) {
+function splitPage({ segments, pending, current }, document, starts, source) {
 	// before the first anchor (all of the page when the TOC never mentions it)
 	const before = slice(document, null, starts.length ? starts[0].node : undefined)
-	append(current === null ? pending : segments[current], before)
+	append(current === null ? pending : segments[current], before, source)
 	starts.forEach((start, i) => {
 		const end = i + 1 < starts.length ? starts[i + 1].node : undefined
-		append(segments[start.index], slice(document, start.node, end))
+		append(segments[start.index], slice(document, start.node, end), source)
 	})
 	return starts.length ? starts.at(-1).index : current
 }
@@ -121,7 +125,8 @@ function splitPage({ segments, pending, current }, document, starts) {
  *
  * @param {{ pkg: Object, opf: Object, plan: Array<Object> }} input - Package, parsed OPF and the
  *   planned entries (from planOutput)
- * @returns {Element[]} - One element per planned entry, holding its content
+ * @returns {Element[]} - One element per planned entry, holding its content in wrappers whose
+ *   `data-epub-source` names the page each part came from
  */
 export function splitContent({ pkg, opf, plan }) {
 	const holder = new JSDOM('<!doctype html><body></body>').window.document
@@ -139,7 +144,7 @@ export function splitContent({ pkg, opf, plan }) {
 			document,
 			indexed.filter((entry) => entry.href === href)
 		)
-		state.current = splitPage(state, document, starts)
+		state.current = splitPage(state, document, starts, href)
 	}
 	if (state.segments.length) state.segments[0].prepend(...state.pending.childNodes)
 	return state.segments
