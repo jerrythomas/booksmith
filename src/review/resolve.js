@@ -7,6 +7,7 @@ import { loadBook } from '../core/io.js'
 import { createRenderer } from '../render/pipeline.js'
 import { hastSections } from './sections.js'
 import { resolveAnchor } from './anchor.js'
+import { hastDiagrams, resolveSvgTarget } from './svg.js'
 import { readAnnotations } from './store.js'
 
 /**
@@ -22,7 +23,11 @@ function pageSections(book) {
 	return (content) => {
 		if (!cache.has(content)) {
 			const item = items.get(content)
-			cache.set(content, item ? { item, sections: hastSections(renderer.render(item).hast) } : null)
+			const hast = item && renderer.render(item).hast
+			cache.set(
+				content,
+				item ? { item, sections: hastSections(hast), diagrams: hastDiagrams(hast) } : null
+			)
 		}
 		return cache.get(content)
 	}
@@ -32,11 +37,14 @@ function pageSections(book) {
  * Where one annotation is now.
  *
  * @param {Object} annotation - Folded annotation
- * @param {{ sections: Array<Object> }|null} page - Its page, or null when the page is gone
+ * @param {{ sections: Array<Object>, diagrams: Array<Object> }|null} page - Its page, or null when
+ *   the page is gone
  * @returns {Object|null} - Anchor location, or null when orphaned
  */
 export function locate(annotation, page) {
-	return page ? resolveAnchor(annotation.target, page.sections) : null
+	if (!page) return null
+	const { target } = annotation
+	return target.svg ? resolveSvgTarget(target, page.diagrams) : resolveAnchor(target, page.sections)
 }
 
 /**

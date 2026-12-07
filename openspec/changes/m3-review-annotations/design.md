@@ -41,7 +41,10 @@ base32) rather than a dependency.
   → exact quote anywhere on the page (if unique or clearly best by context) → fuzzy match
   (diff-match-patch, ≤ 30 % edits) **in the stored section only**, accepted only when the
   text on both sides still shares ≥ 8 characters with the recorded prefix and suffix →
-  `orphaned`. (Found while implementing task 2: fuzzy matching across sections, or without
+  `orphaned`. Diagram targets store `svg: { label, source, elementId, text }` and are found by
+  element id, else by the element's text, within diagrams of the same label (inline SVG) or
+  source (SVG image, annotated as a whole); inline SVG ids carry the page's `svgN-` prefix.
+  (Found while implementing task 2: fuzzy matching across sections, or without
   both neighbours, re-attached 9 of 40 deleted quotes to similar list items and headings.)
 - `src/review/anchor.js` is pure and unit-tested. The viewer uses the same module,
   bundled, to highlight anchors. Fuzzy matching uses `diff-match-patch` 1.0.5 (2020).

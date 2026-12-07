@@ -86,6 +86,36 @@ describe("resolving a book's annotations", () => {
 		expect(annotations).toEqual([expect.objectContaining({ orphaned: true, anchor: null })])
 	})
 
+	it('re-anchors a diagram annotation by its element text, and orphans it when relabelled', async () => {
+		const target = {
+			content: PAGE,
+			heading: 'queues',
+			quote: null,
+			position: null,
+			svg: { label: 'Service flow', source: null, elementId: null, text: 'Ledger Service' }
+		}
+		appendRecord(
+			folder,
+			createRecord({ target, kind: 'question', body: 'Is this the v2 ledger?', author: 'a' })
+		)
+
+		const before = await resolveAnnotations(folder)
+		expect(before.annotations[0]).toEqual(
+			expect.objectContaining({
+				orphaned: false,
+				anchor: {
+					heading: 'queues',
+					svg: { index: 0, elementId: null, text: 'Ledger Service' },
+					method: 'svg-text'
+				}
+			})
+		)
+
+		edit('02-architecture/diagram.svg', (svg) => svg.replace('Ledger Service', 'Ledger'))
+		const after = await resolveAnnotations(folder)
+		expect(after.annotations[0]).toEqual(expect.objectContaining({ orphaned: true, anchor: null }))
+	})
+
 	it('passes on warnings about unreadable records', async () => {
 		await annotate('retries are unbounded')
 		fs.appendFileSync(annotationFile(folder, PAGE), 'not json\n')
