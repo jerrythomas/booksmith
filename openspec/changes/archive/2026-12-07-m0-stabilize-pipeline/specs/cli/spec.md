@@ -1,5 +1,9 @@
 # cli — delta
 
+## Purpose
+
+The `booksmith` command line: how commands are run, in-process or as the installed bin, and how success and failure are reported through exit codes and stderr.
+
 ## ADDED Requirements
 
 ### Requirement: Failures exit non-zero

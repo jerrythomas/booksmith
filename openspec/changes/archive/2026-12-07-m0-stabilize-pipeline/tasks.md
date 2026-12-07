@@ -57,3 +57,12 @@
       stale and failed a frozen install, so it was regenerated in the same commit)
 - [x] 5.2 README: real commands (`init/import/export/validate/clean/formats`) and an accurate
       status table (`spec/docs.spec.js` fails if the README documents a command the CLI lacks)
+
+## Success measure (recorded 2026-12-07)
+
+Checked against the proposal's success measure on `790f1eb`, CI run 47864544202 (green):
+
+- `bun run test:ci`: 0 failures (19 files, 206 tests), locally and in CI
+- the EPUB exported from `spec/fixtures/minimal` passes W3C epubcheck 5.4.0 with 0 errors and
+  0 warnings (`spec/formats/epub/epubcheck.spec.js`, run in CI on Java 21)
+- the CLI error path exits 1 (`spec/cli.e2e.spec.js`, including the installed bin)

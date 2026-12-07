@@ -1,5 +1,9 @@
 # epub-export — delta
 
+## Purpose
+
+Packaging a Book as an EPUB 3 file that conforms to the specification: XHTML content, a valid package document, assets read safely from the book folder, and output written exactly where requested.
+
 ## ADDED Requirements
 
 ### Requirement: Markdown content is converted to XHTML
