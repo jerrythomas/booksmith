@@ -1,7 +1,9 @@
 import { describe, it, expect, afterAll } from 'vitest'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 import { createRegistry, convertToHtml, compile } from '../src/converter'
 import { scanBookFolder } from '../src/book'
-import { rimraf } from 'rimraf'
 
 describe('HTML Converter', () => {
 	describe('createRegistry', () => {
@@ -33,13 +35,14 @@ describe('HTML Converter', () => {
 	})
 
 	describe('compile', () => {
+		const target = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-compile-'))
 		afterAll(() => {
-			rimraf.sync('spec/fixtures/build')
+			fs.rmSync(target, { recursive: true, force: true })
 		})
 		it('should compile an md book to epub', async () => {
 			const book = await scanBookFolder('spec/fixtures/minimal')
-			const result = await compile(book, 'spec/fixtures/minimal', 'spec/fixtures/build')
-			expect(result).toEqual('spec/fixtures/build/A Minimal Book.epub')
+			const result = await compile(book, 'spec/fixtures/minimal', target)
+			expect(result).toEqual(path.join(target, 'A Minimal Book.epub'))
 		})
 	})
 })

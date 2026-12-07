@@ -2,14 +2,17 @@
 
 ## 1. Green baseline
 
-- [ ] 1.1 Fix `spec/ncx-parser.spec.js`: import `JSDOM` from the mocked module, or better,
+- [x] 1.1 Fix `spec/ncx-parser.spec.js`: import `JSDOM` from the mocked module, or better,
       drop the mocks and parse the real `spec/fixtures/toc.ncx` / `sample-toc.ncx`
-- [ ] 1.2 Fix the syntax error in `spec/navigation.spec.js` (it cannot be parsed), or fold
+      (done: the mock spec and both NCX files were truncated; replaced by real-fixture tests in
+      `spec/formats/epub/navigation.spec.js`, and `epub-navigation/nested-toc.ncx` repaired)
+- [x] 1.2 Fix the syntax error in `spec/navigation.spec.js` (it cannot be parsed), or fold
       its cases into `spec/formats/epub/navigation.spec.js` and delete it
-- [ ] 1.3 Remove the duplicated JSDoc block above `parseXml` in `navigation.js`
-- [ ] 1.4 Restore `spec/fixtures/Test Book.epub` from git and find the test that rewrites it.
-      Make it write to `fs.mkdtemp`
-- [ ] 1.5 Commit: `feat(epub): parse EPUB2 NCX navigation`
+- [x] 1.3 Remove the duplicated JSDoc block above `parseXml` in `navigation.js`
+- [x] 1.4 Restore `spec/fixtures/Test Book.epub` from git and find the test that rewrites it.
+      Make it write to `fs.mkdtemp` (done: `epub.spec.js` and `converter.spec.js` now write to
+      temp dirs; the EPUB was test output that nothing reads, so it was removed from git)
+- [x] 1.5 Commit: `feat(epub): parse EPUB2 NCX navigation` (0c709fa)
 
 ## 2. Valid EPUB export
 

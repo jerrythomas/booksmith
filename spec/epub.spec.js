@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 import { getTableOfContents, epub } from '../src/epub.js'
 
 describe('generate', () => {
@@ -81,9 +84,12 @@ describe('generate', () => {
 				]
 			}
 
+			const target = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-epub-'))
 			const epubResult = epub(book, 'spec/fixtures/')
-			const result = await epubResult.write('spec/fixtures')
-			expect(result).toEqual('spec/fixtures/Test Book.epub')
+			const result = await epubResult.write(target)
+			expect(result).toEqual(path.join(target, 'Test Book.epub'))
+			expect(fs.existsSync(result)).toBe(true)
+			fs.rmSync(target, { recursive: true, force: true })
 		})
 
 		it('should create a valid epub object', () => {
