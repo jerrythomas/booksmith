@@ -1,6 +1,6 @@
 # Checkpoint
 
-**Slice:** M3 review annotations complete and archived; M4 (AI chat editing) next
+**Slice:** M4 AI chat editing (Muse) — 7/19 tasks: change pipeline done; agent next
 **Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07
 
 ## Done
@@ -18,13 +18,19 @@
 
 ## Remaining
 
-- M3 archived (`openspec/changes/archive/2026-12-07-m3-review-annotations`); CI green on `728bd44`
-- Next: M4 AI chat editing (`m4-ai-chat-editing`, 0/15; consumes the JSON review packet);
-  queued M5, M6
+- M4 provider decided: Muse via Meta's Model API, Anthropic Messages format at
+  `https://api.meta.ai`, Bearer `MUSE_API_KEY` (user keeps it in the ignored `.env`), model
+  `muse-spark-1.3`; chat disabled without the key. WebLLM deferred.
+- M4 done: 1.1–1.7 (`resolveInRoot`, changesets, preview over a temp copy, decisions,
+  conflict-checked atomic save + history + annotation resolve, `--git` commit, undo,
+  `changes list|show|undo`). Monotonic ULIDs.
+- M4 next: 2.1 tools, 2.2 agent loop (mocked Messages client), 2.3 prompt/scope, 2.4 budget +
+  key handling (read only MUSE_API_KEY/BOOKSMITH_MODEL from `.env`), 2.5 `booksmith ai`,
+  2.6 endpoints + notice + SVG sanitise, 2.7 live smoke test; 3.1–3.3 UI.
 
 ## Next command
 
-`openspec-apply-change m4-ai-chat-editing` (re-read its design against M2/M3 first)
+`openspec-apply-change m4-ai-chat-editing` (task 2.1), tests first in `spec/ai/`.
 
 ## Open questions
 
