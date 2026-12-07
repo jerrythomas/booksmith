@@ -3,6 +3,7 @@
  * viewer.js and viewer.css (browser). Run with `bun run build:viewer`; the test suite runs it
  * before every test run and prepublishOnly runs it before publishing.
  */
+import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { build } from 'vite'
@@ -13,7 +14,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const viewer = path.join(root, 'viewer')
 const outDir = path.join(root, 'src', 'assets', 'viewer')
 
-const shared = { root: viewer, configFile: false, logLevel: 'warn' }
+/**
+ * @rokkit/ui's package entry re-exports every component, including a Shiki-based code highlighter,
+ * and the package does not declare itself side-effect free, so the bundler would keep all of them
+ * (and Shiki's grammar chunks) although the viewer uses a few. Its JS modules and Shiki are treated
+ * as side-effect free so unused ones are dropped; CSS imports still count as side effects.
+ */
+const SIDE_EFFECT_FREE = /node_modules[\\/](shiki|@shikijs|@rokkit[\\/]ui[\\/]dist)[\\/][^?]*\.(js|svelte)$/
+const treeshake = { moduleSideEffects: (id) => !SIDE_EFFECT_FREE.test(id) }
+
+const shared = { root: viewer, configFile: false, logLevel: 'warn', mode: 'production' }
 
 /** Server build: one self-contained ES module exporting renderPage. */
 function serverBuild() {
@@ -25,7 +35,7 @@ function serverBuild() {
 			ssr: path.join(viewer, 'entry-server.js'),
 			outDir,
 			emptyOutDir: false,
-			rollupOptions: { output: { entryFileNames: 'server.js', format: 'es' } }
+			rollupOptions: { treeshake, output: { entryFileNames: 'server.js', format: 'es' } }
 		}
 	})
 }
@@ -40,6 +50,7 @@ function clientBuild() {
 			emptyOutDir: false,
 			cssCodeSplit: false,
 			rollupOptions: {
+				treeshake,
 				input: path.join(viewer, 'entry-client.js'),
 				output: { entryFileNames: 'viewer.js', assetFileNames: 'viewer[extname]' }
 			}
@@ -53,8 +64,17 @@ function clientBuild() {
  * @returns {Promise<void>}
  */
 export async function buildViewer() {
-	await serverBuild()
-	await clientBuild()
+	// Production bundles whoever runs this: vitest sets NODE_ENV=test, which would make Vite resolve
+	// Svelte's development builds.
+	const previous = process.env.NODE_ENV
+	process.env.NODE_ENV = 'production'
+	try {
+		fs.rmSync(outDir, { recursive: true, force: true })
+		await serverBuild()
+		await clientBuild()
+	} finally {
+		process.env.NODE_ENV = previous
+	}
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

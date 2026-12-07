@@ -11,6 +11,13 @@ describe('prebuilt viewer', () => {
 		expect(fs.statSync(path.join(VIEWER, 'viewer.css')).size).toBeGreaterThan(0)
 	})
 
+	it('is a production build, whoever runs it (vitest sets NODE_ENV=test)', () => {
+		// development-only Svelte diagnostics are compiled out of production bundles
+		expect(fs.readFileSync(path.join(VIEWER, 'viewer.js'), 'utf8')).not.toContain(
+			'hydration_html_changed'
+		)
+	})
+
 	it('server-renders a page shell around the article without needing Svelte installed', async () => {
 		const { renderPage } = await import(path.join(VIEWER, 'server.js'))
 

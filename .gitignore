@@ -177,3 +177,6 @@ _books
 
 # Prebuilt reader viewer (bun run build:viewer)
 src/assets/viewer/
+
+# Playwright MCP screenshots and logs
+.playwright-mcp/
