@@ -10,22 +10,23 @@ workbench for Markdown + SVG documents (design docs, books, stories). See the
 # Install
 bun add -g booksmith
 
-# Create a new book project (writes book.json)
+# Turn any folder of Markdown (+ SVG) into an EPUB; broken links are reported as warnings
+booksmith build ./docs --epub ./docs.epub
+
+# Check a folder for problems: broken links and images, missing titles or cover
+booksmith validate --source ./docs
+
+# Start a new book project (writes book.json, which is optional)
 booksmith init --folder my-book
-
-# Build an EPUB from a book folder
-booksmith export --source ./my-book --output ./my-book.epub
-
-# Check a book folder for problems (exits 1 when the book is invalid)
-booksmith validate --source ./my-book
 ```
 
 ## Commands
 
 ```bash
+booksmith build [dir] --epub <file>                # build a folder (default .) into an EPUB
+booksmith validate --source <dir>                  # broken links/images, missing titles or cover
 booksmith init --folder <dir>                      # new book project with book.json
-booksmith export --source <dir> --output <file>    # build an EPUB (format from the extension or --format)
-booksmith validate --source <dir>                  # report missing titles, content, cover image
+booksmith export --source <dir> --output <file>    # older form of build (format from extension or --format)
 booksmith clean --source <dir> --output <dir>      # trim metadata, fill missing titles, tidy blank lines
 booksmith import --source <file.epub> --output <dir>  # EPUB to a Markdown folder (broken until M6)
 booksmith formats                                  # list import and export formats

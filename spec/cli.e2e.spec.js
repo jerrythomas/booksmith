@@ -72,6 +72,49 @@ describe('booksmith CLI (end to end)', () => {
 		expect(zip.file('02-architecture/diagram.svg')).not.toBeNull()
 	})
 
+	describe('build', () => {
+		let warn
+
+		beforeEach(() => {
+			warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+		})
+
+		afterEach(() => {
+			warn.mockRestore()
+		})
+
+		it('builds an EPUB from a folder and reports warnings without failing', async () => {
+			const output = path.join(tmp, 'docs.epub')
+
+			const code = await runCLI([
+				'node',
+				'booksmith',
+				'build',
+				path.join('spec', 'fixtures', 'design-docs'),
+				'--epub',
+				output
+			])
+
+			expect(code).toBe(0)
+			expect(fs.statSync(output).isFile()).toBe(true)
+			expect(warn).toHaveBeenCalledWith(
+				'Warning: 01-overview.md links to archive.md, which does not exist'
+			)
+		})
+
+		it('fails when there is nothing to build', async () => {
+			const code = await runCLI([
+				'node',
+				'booksmith',
+				'build',
+				path.join('spec', 'fixtures', 'design-docs')
+			])
+
+			expect(code).toBe(1)
+			expect(stderr).toHaveBeenCalledWith('Error: Nothing to build: pass --epub <file>')
+		})
+	})
+
 	it('init creates a book.json folder that the loader accepts', async () => {
 		const folder = path.join(tmp, 'new-book')
 

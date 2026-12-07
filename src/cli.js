@@ -33,6 +33,22 @@ async function importCommand(opts) {
 }
 
 /**
+ * Builds a book folder into its outputs (an EPUB for now; the site follows in M2). Validation
+ * warnings such as broken links are printed but do not fail the build.
+ *
+ * @param {string} folder - Book folder
+ * @param {{ epub?: string }} opts - CLI options
+ */
+async function build(folder, opts) {
+	if (!opts.epub) throw new Error('Nothing to build: pass --epub <file>')
+
+	const book = await loadBook(folder)
+	validateBook(book).warnings.forEach((warning) => console.warn(`Warning: ${warning.message}`))
+	await exportBook(book, opts.epub, { format: 'epub' })
+	console.log(`Built ${opts.epub}`)
+}
+
+/**
  * Exports a book folder to a supported format.
  *
  * @param {{ source: string, output?: string, format?: string }} opts - CLI options
@@ -107,6 +123,13 @@ function formats() {
  * @param {import('sade').Sade} prog - Program to extend
  */
 function registerConversionCommands(prog) {
+	prog
+		.command('build [folder]')
+		.option('--epub', 'EPUB file to write')
+		.describe('Build a folder of Markdown into an EPUB')
+		.example('build ./docs --epub docs.epub')
+		.action(build)
+
 	prog
 		.command('init')
 		.option('-f, --folder', 'Folder to initialize the project in', '.')
