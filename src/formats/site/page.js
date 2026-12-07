@@ -130,15 +130,27 @@ export function shellProps(book, item, rendered) {
 }
 
 /**
+ * A URL with a version query, when a version is known.
+ *
+ * @param {string} url - Asset URL
+ * @param {string} [version] - Content hash
+ * @returns {string} - URL
+ */
+function versioned(url, version) {
+	return version ? `${url}?v=${version}` : url
+}
+
+/**
  * A complete HTML document for one page. The hydration data omits the article, which the browser
  * reads back from the rendered page instead of downloading it twice.
  *
  * @param {Object} props - Shell props
  * @param {{ head: string, body: string }} shell - Server-rendered shell
- * @param {string} [language] - Document language
+ * @param {{ language?: string, versions?: { js?: string, css?: string } }} [options] - Document
+ *   language, and content hashes appended to the viewer URLs so browsers never run a stale viewer
  * @returns {string} - HTML document
  */
-export function pageDocument(props, shell, language = 'en') {
+export function pageDocument(props, shell, { language = 'en', versions = {} } = {}) {
 	const data = { ...props }
 	delete data.html
 	const title =
@@ -148,14 +160,15 @@ export function pageDocument(props, shell, language = 'en') {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>${escapeHtml(title)}</title>
-<link rel="stylesheet" href="/_booksmith/viewer.css">
+<link rel="stylesheet" href="${versioned('/_booksmith/viewer.css', versions.css)}">
 ${shell.head}
 </head>
 <body>
 <div id="booksmith">${shell.body}</div>
 <script type="application/json" id="booksmith-data">${scriptJson(data)}</script>
-<script type="module" src="/_booksmith/viewer.js"></script>
+<script type="module" src="${versioned('/_booksmith/viewer.js', versions.js)}"></script>
 </body>
 </html>
 `

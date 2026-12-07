@@ -1,3 +1,4 @@
+import { createHash } from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -20,6 +21,20 @@ function viewerServer() {
 		throw new Error('The reader viewer is not built: run `bun run build:viewer`')
 	}
 	return import(server)
+}
+
+/**
+ * Short content hashes of the viewer bundle, used to version its URLs.
+ *
+ * @returns {{ js: string, css: string }} - Hashes
+ */
+function viewerVersions() {
+	const hash = (file) =>
+		createHash('sha256')
+			.update(fs.readFileSync(path.join(VIEWER, file)))
+			.digest('hex')
+			.slice(0, 12)
+	return { js: hash('viewer.js'), css: hash('viewer.css') }
 }
 
 /**
@@ -75,6 +90,7 @@ async function writePages(book, dist, options) {
 	const { renderPage } = await viewerServer()
 	const renderer = createRenderer({ target: 'site', book, mermaid: options.mermaid })
 	const contents = book.contents ?? []
+	const versions = viewerVersions()
 	const generated = new Map()
 	const documents = new Map()
 
@@ -82,7 +98,11 @@ async function writePages(book, dist, options) {
 		const rendered = renderer.render(item)
 		rendered.generated.forEach((asset) => generated.set(asset.file, asset))
 		const props = shellProps(book, item, rendered)
-		documents.set(item.id, pageDocument(props, renderPage(props), book.metadata?.language))
+		const document = pageDocument(props, renderPage(props), {
+			language: book.metadata?.language,
+			versions
+		})
+		documents.set(item.id, document)
 		write(dist, pageFile(item.file), documents.get(item.id))
 	}
 

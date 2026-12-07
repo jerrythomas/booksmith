@@ -119,11 +119,12 @@ describe('static site export', () => {
 
 			expect(fs.existsSync(path.join(dist, '_booksmith/viewer.js'))).toBe(true)
 			expect(fs.existsSync(path.join(dist, '_booksmith/viewer.css'))).toBe(true)
-			expect(doc.querySelector('link[rel="stylesheet"]').getAttribute('href')).toBe(
-				'/_booksmith/viewer.css'
+			// versioned by content so browsers never run a stale viewer after an upgrade
+			expect(doc.querySelector('link[rel="stylesheet"]').getAttribute('href')).toMatch(
+				/^\/_booksmith\/viewer\.css\?v=[0-9a-f]{12}$/
 			)
-			expect(doc.querySelector('script[type="module"]').getAttribute('src')).toBe(
-				'/_booksmith/viewer.js'
+			expect(doc.querySelector('script[type="module"]').getAttribute('src')).toMatch(
+				/^\/_booksmith\/viewer\.js\?v=[0-9a-f]{12}$/
 			)
 		})
 	})
