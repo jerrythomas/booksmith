@@ -4,8 +4,8 @@ import path from 'path'
 import { mergeDeepRight } from 'ramda'
 import { v4 as uuid } from '@lukeed/uuid/secure'
 
-import { CONFIG_FILE, DEFAULTS, contentTypes } from '../constants.js'
-import { itemSorter, excludeFile } from '../utils.js'
+import { contentTypes } from '../constants.js'
+import { itemSorter } from '../utils.js'
 import { fileExists } from '../utils/file.js'
 
 /**
@@ -82,49 +82,6 @@ export async function processSpecialAssets(book, source) {
 		const ext = path.extname(cover).substring(1).toLowerCase()
 		book.assets.push({ file: cover, id: 'cover-image', type: contentTypes[ext] ?? 'image/png' })
 	}
-	return book
-}
-
-/**
- * Scans a book folder and returns its content and assets.
- *
- * @param {string} source - The path of the folder to scan.
- * @returns {Promise<Object>} A promise that resolves to an object containing the content and assets of the book.
- */
-export async function scanBookFolder(source) {
-	const book = await readJsonFileWithDefaults(path.join(source, CONFIG_FILE), DEFAULTS)
-	let files = await fs.readdir(source, { withFileTypes: true, recursive: true })
-
-	files = files
-		.filter((file) => file.name !== CONFIG_FILE && !file.isDirectory())
-		.map((file) => ({
-			file: path.join(path.relative(source, file.parentPath), file.name),
-			...getInfoFromName(file.name)
-		}))
-		.filter((item) => !excludeFile(item))
-
-	book.source = path.resolve(source)
-	book.contents = []
-	book.assets = []
-
-	for (const item of files) {
-		const filePath = path.join(source, item.file)
-
-		if (item.type === 'md') {
-			const { metadata, content } = await readMarkdownFile(filePath)
-			book.contents.push({ ...item, ...metadata, content })
-		} else {
-			book.assets.push(item)
-		}
-	}
-
-	book.contents = book.contents
-		.sort((a, b) => itemSorter(a, b))
-		.map((item, index) => ({ ...item, order: index + 1 }))
-
-	// Process special assets like cover images
-	await processSpecialAssets(book, source)
-
 	return book
 }
 
@@ -282,7 +239,6 @@ export default {
 	createBook,
 	validateBook,
 	cleanBook,
-	scanBookFolder,
 	processSpecialAssets,
 	readMarkdownFile,
 	getInfoFromName,

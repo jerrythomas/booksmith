@@ -3,9 +3,9 @@ import {
 	getInfoFromName,
 	readMarkdownFile,
 	readJsonFileWithDefaults,
-	scanBookFolder,
 	processSpecialAssets
 } from '../../src/core/book.js'
+import { loadFolder } from '../../src/core/loader.js'
 import path from 'path'
 import fs from 'fs/promises'
 
@@ -59,10 +59,10 @@ describe('book', () => {
 		})
 	})
 
-	describe('scanBookFolder', () => {
+	describe('loadFolder', () => {
 		it('should scan a book folder', async () => {
 			const folderPath = path.join('spec/fixtures', 'minimal')
-			const book = await scanBookFolder(folderPath)
+			const book = await loadFolder(folderPath)
 			expect(book.metadata).toEqual({
 				title: 'A Minimal Book',
 				author: 'John Doe',
@@ -84,7 +84,7 @@ describe('book', () => {
 
 		it('should properly include cover image from metadata', async () => {
 			const folderPath = path.join('spec/fixtures', 'book_with_cover')
-			const book = await scanBookFolder(folderPath)
+			const book = await loadFolder(folderPath)
 
 			// Check basic book properties
 			expect(book.metadata.title).toBe('Book With Cover')

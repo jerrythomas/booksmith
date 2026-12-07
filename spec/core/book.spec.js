@@ -441,45 +441,4 @@ This is the content.`
 			expect(result.contents[1].order).toBe(1)
 		})
 	})
-
-	describe('scanBookFolder', () => {
-		it('should scan a book folder and return contents and assets', async () => {
-			// Instead of testing the actual implementation, which is complex and requires
-			// many mocks, we'll use spyOn to mock the function
-
-			// Create a predefined book that will be returned by the mock
-			const mockBook = {
-				metadata: { title: 'Test Book' },
-				contents: [
-					{
-						file: 'chapter1.md',
-						title: 'Chapter 1',
-						order: 1,
-						type: 'md',
-						content: '# Chapter 1\n\nContent here'
-					}
-				],
-				assets: [
-					{
-						file: 'assets/image.png',
-						id: 'image-1',
-						type: 'image/png'
-					}
-				]
-			}
-
-			// Spy on and mock the function
-			const scanBookFolderSpy = vi.spyOn(bookModule, 'scanBookFolder').mockResolvedValue(mockBook)
-
-			// Call the mocked function
-			const result = await bookModule.scanBookFolder('/test/dir')
-
-			// Verify it returns our mock data
-			expect(result).toEqual(mockBook)
-			expect(scanBookFolderSpy).toHaveBeenCalledWith('/test/dir')
-
-			// Restore the original function
-			scanBookFolderSpy.mockRestore()
-		})
-	})
 })

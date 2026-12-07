@@ -2,9 +2,10 @@
 
 ## 1. Loader
 
-- [ ] 1.1 Fixture `spec/fixtures/design-docs/` (no book.json): README.md, 01-overview.md,
+- [x] 1.1 Fixture `spec/fixtures/design-docs/` (no book.json): README.md, 01-overview.md,
       02-architecture/{README.md, 01-data-flow.md, diagram.svg}, cross-links, a broken link
-- [ ] 1.2 Spec + impl `loadFolder`: loads without book.json; title from README H1
+- [x] 1.2 Spec + impl `loadFolder`: loads without book.json; title from README H1
+      (`loadBook` now delegates to it; `scanBookFolder` removed so there is one loader)
 - [ ] 1.3 Spec + impl title resolution order and humanised filename fallback
 - [ ] 1.4 Spec + impl ordering rules + default ignores + `.booksmithignore`
 - [ ] 1.5 Spec + impl `content.id` stability and `book.source`

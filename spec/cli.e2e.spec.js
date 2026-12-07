@@ -52,6 +52,26 @@ describe('booksmith CLI (end to end)', () => {
 		expect(zip.file('contents/01-preface.xhtml')).not.toBeNull()
 	})
 
+	it('exports a plain Markdown folder that has no book.json', async () => {
+		const output = path.join(tmp, 'design-docs.epub')
+
+		const code = await runCLI([
+			'node',
+			'booksmith',
+			'export',
+			'-s',
+			path.join('spec', 'fixtures', 'design-docs'),
+			'-o',
+			output
+		])
+
+		expect(code).toBe(0)
+		const zip = await JSZip.loadAsync(fs.readFileSync(output))
+		const opf = await zip.file('content.opf').async('string')
+		expect(opf).toContain('<dc:title>Payments Platform</dc:title>')
+		expect(zip.file('02-architecture/diagram.svg')).not.toBeNull()
+	})
+
 	it('init creates a book.json folder that the loader accepts', async () => {
 		const folder = path.join(tmp, 'new-book')
 

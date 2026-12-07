@@ -1,8 +1,21 @@
-import fs from 'fs/promises'
 import path from 'path'
 import { CONFIG_FILE } from '../constants.js'
-import { makeDir, writeFile, readFile, fileExists } from '../utils/file.js'
-import { scanBookFolder } from './book.js'
+import { makeDir, writeFile, fileExists } from '../utils/file.js'
+import { loadFolder } from './loader.js'
+
+/**
+ * Serializes a content item back to Markdown, writing its other fields as front matter.
+ *
+ * @param {Object} content - Content item with `file` and `content`
+ * @returns {string} - File text
+ */
+function markdownFileText(content) {
+	const metadata = Object.fromEntries(
+		Object.entries(content).filter(([key]) => key !== 'content' && key !== 'file')
+	)
+	if (Object.keys(metadata).length === 0) return content.content
+	return `---\n${JSON.stringify(metadata, null, 2)}\n---\n\n${content.content}`
+}
 
 /**
  * Save a book to disk in the internal format
@@ -31,25 +44,10 @@ export async function saveBook(book, directory) {
 		)
 
 		// Create contents directory structure and write files
-		for (const content of book.contents) {
-			if (content.content) {
-				const filePath = path.join(directory, content.file)
-				await makeDir(path.dirname(filePath))
-
-				// Create frontmatter if needed
-				let fileContent = ''
-				const metadata = { ...content }
-				delete metadata.content
-				delete metadata.file
-
-				// Only add frontmatter if there's meaningful data
-				if (Object.keys(metadata).length > 0) {
-					fileContent = `---\n${JSON.stringify(metadata, null, 2)}\n---\n\n`
-				}
-
-				fileContent += content.content
-				await writeFile(filePath, fileContent)
-			}
+		for (const content of book.contents.filter((item) => item.content)) {
+			const filePath = path.join(directory, content.file)
+			await makeDir(path.dirname(filePath))
+			await writeFile(filePath, markdownFileText(content))
 		}
 
 		// Write assets
@@ -80,15 +78,8 @@ export async function loadBook(directory) {
 			throw new Error(`Directory does not exist: ${directory}`)
 		}
 
-		// Check if the metadata file exists
-		const metadataFile = path.join(directory, CONFIG_FILE)
-		if (!(await fileExists(metadataFile))) {
-			throw new Error(`Not a valid book directory: ${CONFIG_FILE} not found`)
-		}
-
-		// Scan the book folder to load all contents
-		const book = await scanBookFolder(directory)
-		return book
+		// book.json is optional: any folder of Markdown files is a book
+		return await loadFolder(directory)
 	} catch (error) {
 		throw new Error(`Failed to load book: ${error.message}`)
 	}
