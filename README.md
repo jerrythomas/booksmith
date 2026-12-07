@@ -10,8 +10,11 @@ workbench for Markdown + SVG documents (design docs, books, stories). See the
 # Install
 bun add -g booksmith
 
-# Turn any folder of Markdown (+ SVG) into an EPUB; broken links are reported as warnings
-booksmith build ./docs --epub ./docs.epub
+# Turn any folder of Markdown (+ SVG) into an EPUB and a reading site; broken links are warnings
+booksmith build ./docs --epub ./docs.epub --site ./site
+
+# Read it in the browser while you write: rebuilds and reloads as files change
+booksmith serve ./docs
 
 # Check a folder for problems: broken links and images, missing titles or cover
 booksmith validate --source ./docs
@@ -23,7 +26,8 @@ booksmith init --folder my-book
 ## Commands
 
 ```bash
-booksmith build [dir] --epub <file>                # build a folder (default .) into an EPUB
+booksmith build [dir] --epub <file> --site <dir>   # build a folder (default .) into an EPUB and/or site
+booksmith serve [dir] [--port 4321] [--poll]       # live preview on 127.0.0.1, reloads on save
 booksmith validate --source <dir>                  # broken links/images, missing titles or cover
 booksmith init --folder <dir>                      # new book project with book.json
 booksmith export --source <dir> --output <file>    # older form of build (format from extension or --format)
@@ -83,7 +87,7 @@ await exportBook(book, './my-book.epub', { format: 'epub' })
 | Inline SVG, Mermaid (with `mmdc`), sanitised HTML                       | ✅ working                                                  |
 | `init`, `validate`, `formats`, `clean` (lossless), `export`             | ✅ working                                                  |
 | `import` from EPUB                                                      | ❌ broken on real EPUBs (OPF parse mismatch); rebuilt in M6 |
-| Reader site with TOC, search, live reload                               | ⬜ planned (M2)                                             |
+| Reader site: TOC, outline, prev/next, deep links, live reload (`serve`) | ✅ working; search UI in progress (M2)                      |
 | Review comments and AI-assisted editing                                 | ⬜ planned (M3, M4)                                         |
 
 Milestones are described in [docs/roadmap.md](docs/roadmap.md) and specified as OpenSpec changes

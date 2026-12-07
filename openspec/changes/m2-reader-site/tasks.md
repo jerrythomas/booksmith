@@ -36,4 +36,4 @@
       FSEvents measured 35 ms–1.4 s with one 4.85 s outlier, so the < 1 s measure holds reliably only
       with polling. Native events are unavailable in the command sandbox and under /var/folders/…/T)
 - [x] 4.3 Spec + impl: loopback by default; remote-host warning
-- [ ] 4.4 CLI `serve`, `build --site`; docs updated
+- [x] 4.4 CLI `serve`, `build --site`; docs updated

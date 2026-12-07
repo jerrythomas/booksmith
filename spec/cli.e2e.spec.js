@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { execFile } from 'child_process'
+import { execFile, spawn } from 'child_process'
 import { promisify } from 'util'
 import fs from 'fs'
 import os from 'os'
@@ -111,8 +111,71 @@ describe('booksmith CLI (end to end)', () => {
 			])
 
 			expect(code).toBe(1)
-			expect(stderr).toHaveBeenCalledWith('Error: Nothing to build: pass --epub <file>')
+			expect(stderr).toHaveBeenCalledWith(
+				'Error: Nothing to build: pass --epub <file> and/or --site <dir>'
+			)
 		})
+
+		it('builds the reading site, alone or together with the EPUB', async () => {
+			const site = path.join(tmp, 'site')
+			const epub = path.join(tmp, 'book.epub')
+
+			const code = await runCLI([
+				'node',
+				'booksmith',
+				'build',
+				path.join('spec', 'fixtures', 'design-docs'),
+				'--site',
+				site,
+				'--epub',
+				epub
+			])
+
+			expect(code).toBe(0)
+			expect(fs.readFileSync(path.join(site, '01-overview', 'index.html'), 'utf8')).toContain(
+				'System Overview'
+			)
+			expect(fs.statSync(epub).isFile()).toBe(true)
+		})
+	})
+
+	describe('serve', () => {
+		/** Starts `booksmith serve` and resolves once it prints its URL. */
+		function serve(args) {
+			const child = spawn('node', [path.resolve('src', 'bin.js'), 'serve', ...args], {
+				stdio: ['ignore', 'pipe', 'pipe']
+			})
+			let output = ''
+			const started = new Promise((resolve, reject) => {
+				const onData = (chunk) => {
+					output += chunk
+					const url = output.match(/http:\/\/\S+\//)?.[0]
+					if (url) resolve({ url, output: () => output })
+				}
+				child.stdout.on('data', onData)
+				child.stderr.on('data', onData)
+				child.once('exit', (code) => reject(new Error(`serve exited with ${code}: ${output}`)))
+			})
+			return { child, started }
+		}
+
+		it('serves a live preview until interrupted', async () => {
+			const { child, started } = serve([
+				path.join('spec', 'fixtures', 'design-docs'),
+				'--port',
+				'0',
+				'--poll'
+			])
+			const { url, output } = await started
+
+			expect(output()).toContain('Serving Payments Platform at http://127.0.0.1:')
+			const page = await fetch(new URL('/01-overview/', url))
+			expect(page.status).toBe(200)
+
+			const exited = new Promise((resolve) => child.once('exit', resolve))
+			child.kill('SIGINT')
+			expect(await exited).toBe(0)
+		}, 20_000)
 	})
 
 	it('init creates a book.json folder that the loader accepts', async () => {

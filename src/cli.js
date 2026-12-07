@@ -7,6 +7,7 @@ import pkg from '../package.json' with { type: 'json' }
 import { createBook, validateBook, cleanBook } from './core/book.js'
 import { saveBook, loadBook } from './core/io.js'
 import { importBook, exportBook, getSupportedFormats } from './formats/index.js'
+import { startPreview, remoteHostWarning } from './serve/preview.js'
 
 /**
  * Initializes a new book project.
@@ -33,19 +34,51 @@ async function importCommand(opts) {
 }
 
 /**
- * Builds a book folder into its outputs (an EPUB for now; the site follows in M2). Validation
- * warnings such as broken links are printed but do not fail the build.
+ * Builds a book folder into an EPUB and/or a reading site. Validation warnings such as broken
+ * links are printed but do not fail the build.
  *
  * @param {string} folder - Book folder
- * @param {{ epub?: string }} opts - CLI options
+ * @param {{ epub?: string, site?: string }} opts - CLI options
  */
 async function build(folder, opts) {
-	if (!opts.epub) throw new Error('Nothing to build: pass --epub <file>')
+	if (!opts.epub && !opts.site) {
+		throw new Error('Nothing to build: pass --epub <file> and/or --site <dir>')
+	}
 
 	const book = await loadBook(folder)
 	validateBook(book).warnings.forEach((warning) => console.warn(`Warning: ${warning.message}`))
-	await exportBook(book, opts.epub, { format: 'epub' })
-	console.log(`Built ${opts.epub}`)
+	if (opts.epub) {
+		await exportBook(book, opts.epub, { format: 'epub' })
+		console.log(`Built ${opts.epub}`)
+	}
+	if (opts.site) {
+		await exportBook(book, opts.site, { format: 'site' })
+		console.log(`Built site in ${opts.site}`)
+	}
+}
+
+/**
+ * Serves a live preview of a book folder until interrupted.
+ *
+ * @param {string} folder - Book folder
+ * @param {{ port: number, host: string, poll?: boolean }} opts - CLI options
+ */
+async function serve(folder, opts) {
+	const book = await loadBook(folder)
+	const preview = await startPreview({
+		folder,
+		port: Number(opts.port),
+		host: opts.host,
+		poll: Boolean(opts.poll)
+	})
+	const warning = remoteHostWarning(opts.host)
+	if (warning) console.warn(warning)
+	console.log(`Serving ${book.metadata.title} at ${preview.url} (Ctrl-C to stop)`)
+
+	process.once('SIGINT', async () => {
+		await preview.close()
+		process.exit(0)
+	})
 }
 
 /**
@@ -126,8 +159,9 @@ function registerConversionCommands(prog) {
 	prog
 		.command('build [folder]')
 		.option('--epub', 'EPUB file to write')
-		.describe('Build a folder of Markdown into an EPUB')
-		.example('build ./docs --epub docs.epub')
+		.option('--site', 'Folder to write the reading site to')
+		.describe('Build a folder of Markdown into an EPUB and/or a reading site')
+		.example('build ./docs --epub docs.epub --site ./site')
 		.action(build)
 
 	prog
@@ -153,6 +187,22 @@ function registerConversionCommands(prog) {
 		.describe('Export a book to a supported format')
 		.example('export -s ./my-book -o mybook.epub')
 		.action(exportCommand)
+}
+
+/**
+ * Registers the live preview command.
+ *
+ * @param {import('sade').Sade} prog - Program to extend
+ */
+function registerPreviewCommands(prog) {
+	prog
+		.command('serve [folder]')
+		.option('--port', 'Port to listen on', 4321)
+		.option('--host', 'Interface to bind (loopback by default)', '127.0.0.1')
+		.option('--poll', 'Watch by polling (network drives, containers)')
+		.describe('Preview a book in the browser, rebuilding as files change')
+		.example('serve ./docs --port 4321')
+		.action(serve)
 }
 
 /**
@@ -185,6 +235,7 @@ function registerMaintenanceCommands(prog) {
 function createProgram() {
 	const prog = sade('booksmith').version(pkg.version)
 	registerConversionCommands(prog)
+	registerPreviewCommands(prog)
 	registerMaintenanceCommands(prog)
 	return prog
 }
