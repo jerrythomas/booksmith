@@ -8,32 +8,13 @@
  * rather than re-attached to similar wording nearby (a neighbouring list item, say).
  */
 import DiffMatchPatch from 'diff-match-patch'
+import { CONTEXT } from './selector.js'
 
-const CONTEXT = 32
+export { createSelector } from './selector.js'
+
 const FUZZY_THRESHOLD = 0.3
 /** Characters of recorded context each side of a fuzzy match must still share. */
 const FUZZY_CONTEXT = 8
-
-/**
- * A selector for the text between `start` and `end` of a section.
- *
- * @param {{ heading: string|null, text: string }} section - Section the selection is in
- * @param {number} start - Offset of the first selected character
- * @param {number} end - Offset after the last selected character
- * @returns {{ heading: string|null, quote: Object, position: Object }} - Anchor target fields
- */
-export function createSelector(section, start, end) {
-	const { text } = section
-	return {
-		heading: section.heading,
-		quote: {
-			exact: text.slice(start, end),
-			prefix: text.slice(Math.max(0, start - CONTEXT), start),
-			suffix: text.slice(end, end + CONTEXT)
-		},
-		position: { start, end }
-	}
-}
 
 /** Number of characters two strings share at their ends (`fromEnd`) or starts. */
 function shared(a, b, fromEnd) {

@@ -60,27 +60,37 @@ export function domSections(article) {
 }
 
 /**
- * The text nodes of one section with their offsets, for turning anchor positions into DOM
- * ranges in the browser.
+ * Every section-text node of the article with its section and offset, in document order.
  *
  * @param {Element} article - Element holding the rendered page
- * @param {string|null} heading - Section heading id, null for the lead section
- * @returns {Array<{ node: Text, start: number }>} - Text nodes in order
+ * @returns {Array<{ node: Text, heading: string|null, start: number }>} - Text nodes
  */
-export function sectionTextNodes(article, heading) {
+export function textNodeIndex(article) {
 	const nodes = []
-	let current = null
+	let heading = null
 	let offset = 0
 	for (const node of article.childNodes) {
 		if (isHeading(node)) {
-			current = node.id || null
+			heading = node.id || null
 			offset = 0
-		} else if (current === heading) {
+		} else {
 			eachText(node, (text) => {
-				nodes.push({ node: text, start: offset })
+				nodes.push({ node: text, heading, start: offset })
 				offset += text.data.length
 			})
 		}
 	}
 	return nodes
+}
+
+/**
+ * The text nodes of one section with their offsets, for turning anchor positions into DOM
+ * ranges in the browser.
+ *
+ * @param {Element} article - Element holding the rendered page
+ * @param {string|null} heading - Section heading id, null for the lead section
+ * @returns {Array<{ node: Text, heading: string|null, start: number }>} - Text nodes in order
+ */
+export function sectionTextNodes(article, heading) {
+	return textNodeIndex(article).filter((entry) => entry.heading === heading)
 }

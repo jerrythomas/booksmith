@@ -73,30 +73,22 @@ export function hastDiagrams(root) {
 
 const ELEMENT_NODE = 1
 
-/** The DOM counterpart of hastElements. */
+/** The DOM counterpart of hastElements, keeping each element's node. */
 function domElements(svg) {
 	return [...svg.querySelectorAll('*')]
 		.filter((element) => element.id || element.localName === 'text')
-		.map((element) => ({ id: element.id || null, text: tidy(element.textContent) }))
+		.map((node) => ({ node, id: node.id || null, text: tidy(node.textContent) }))
 }
 
-/** A DOM element as a diagram, or null when it is not one. */
+/** A DOM element as a diagram (keeping its node), or null when it is not one. */
 function domDiagram(node, heading) {
 	if (node.localName === 'svg') {
-		return {
-			heading,
-			label: node.getAttribute('aria-label'),
-			source: null,
-			elements: domElements(node)
-		}
+		const label = node.getAttribute('aria-label')
+		return { node, heading, label, source: null, elements: domElements(node) }
 	}
 	if (isSvgImage(node.localName, node.getAttribute('src'))) {
-		return {
-			heading,
-			label: node.getAttribute('alt'),
-			source: node.getAttribute('src'),
-			elements: []
-		}
+		const source = node.getAttribute('src')
+		return { node, heading, label: node.getAttribute('alt'), source, elements: [] }
 	}
 	return null
 }
@@ -110,12 +102,12 @@ function domNodeDiagrams(node, heading, out) {
 }
 
 /**
- * The diagrams on the page in the browser, with the same indexes as hastDiagrams.
+ * The diagrams on the page in the browser with their DOM nodes, in the same order as hastDiagrams.
  *
  * @param {Element} article - Element holding the rendered page
- * @returns {Array<Object>} - Diagrams in page order
+ * @returns {Array<Object>} - Diagrams with `node`, and elements with `node`
  */
-export function domDiagrams(article) {
+export function domDiagramNodes(article) {
 	const out = []
 	let heading = null
 	for (const node of article.childNodes) {
@@ -123,6 +115,21 @@ export function domDiagrams(article) {
 		else domNodeDiagrams(node, heading, out)
 	}
 	return out
+}
+
+/**
+ * The diagrams on the page in the browser, with the same indexes as hastDiagrams.
+ *
+ * @param {Element} article - Element holding the rendered page
+ * @returns {Array<Object>} - Diagrams in page order
+ */
+export function domDiagrams(article) {
+	return domDiagramNodes(article).map(({ heading, label, source, elements }) => ({
+		heading,
+		label,
+		source,
+		elements: elements.map(({ id, text }) => ({ id, text }))
+	}))
 }
 
 /** Diagrams the target can be on: same source or label, own section first; else its section. */
