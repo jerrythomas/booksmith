@@ -4,7 +4,7 @@
 - [x] 2 Spec + impl `src/review/anchor.js` and section text (shared by Node and the viewer): create
       selector from a selection; resolve after edits (corpus of 40: 40/40 re-anchored after edits
       elsewhere, 40/40 orphaned once their text is deleted; `spec/review/corpus.spec.js`)
-- [ ] 3 Spec + impl orphan detection; orphans listed, never removed
+- [x] 3 Spec + impl orphan detection; orphans listed, never removed
 - [ ] 4 Spec + impl SVG targets (element id, else text content)
 - [ ] 5 Spec + impl serve API: list/create/update; same-origin JSON writes only (403/415), body
       limit 64 KB (413), no writes on a non-loopback host
