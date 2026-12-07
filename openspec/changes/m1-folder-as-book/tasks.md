@@ -36,3 +36,13 @@
       (`spec/formats/epub/epubcheck.spec.js`: 0 broken links, 0 epubcheck errors)
 - [x] 4.5 Spec + impl lossless save: `saveBook` writes only user front matter and non-default
       `book.json` fields; `clean` in place on an already-clean book changes no bytes (found during M0)
+
+## Success measure (recorded 2026-12-07)
+
+- `booksmith build ./docs --epub …` succeeds on this repo's `docs/` (no `book.json`), with 0 broken
+  links and 0 epubcheck errors (`spec/formats/epub/epubcheck.spec.js`, runs in CI)
+- the design-docs fixture (cross-links, inline SVG, a broken link) exports with epubcheck 0 errors
+  and 0 warnings
+- site and EPUB rendering share one pipeline and produce the same structure apart from link and
+  asset URLs (`spec/render/pipeline.spec.js`)
+- `clean` in place and `clean --output` leave the design-docs book byte-identical (`diff -r`)

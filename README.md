@@ -27,7 +27,7 @@ booksmith build [dir] --epub <file>                # build a folder (default .) 
 booksmith validate --source <dir>                  # broken links/images, missing titles or cover
 booksmith init --folder <dir>                      # new book project with book.json
 booksmith export --source <dir> --output <file>    # older form of build (format from extension or --format)
-booksmith clean --source <dir> --output <dir>      # trim metadata, fill missing titles, tidy blank lines
+booksmith clean --source <dir> [--output <dir>]    # trim metadata, tidy blank lines (unchanged files untouched)
 booksmith import --source <file.epub> --output <dir>  # EPUB to a Markdown folder (broken until M6)
 booksmith formats                                  # list import and export formats
 ```
@@ -76,15 +76,15 @@ await exportBook(book, './my-book.epub', { format: 'epub' })
 
 ## Status
 
-| Feature                                   | State                                                         |
-| ----------------------------------------- | ------------------------------------------------------------- |
-| `init`, `validate`, `formats`             | ✅ working                                                    |
-| `export` to EPUB 3                        | ✅ working, validated with W3C epubcheck in the tests         |
-| `clean`                                   | ⚠️ rewrites front matter in place; use `--output` (fix in M1) |
-| `import` from EPUB                        | ❌ broken on real EPUBs (OPF parse mismatch); rebuilt in M6   |
-| Any Markdown folder without `book.json`   | ⬜ planned (M1)                                               |
-| Reader site with TOC, search, live reload | ⬜ planned (M2)                                               |
-| Review comments and AI-assisted editing   | ⬜ planned (M3, M4)                                           |
+| Feature                                                                 | State                                                       |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `build` any Markdown folder (book.json optional) to EPUB 3              | ✅ working; epubcheck-clean, including this repo's `docs/`  |
+| Navigation from folders or `SUMMARY.md`; heading anchors; link checking | ✅ working                                                  |
+| Inline SVG, Mermaid (with `mmdc`), sanitised HTML                       | ✅ working                                                  |
+| `init`, `validate`, `formats`, `clean` (lossless), `export`             | ✅ working                                                  |
+| `import` from EPUB                                                      | ❌ broken on real EPUBs (OPF parse mismatch); rebuilt in M6 |
+| Reader site with TOC, search, live reload                               | ⬜ planned (M2)                                             |
+| Review comments and AI-assisted editing                                 | ⬜ planned (M3, M4)                                         |
 
 Milestones are described in [docs/roadmap.md](docs/roadmap.md) and specified as OpenSpec changes
 under [openspec/changes](openspec/changes).
