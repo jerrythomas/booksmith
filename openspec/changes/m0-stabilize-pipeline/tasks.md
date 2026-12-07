@@ -41,11 +41,14 @@
 
 ## 4. One codebase
 
-- [ ] 4.1 For each legacy module, check for callers with
+- [x] 4.1 For each legacy module, check for callers with
       `rg --no-ignore -g '!node_modules' "from '\.\./src/(book|epub|export|converter|parser|init|types)"`
-      and migrate the specs that still cover behaviour to `src/core` / `src/formats`
-- [ ] 4.2 Delete the legacy modules and their specs; drop the duplicates in `core/book.js`
-- [ ] 4.3 Make `init` go through `createBook` + `saveBook` (writes `book.json`); delete `starter`
+      and migrate the specs that still cover behaviour to `src/core` / `src/formats` (done by
+      resolving every relative import, since the regex missed `../../parser.js`; only `opf.js`
+      depended on the legacy tree)
+- [x] 4.2 Delete the legacy modules and their specs; drop the duplicates in `core/book.js`
+      (98027b1; `parser.js` and `types.js` moved rather than deleted, see commit)
+- [x] 4.3 Make `init` go through `createBook` + `saveBook` (writes `book.json`); delete `starter`
       if unused
 
 ## 5. Housekeeping

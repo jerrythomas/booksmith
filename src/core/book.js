@@ -6,7 +6,7 @@ import { v4 as uuid } from '@lukeed/uuid/secure'
 
 import { CONFIG_FILE, DEFAULTS, contentTypes } from '../constants.js'
 import { itemSorter, excludeFile } from '../utils.js'
-import { readFile, fileExists } from '../utils/file.js'
+import { fileExists } from '../utils/file.js'
 
 /**
  * Reads a JSON file and returns its content as an object.
@@ -43,23 +43,7 @@ export function getInfoFromName(name) {
 	const title = match[3]
 	const ext = match[4]
 
-	// Determine correct MIME type based on extension
-	let type
-	if (ext === 'jpg' || ext === 'jpeg') {
-		type = 'image/jpeg'
-	} else if (ext === 'png') {
-		type = 'image/png'
-	} else if (ext === 'gif') {
-		type = 'image/gif'
-	} else if (ext === 'svg') {
-		type = 'image/svg+xml'
-	} else if (ext === 'webp') {
-		type = 'image/webp'
-	} else if (contentTypes[ext]) {
-		type = contentTypes[ext]
-	} else {
-		type = ext
-	}
+	const type = contentTypes[ext] ?? ext
 
 	return { order, title, type }
 }
@@ -88,64 +72,16 @@ export async function readMarkdownFile(filePath) {
  * @returns {Object} The updated book object with special assets included.
  */
 export async function processSpecialAssets(book, source) {
-	// Handle cover image if specified in metadata
-	if (book.metadata.cover && typeof book.metadata.cover === 'string') {
-		try {
-			// Resolve the path to the cover image
-			const coverPath = book.metadata.cover
-			const fullCoverPath = path.join(source, coverPath)
+	const cover = book.metadata.cover
+	if (typeof cover !== 'string' || !(await fileExists(path.join(source, cover)))) return book
 
-			// Check if file exists
-			await fs.access(fullCoverPath)
-
-			// Get file extension for mime type
-			const ext = path.extname(coverPath).substring(1).toLowerCase()
-
-			// Determine the MIME type based on file extension
-			let mimeType
-			if (contentTypes[ext]) {
-				// Use predefined content type if available
-				mimeType = contentTypes[ext]
-			} else if (ext.match(/^jpe?g$/i)) {
-				// Handle jpg/jpeg variants
-				mimeType = 'image/jpeg'
-			} else if (ext === 'svg') {
-				// Handle SVG format specifically
-				mimeType = 'image/svg+xml'
-			} else if (ext.match(/^(png|gif|webp)$/i)) {
-				// Handle other common image formats
-				mimeType = `image/${ext}`
-			} else {
-				// Default to generic image type
-				mimeType = 'image/png'
-				console.warn(`Unknown image type: ${ext}. Defaulting to image/png`)
-			}
-
-			// Check if cover already exists in assets
-			const coverExists = book.assets.some((asset) => asset.file === coverPath)
-
-			if (!coverExists) {
-				// Add cover to assets with standard ID
-				book.assets.push({
-					file: coverPath,
-					id: 'cover-image',
-					type: mimeType
-				})
-			} else {
-				// If cover exists, ensure it has the correct ID for OPF reference
-				const existingCover = book.assets.find((asset) => asset.file === coverPath)
-				if (existingCover && existingCover.id !== 'cover-image') {
-					console.log(`Setting ID 'cover-image' for existing cover asset: ${coverPath}`)
-					existingCover.id = 'cover-image'
-				}
-			}
-		} catch (error) {
-			console.warn(
-				`Cover image specified in metadata (${book.metadata.cover}) not found: ${error.message}`
-			)
-		}
+	const existing = book.assets.find((asset) => asset.file === cover)
+	if (existing) {
+		existing.id = 'cover-image'
+	} else {
+		const ext = path.extname(cover).substring(1).toLowerCase()
+		book.assets.push({ file: cover, id: 'cover-image', type: contentTypes[ext] ?? 'image/png' })
 	}
-
 	return book
 }
 
@@ -213,13 +149,26 @@ export function createBook(metadata = {}) {
 }
 
 /**
+ * Warns when metadata names a cover image that is not among the book's assets.
+ * The loader only adds the cover as an asset when the file exists.
+ *
+ * @param {Object} book - The book to check
+ * @returns {Array<Object>} - Zero or one warning
+ */
+function missingCoverWarnings(book) {
+	const cover = book.metadata?.cover
+	if (typeof cover !== 'string') return []
+	if ((book.assets ?? []).some((asset) => asset.file === cover)) return []
+	return [{ type: 'asset', file: cover, message: `Cover image ${cover} not found` }]
+}
+
+/**
  * Validate a book object
  *
  * @param {Object} book - The book to validate
- * @param {Object} options - Validation options
  * @returns {Object} Validation results
  */
-export function validateBook(book, options = {}) {
+export function validateBook(book) {
 	const results = {
 		isValid: true,
 		issues: [],
@@ -265,14 +214,7 @@ export function validateBook(book, options = {}) {
 		})
 	}
 
-	// Check for referenced but missing assets
-	if (book.assets && book.contents) {
-		// Extract asset references from content
-		const assetPaths = book.assets.map((asset) => asset.file)
-
-		// TODO: Implement checking for references to missing assets in content
-	}
-
+	results.warnings.push(...missingCoverWarnings(book))
 	return results
 }
 

@@ -1,7 +1,7 @@
 # Checkpoint
 
 **Slice:** M0 — stabilize the pipeline (`openspec/changes/m0-stabilize-pipeline`)
-**Branch:** `feature/restructure` · updated 2026-12-07 · 15/20 tasks
+**Branch:** `feature/restructure` · updated 2026-12-07 · 18/20 tasks
 
 ## Done
 
@@ -9,18 +9,18 @@
 - Group 2 (valid EPUB) 2.1–2.7: exporter fix (`319cee0`); epubcheck 5.4.0 gate in the suite and CI.
   Exported fixture: 0 errors, 0 warnings.
 - Group 3 (CLI) 3.1–3.3: `runCLI` + `src/bin.js`, exit codes, `exports` field; packed-install
-  check passed. Suite 220/220.
+  check passed.
+- Group 4 (one codebase) 4.1–4.3: legacy tree removed (`98027b1`); missing cover now reported by
+  `validateBook` instead of console logging. Suite 199/199, coverage 93%.
 
 ## Remaining
 
-- Group 4: move `convertXmlToJson` out of `src/parser.js` (opf.js imports it), delete legacy
-  modules + specs, drop duplicate `saveBook`/`loadBook` in `core/book.js` and lint-clean that file
 - Group 5: drop `bun.lockb`, `packageManager`, README commands
 
 ## Next command
 
 `OPENSPEC_TELEMETRY=0 openspec instructions apply --change m0-stabilize-pipeline --json`
-then task 4.1 (find callers of each legacy module; migrate specs that still cover behaviour).
+then task 5.1 (delete `bun.lockb`, add `packageManager`).
 
 ## Open questions
 
@@ -30,4 +30,5 @@ then task 4.1 (find callers of each legacy module; migrate specs that still cove
 ## Known broken
 
 - Raw HTML in Markdown passes into the EPUB unsanitized (sanitizer arrives with M1)
-- Lint: 35 errors repo-wide (baseline 62)
+- Lint: 23 errors repo-wide (baseline 62), all in files outside M0: `formats/epub/import.js`
+  (M6 rewrites it), `core/io.js`, `formats/index.js`, `formats/epub/index.js` and two specs
