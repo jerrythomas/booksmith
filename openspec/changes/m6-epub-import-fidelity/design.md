@@ -59,18 +59,28 @@ are pointed at the nearest preceding heading.
 
 ### YAML front matter in saveBook
 
-`saveBook` currently writes JSON between `---` fences. It switches to the `yaml` package for
-readability. `front-matter` already parses both forms, so existing folders still load.
+`saveBook` already writes YAML front matter (done in M1). Older folders written with JSON
+between `---` fences must still load; a test proves it.
+
+### The EPUB is untrusted input
+
+An EPUB is a zip archive from anywhere. Every href is resolved inside the package with
+`path.posix` and refused when it escapes (`..`, absolute); every output path goes through
+`resolveInRoot`. The archive is capped (10,000 entries, 100 MB per entry, 512 MB uncompressed in
+total) so a zip bomb fails with a clear error instead of exhausting memory. `booksmith import`
+refuses a non-empty output folder unless `--force`, so it never overwrites existing docs.
+Unsupported markup kept as inline HTML passes through the M1 sanitiser.
 
 ## Risks / Trade-offs
 
 - [Publisher HTML is messy: nested spans, `<div>` paragraphs] → normalise with a pre-pass (unwrap
-  empty spans, convert `div.p`/`p`-like classes to `<p>`), and test against three real EPUB fixtures
-  with permissive licences
+  empty spans, convert `div.p`/`p`-like classes to `<p>`), and test against realistic fixtures
+  generated in code (nested TOC, NCX-only EPUB 2, fragments, footnotes, messy markup, duplicate
+  image names) rather than downloaded books; a real EPUB is checked by hand before archive
 - [Fragment cutting loses text in odd DOMs] → invariant test: the concatenated plain text of all
   output files equals the plain text of the source spine (whitespace-normalised)
 - [Large books are slow in jsdom] → parse each spine file once and reuse it for every fragment;
-  measure on a ~5 MB EPUB and record the time in the change before archive
+  measure on a generated ~5 MB EPUB and record the time in the change before archive
 - [Layout change breaks users' existing imports] → listed as BREAKING; the package is pre-1.0 (`next`)
 
 ## Migration Plan

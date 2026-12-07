@@ -70,6 +70,31 @@ cannot be resolved SHALL be reported as warnings.
 - **WHEN** the EPUB is imported
 - **THEN** the link becomes a relative link to the imported chapter file ending in `#results`
 
+### Requirement: The archive is untrusted
+
+Import SHALL resolve every href inside the EPUB package and SHALL reject any that escape it
+(`..` or absolute paths). It SHALL refuse archives over 10,000 entries, 100 MB in one entry or
+512 MB uncompressed in total, with a clear error and nothing written. It SHALL refuse a non-empty
+output folder unless `--force` is given.
+
+#### Scenario: Escaping href
+
+- **GIVEN** a manifest item with `href="../../evil.xhtml"`
+- **WHEN** the EPUB is imported
+- **THEN** import fails with an error naming the href and no file is written outside the output folder
+
+#### Scenario: Zip bomb
+
+- **GIVEN** an archive whose entries expand to more than 512 MB
+- **WHEN** it is imported
+- **THEN** import fails before extracting with "… is too large to import" and nothing is written
+
+#### Scenario: Existing docs are not overwritten
+
+- **GIVEN** an output folder that already contains files
+- **WHEN** `booksmith import --source book.epub --output docs` runs without `--force`
+- **THEN** it exits 1 with an error and the folder is unchanged
+
 ### Requirement: Metadata is preserved
 
 Import SHALL write title, creators, language, description, publisher, date, identifiers, subjects

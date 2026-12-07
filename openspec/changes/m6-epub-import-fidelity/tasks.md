@@ -5,7 +5,8 @@ Prerequisites: M0 archived (NCX parser, green suite); M1 loader and slugger avai
 ## 1. Fixtures
 
 - [ ] 1.0 Reproduce first: an unmocked spec importing `spec/fixtures/extract/minimal.epub` through `importBook`; it fails today with `Cannot read properties of undefined (reading 'metadata')` because `convertXmlToJson` (xml2js `explicitRoot: false`) drops the `package` root that `convertOpfToMetadata` reads, and the OPF spec mocks that shape; verify: spec red, then green after the fix
-- [ ] 1.1 Add small hand-written EPUB fixtures built in a test helper from XHTML strings (nested TOC, fragment TOC, NCX-only, duplicate asset names, footnotes); verify: helper spec builds each and `extractEpub` reads it
+- [ ] 1.1 Add small hand-written EPUB fixtures built in a test helper from XHTML strings (nested TOC, fragment TOC, NCX-only, duplicate asset names, footnotes, messy publisher markup); verify: helper spec builds each and `extractEpub` reads it
+- [ ] 1.2 Treat the archive as untrusted: hrefs resolved with `path.posix` inside the package (escapes rejected), entry/size caps (10,000 entries, 100 MB each, 512 MB total), output paths through `resolveInRoot`; verify: escape and zip-bomb specs
 
 ## 2. TOC resolution
 
@@ -33,10 +34,11 @@ entry names, but the rewrite should resolve hrefs with `path.posix` and reject `
 
 ## 6. Wire-up
 
-- [ ] 6.1 `saveBook` writes YAML front matter; existing JSON front matter still loads; verify: io spec both ways
+- [ ] 6.1 Existing JSON front matter still loads (saveBook already writes YAML since M1); verify: io spec
 - [ ] 6.2 Rewrite `importEpub` as the four-stage pipeline, delete `writeBookToDisk` and the textContent converter; verify: `bun run test:ci` green
 - [ ] 6.3 Round trip: import `minimal.epub` → load → export → epubcheck 0 errors, TOC titles equal; verify: integration spec in CI
-- [ ] 6.4 Measure import time on a ~5 MB EPUB and record it in this file; update the README import status
+- [ ] 6.4 Measure import time on a generated ~5 MB EPUB and record it in this file; update the README import status
+- [ ] 6.5 `booksmith import` refuses a non-empty output folder unless `--force`; verify: CLI spec
 
 ## Workflow follow-up
 
