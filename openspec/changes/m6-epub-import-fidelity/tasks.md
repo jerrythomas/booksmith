@@ -17,7 +17,7 @@ entry names, but the rewrite should resolve hrefs with `path.posix` and reject `
 
 ## 3. HTML → Markdown
 
-- [ ] 3.1 Add `turndown` + GFM plugin; `html-to-md.js` converts headings, emphasis, lists, tables, code, blockquotes, images; verify: spec per element type
+- [x] 3.1 Add `turndown` + GFM plugin; `html-to-md.js` converts headings, emphasis, lists, tables, code, blockquotes, images; verify: spec per element type
 - [ ] 3.2 Custom rules for figure/figcaption, footnotes → GFM footnotes, and pass-through of unsupported elements via the sanitiser; verify: spec, including that `<script>` and `on*` are stripped
 - [ ] 3.3 Pre-pass normalising publisher markup (empty spans, div-paragraphs); verify: spec with a messy-markup sample
 
