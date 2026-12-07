@@ -1,6 +1,6 @@
 # Checkpoint
 
-**Slice:** M4 AI chat editing complete and archived; M5 or M6 next
+**Slice:** M6 EPUB import fidelity — 17/17 tasks; awaiting a real-EPUB check, then archive
 **Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07
 
 ## Done
@@ -10,19 +10,19 @@
 
 ## Remaining
 
-- M4 done: change pipeline (drafts, preview, decisions, conflict-checked atomic save, history,
-  `--git`, undo, `changes list|show|undo`); Muse agent (tools, loop, prompt/scope/resolves,
-  budget, `booksmith ai`, chat/changeset API, unsafe SVG refused); chat panel and review dialog
-  (lazy chunks). Muse: Messages at `https://api.meta.ai`, Bearer key from `MUSE_API_KEY` or
-  `META_API_KEY` (env or `.env`), `MUSE_BASE_URL` from the environment only.
-- Tests: 562 unit, 41 Playwright (fake Muse); `bun run smoke:muse` passed live.
-- M4 archived (CI green on `84f58c8`); main specs add `ai-editing`, `change-pipeline` and the
-  `ai`/`changes`/serve chat requirements in `cli`.
-- Next: M6 EPUB import fidelity (`m6-epub-import-fidelity`, recommended) or M5 emaki.
+- M6 done: `booksmith import` rebuilt as a pipeline — defensive `readPackage` (size caps, no
+  escaping names/hrefs), `parseOpf`, TOC from nav → NCX → spine, numbered layout, DOM splitting
+  at anchors (text conserved), turndown + GFM Markdown (figures, footnotes, sanitised kept HTML,
+  publisher-markup pre-pass), links to heading slugs, assets at their paths, full metadata,
+  `--force` for non-empty folders. Round trip passes epubcheck. ~5 MB EPUB imports in ~3.5 s.
+  Old OPF/nav readers and `xml2js` removed; repo lint now 0 errors (8 old warnings).
+- Tests: 645 unit, 41 Playwright.
+- Before archive: the design asks for one real EPUB checked by hand (user to choose).
+- Then: M5 emaki (last milestone).
 
 ## Next command
 
-`openspec-apply-change m6-epub-import-fidelity` (re-read its design first; task 1.0 reproduces the import bug)
+`booksmith import --source <real.epub> --output /tmp/check`, review, then `openspec-archive-change m6-epub-import-fidelity`.
 
 ## Open questions
 
@@ -31,6 +31,3 @@
 
 ## Known broken
 
-- `booksmith import` fails on real EPUBs (OPF root mismatch) — M6 task 1.0
-- Lint: errors remain repo-wide only in files M2/M3 did not touch (`formats/epub/import.js`,
-  `formats/index.js`, `formats/epub/index.js`, two specs)
