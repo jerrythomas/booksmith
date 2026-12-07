@@ -33,7 +33,7 @@
 	let mounted = $state(false)
 	let diagram = $state(null)
 	let article = $state()
-	// the server cannot know the reader's theme (viewer/theme.js applies it before paint), so the
+	// the server cannot know the reader's theme (the pre-paint theme.js applies it), so the
 	// toggle's state is only claimed once running in the browser
 	const dark = $derived(mounted && vibe.mode === 'dark')
 

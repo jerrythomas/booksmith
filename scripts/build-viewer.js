@@ -5,10 +5,11 @@
  */
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
+import { fileURLToPath, pathToFileURL } from 'url'
 import { build } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import UnoCSS from 'unocss/vite'
+import { themeInitScript } from '@rokkit/unocss/hooks'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const viewer = path.join(root, 'viewer')
@@ -60,6 +61,19 @@ function clientBuild() {
 }
 
 /**
+ * Writes theme.js, Rokkit's pre-paint theme script (stored choice, else the system preference),
+ * as a file: pages load it with a blocking <script src> because the CSP refuses inline scripts.
+ */
+async function writeThemeScript() {
+	const { default: config } = await import(
+		pathToFileURL(path.join(viewer, 'rokkit.config.js')).href
+	)
+	const script = themeInitScript({ storageKey: config.storageKey, defaultStyle: 'rokkit' })
+	const body = script.replace(/^<script>/, '').replace(/<\/script>$/, '')
+	fs.writeFileSync(path.join(outDir, 'theme.js'), `${body}\n`)
+}
+
+/**
  * Builds both viewer bundles.
  *
  * @returns {Promise<void>}
@@ -73,8 +87,7 @@ export async function buildViewer() {
 		fs.rmSync(outDir, { recursive: true, force: true })
 		await serverBuild()
 		await clientBuild()
-		// the pre-paint theme script runs before any bundle loads, so it ships as written
-		fs.copyFileSync(path.join(viewer, 'theme.js'), path.join(outDir, 'theme.js'))
+		await writeThemeScript()
 	} finally {
 		process.env.NODE_ENV = previous
 	}

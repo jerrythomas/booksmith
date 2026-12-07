@@ -16,7 +16,7 @@ if (data && target) {
 	// the article is not repeated in the data; it is read back from the server-rendered page
 	const article = target.querySelector('main article')
 	const props = { ...JSON.parse(data.textContent), html: article ? article.innerHTML : '' }
-	// before hydration, so the shell's first render already uses the theme viewer/theme.js applied
+	// before hydration, so the shell's first render already uses the theme the pre-paint script applied
 	startTheme()
 	hydrate(Shell, { target, props })
 

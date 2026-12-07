@@ -49,9 +49,13 @@ src/assets/viewer/      build output (gitignored): server.js, viewer.js, viewer.
   Rokkit component themes the viewer uses (tree, item, connector), not the full theme bundle.
 - **Theme (found while implementing 3.4).** The default skin maps surface and ink to one palette,
   so its dark block repeats the light values. The viewer uses Rokkit's `sea-glass` palette family,
-  whose surface/ink are light/dark pairs. A blocking `_booksmith/theme.js` in `<head>` sets
-  `data-mode` before first paint (inline scripts are refused by the CSP): the reader's stored
-  choice, else the system preference. Only an explicit toggle is stored, so readers who never
+  whose surface/ink are light/dark pairs, configured in `viewer/rokkit.config.js` (palettes, skin,
+  colour space, `storageKey`) and passed to `presetRokkit`. Rokkit's config does not bring in
+  component CSS (its `themes` option is unused by the preset in 1.16.2), so those come from
+  `@rokkit/themes` imports. A blocking `_booksmith/theme.js` in `<head>` sets `data-mode` before
+  first paint: it is Rokkit's own `themeInitScript` (`@rokkit/unocss/hooks`), written to a file at
+  build time because the CSP refuses inline scripts — the reader's stored choice, else the system
+  preference. Only an explicit toggle is stored, so readers who never
   toggle keep following their system setting live; `themable` is used without its `storageKey`
   because that would store the first-load mode. Printing switches to light and back.
 - **Versions** (two-week rule at decision time): svelte 5.59.1, vite 8.3.8,

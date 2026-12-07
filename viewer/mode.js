@@ -1,7 +1,5 @@
 import { vibe } from '@rokkit/states'
-
-/** Where the reader's explicit theme choice is kept; viewer/theme.js reads the same key. */
-export const THEME_KEY = 'booksmith-theme'
+import { THEME_KEY } from './theme-key.js'
 
 const systemDark = () => matchMedia('(prefers-color-scheme: dark)').matches
 
@@ -15,7 +13,7 @@ function storedMode() {
 }
 
 /**
- * Starts the browser theme from what viewer/theme.js already applied, follows the system
+ * Starts the browser theme from what the pre-paint script (theme.js) applied, follows the system
  * preference until the reader makes a choice, and prints in the light theme. Only an explicit
  * choice is stored, so a reader who never touches the toggle keeps following their system.
  *
