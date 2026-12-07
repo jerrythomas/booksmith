@@ -31,7 +31,7 @@
       e2e/layout.e2e.js, including text contrast ≥ 7:1 in both themes)
 - [x] 3.5 SVG lightbox with zoom/pan (inline SVG and SVG images; wheel/drag/buttons/keys; focus
       returns to the diagram; verify: e2e/lightbox.e2e.js)
-- [ ] 3.6 Playwright smoke: open, navigate, search, deep link
+- [x] 3.6 Playwright smoke: open, navigate, search, deep link (e2e/smoke.e2e.js; no console errors)
 
 ## 4. Serve
 
