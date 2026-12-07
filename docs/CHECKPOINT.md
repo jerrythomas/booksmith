@@ -1,7 +1,7 @@
 # Checkpoint
 
-**Slice:** M2 reader site — 17/17 tasks; success measure met
-**Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07 · last `7c6379b`
+**Slice:** M2 reader site complete and archived; M3 (review annotations) next
+**Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07 · M2 archived
 
 ## Done
 
@@ -16,12 +16,13 @@
 
 ## Remaining
 
-- Archive M2 (ask: sync and archive). Success measure fully met: Lighthouse a11y 100 on 4 pages;
-  CI green on `acfb8a7`
+- M2 archived (`openspec/changes/archive/2026-12-07-m2-reader-site`); main specs now add
+  `reader-site` and `search`. Success measure met (Lighthouse a11y 100 on 4 pages).
+- Next milestone: M3 review annotations (`m3-review-annotations`, 0/9); queued: M4, M5, M6
 
 ## Next command
 
-`openspec-archive-change m2-reader-site`
+`openspec-apply-change m3-review-annotations` (re-read its design against the M2 viewer first)
 
 ## Open questions
 
