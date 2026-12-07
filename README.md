@@ -29,6 +29,8 @@ booksmith init --folder my-book
 booksmith build [dir] --epub <file> --site <dir>   # build a folder (default .) into an EPUB and/or site
 booksmith serve [dir] [--port 4321] [--poll] [--author <name>]  # live preview on 127.0.0.1, reloads on save
 booksmith validate --source <dir>                  # broken links/images, missing titles or cover
+booksmith review export [dir] [--status open] [--format md|json] [--output <file>]  # review packet
+booksmith review list [dir]                        # annotations, their status and orphans
 booksmith init --folder <dir>                      # new book project with book.json
 booksmith export --source <dir> --output <file>    # older form of build (format from extension or --format)
 booksmith clean --source <dir> [--output <dir>]    # trim metadata, tidy blank lines (unchanged files untouched)

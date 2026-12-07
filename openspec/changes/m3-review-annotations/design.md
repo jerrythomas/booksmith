@@ -65,6 +65,10 @@ base32) rather than a dependency.
 
 ## Review packet (md)
 
+One `##` per page (with its source file), `###` per section (with its `#anchor`), `####` per
+thread: id, kind, author, quote in context, body, suggestion and replies. Orphaned entries are
+marked. `booksmith review list` prints one line per thread and totals per status and orphans.
+
 ```
 # Review packet — Payments Platform (12 open)
 ## Data Flow › Queues  (02-architecture/01-data-flow.md#queues)

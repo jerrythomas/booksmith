@@ -10,7 +10,7 @@
       limit 64 KB (413), no writes on a non-loopback host
 - [ ] 6 Viewer (serve only): select → annotate popover; highlights; side panel with filters;
       threads; resolve
-- [ ] 7 Spec + impl `review export` (md + json) and `review list`; JSON packet round-trip is
+- [x] 7 Spec + impl `review export` (md + json) and `review list`; JSON packet round-trip is
       byte-identical
 - [x] 8 Spec + impl author resolution (flag > env > git config > "anonymous")
 - [ ] 9 Playwright: annotate, edit the file elsewhere, reload, annotation still highlighted

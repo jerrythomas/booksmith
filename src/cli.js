@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 
 import sade from 'sade'
+import fs from 'fs'
 import path from 'path'
 import pkg from '../package.json' with { type: 'json' }
 
@@ -9,6 +10,7 @@ import { saveBook, loadBook } from './core/io.js'
 import { importBook, exportBook, getSupportedFormats } from './formats/index.js'
 import { startPreview, remoteHostWarning } from './serve/preview.js'
 import { resolveAuthor, gitUserName } from './review/author.js'
+import { exportPacket, listAnnotations } from './review/commands.js'
 
 /**
  * Initializes a new book project.
@@ -232,6 +234,52 @@ function registerMaintenanceCommands(prog) {
 }
 
 /**
+ * Writes the review packet to a file or stdout.
+ *
+ * @param {string} [folder] - Book folder (default .)
+ * @param {{ status?: string, format?: string, output?: string }} opts - CLI options
+ */
+async function reviewExport(folder = '.', opts) {
+	const { text, count } = await exportPacket(folder, { status: opts.status, format: opts.format })
+	if (opts.output) {
+		fs.writeFileSync(opts.output, text)
+		console.log(`Wrote the review packet (${count} annotations) to ${opts.output}`)
+	} else {
+		console.log(text.replace(/\n$/, ''))
+	}
+}
+
+/**
+ * Prints one line per annotation and the totals.
+ *
+ * @param {string} [folder] - Book folder (default .)
+ */
+async function reviewList(folder = '.') {
+	for (const line of await listAnnotations(folder)) console.log(line)
+}
+
+/**
+ * Registers the review commands.
+ *
+ * @param {import('sade').Sade} prog - Program to extend
+ */
+function registerReviewCommands(prog) {
+	prog
+		.command('review export [folder]')
+		.option('--status', 'Only annotations with this status (open, resolved, wontfix)')
+		.option('--format', 'md or json', 'md')
+		.option('--output', 'Write to this file instead of stdout')
+		.describe('Write the review packet: annotations grouped by page and section')
+		.example('review export ./docs --status open --format json')
+		.action(reviewExport)
+
+	prog
+		.command('review list [folder]')
+		.describe('List annotations and their status')
+		.action(reviewList)
+}
+
+/**
  * Builds the command-line program.
  *
  * @returns {import('sade').Sade} - Configured sade program
@@ -241,6 +289,7 @@ function createProgram() {
 	registerConversionCommands(prog)
 	registerPreviewCommands(prog)
 	registerMaintenanceCommands(prog)
+	registerReviewCommands(prog)
 	return prog
 }
 
