@@ -16,6 +16,24 @@ annotation (kind, body, optional replacement). It SHALL be persisted to
   `target.quote.exact = "retries are unbounded"` and `target.heading = "queues"`
 - **AND** the text is highlighted on the page
 
+### Requirement: Annotation writes are local and same-origin
+
+The annotation API SHALL exist only under `serve`, and SHALL accept writes only from the
+preview's own pages: a request whose `Origin` differs from the preview's origin SHALL be
+refused with 403, one without `Content-Type: application/json` with 415, and a body over
+64 KB with 413. Pages from `build --site` SHALL NOT show annotation controls.
+
+#### Scenario: Another site tries to write
+
+- **GIVEN** `serve` is running on `http://127.0.0.1:4321`
+- **WHEN** a request to `POST /_booksmith/api/annotations` arrives with `Origin: https://evil.example`
+- **THEN** it is refused with 403 and no record is written
+
+#### Scenario: Static site
+
+- **WHEN** a page built with `build --site` is opened
+- **THEN** it has no annotation controls and makes no annotation API requests
+
 ### Requirement: Annotations survive edits
 
 When the source changes, annotations SHALL be re-anchored. If the quoted text cannot

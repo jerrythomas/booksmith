@@ -29,6 +29,7 @@ as one packet for a colleague or an AI to act on (M4).
 ## Impact
 
 - Capabilities: `review-annotations` (ADDED), `cli` (ADDED `review`)
+- New dependency: `diff-match-patch` 1.0.5 (fuzzy re-anchoring); ULIDs are generated in-house
 - serve gains `GET/POST/PATCH /_booksmith/api/annotations`
 - Annotation ids are ULIDs; schema version `1` is stored on every record
 
@@ -36,5 +37,5 @@ as one packet for a colleague or an AI to act on (M4).
 
 Re-anchoring succeeds for ≥ 95 % of annotations on a corpus of 40 annotations after
 scripted edits elsewhere in the same file. 100 % of annotations whose quoted text was
-deleted become `orphaned`, and none are silently dropped. JSON packet → import → JSON
-packet is identical.
+deleted become `orphaned`, and none are silently dropped. A JSON packet read back and
+exported again is byte-identical.

@@ -26,15 +26,36 @@
 Updates (status changes, edits) are appended as new lines with the same `id` and an
 `op` field. The latest line wins. This keeps the file append-only and merge-friendly.
 
+Ids are ULIDs generated in `src/review/ulid.js` (48-bit time + 80 random bits, Crockford
+base32) rather than a dependency.
+
 ## Anchoring
 
 - Positions are offsets into the **rendered plain text of the section**, not into the
-  Markdown source, so formatting changes do not break anchors.
+  Markdown source, so formatting changes do not break anchors. The section text is the
+  concatenation of every text node after the section's heading and before the next heading,
+  excluding heading text and anything inside an inline `<svg>`. Node (from the rendered hast)
+  and the browser (from the article DOM, which is the same HTML) therefore compute identical
+  offsets. The lead section before the first heading has heading `null`.
 - Resolution order: exact quote inside the stored heading section → exact quote anywhere
   on the page (if unique) → fuzzy match (diff-match-patch, threshold 0.3) using
   prefix/suffix → `orphaned`.
 - `src/review/anchor.js` is pure and unit-tested. The viewer uses the same module,
-  bundled, to highlight anchors.
+  bundled, to highlight anchors. Fuzzy matching uses `diff-match-patch` 1.0.5 (2020).
+
+## Serve API and security
+
+- `GET /_booksmith/api/annotations?content=<id>` lists folded records with their resolved
+  anchors; `POST` creates (or replies); `PATCH /_booksmith/api/annotations/<id>` changes
+  status or body. Writes are appended to the sidecar JSONL.
+- Any web page the reader has open can send requests to `127.0.0.1`, so loopback binding is
+  not enough. Writes are refused (403) unless the `Origin` header equals the preview's own
+  origin, and refused (415) unless `Content-Type` is `application/json`, a type browsers
+  never send cross-origin without a CORS preflight the server never approves. Bodies over
+  64 KB are refused (413). Writes are refused when the preview is bound to a non-loopback
+  host.
+- Only `serve` has the API. Pages from `build --site` carry no `live` flag, and the viewer
+  shows no annotation UI for them.
 
 ## Review packet (md)
 
@@ -48,4 +69,5 @@ Suggested: "retries are capped at 5 and then dead-lettered"
 ```
 
 The JSON form carries the same fields plus `source` = the file path. M4 uses it as
-machine input.
+machine input. It is lossless: `readPacket(json)` followed by `packetJson(...)` gives the
+same bytes (no import command; the round trip is a library guarantee, tested).
