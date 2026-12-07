@@ -53,15 +53,16 @@ export function getInfoFromName(name) {
  * Reads a markdown file and extracts the content and metadata.
  *
  * @param {string} filePath - The path of the file.
- * @returns {Promise<Object>} A promise that resolves to an object containing the metadata and content.
+ * @returns {Promise<Object>} The front matter (`metadata`), the body (`content`) and the raw file `text`.
  */
 export async function readMarkdownFile(filePath) {
-	const content = await fs.readFile(filePath, 'utf-8')
-	const { attributes, body } = frontMatter(content)
+	const text = await fs.readFile(filePath, 'utf-8')
+	const { attributes, body } = frontMatter(text)
 
 	return {
 		metadata: attributes,
-		content: body
+		content: body,
+		text
 	}
 }
 

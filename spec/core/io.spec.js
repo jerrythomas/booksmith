@@ -90,13 +90,10 @@ describe('Core IO Module', () => {
 				path.join(mockBookDirectory, 'chapter1.md'),
 				expect.stringContaining('---')
 			)
+			// a page built in code writes its own fields as YAML, never loader fields such as order
 			expect(fileUtils.writeFile).toHaveBeenCalledWith(
 				path.join(mockBookDirectory, 'chapter1.md'),
-				expect.stringContaining('"title": "Chapter 1"')
-			)
-			expect(fileUtils.writeFile).toHaveBeenCalledWith(
-				path.join(mockBookDirectory, 'chapter1.md'),
-				expect.stringContaining('"custom": "value"')
+				'---\ntitle: Chapter 1\ncustom: value\n---\n\n# Chapter 1\n\nContent here'
 			)
 		})
 

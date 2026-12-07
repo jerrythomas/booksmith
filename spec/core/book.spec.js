@@ -154,7 +154,8 @@ This is the content.`
 					title: 'Test Title',
 					author: 'Test Author'
 				},
-				content: '# Content\n\nThis is the content.'
+				content: '# Content\n\nThis is the content.',
+				text: markdownContent
 			})
 		})
 
@@ -166,7 +167,8 @@ This is the content.`
 
 			expect(result).toEqual({
 				metadata: {},
-				content: '# Content\n\nThis is the content.'
+				content: '# Content\n\nThis is the content.',
+				text: markdownContent
 			})
 		})
 	})

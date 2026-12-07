@@ -6,12 +6,7 @@ import ignore from 'ignore'
 import { CONFIG_FILE, DEFAULTS } from '../constants.js'
 import { compareReadingOrder, excludeFile, humanise } from '../utils.js'
 import { buildNav, navFromSummary, SUMMARY_FILE } from './nav.js'
-import {
-	getInfoFromName,
-	readJsonFileWithDefaults,
-	readMarkdownFile,
-	processSpecialAssets
-} from './book.js'
+import { getInfoFromName, readMarkdownFile, processSpecialAssets } from './book.js'
 
 const LANDING_PAGES = ['README.md', 'index.md']
 const IGNORE_FILE = '.booksmithignore'
@@ -117,9 +112,18 @@ async function readContents(source, items) {
 	const contents = await Promise.all(
 		items.map(async (item) => {
 			// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- item.file comes from readdir of the book folder
-			const { metadata, content } = await readMarkdownFile(path.join(source, item.file))
+			const { metadata, content, text } = await readMarkdownFile(path.join(source, item.file))
 			const title = metadata.title ?? firstHeading(content) ?? humanise(item.title)
-			return { ...item, ...metadata, id: contentId(item.file), title, content }
+			return {
+				...item,
+				...metadata,
+				id: contentId(item.file),
+				title,
+				content,
+				// what was read, so saving an unchanged page can write back the exact bytes
+				frontMatter: { ...metadata },
+				loaded: { text, body: content, frontMatter: { ...metadata } }
+			}
 		})
 	)
 	return contents.sort(compareReadingOrder).map((item, index) => ({ ...item, order: index + 1 }))
@@ -170,7 +174,8 @@ export async function loadFolder(root) {
 
 	const contents = await readContents(source, markdown)
 	// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- fixed file name inside the book folder
-	const config = await readJsonFileWithDefaults(path.join(source, CONFIG_FILE), {})
+	const configText = await fs.readFile(path.join(source, CONFIG_FILE), 'utf8').catch(() => null)
+	const config = configText === null ? {} : JSON.parse(configText)
 	const derived = { metadata: { title: deriveTitle(contents, source) } }
 
 	const book = {
@@ -179,5 +184,7 @@ export async function loadFolder(root) {
 		...navigation(contents),
 		assets: files.filter((item) => item.type !== 'md')
 	}
+	// what was read, so saving unchanged metadata leaves book.json (or its absence) alone
+	book.loaded = { config: configText, metadata: structuredClone(book.metadata) }
 	return processSpecialAssets(book, source)
 }
