@@ -7,8 +7,8 @@ on:
     branches: [develop]
 
 jobs:
-  analyze:
-    name: code-climate-reporter
+  test:
+    name: tests
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -20,8 +20,6 @@ jobs:
         uses: actions/setup-node@v3
         with:
           node-version: ${{ matrix.node-version }}
-      - name: Install lcov
-        run: sudo apt-get install -y lcov
       # epubcheck (spec/formats/epub/epubcheck.spec.js) needs Java 11+
       - name: Set up Java for epubcheck
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
@@ -39,20 +37,11 @@ jobs:
           bun-version: 1.4.4
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      # Runs the suite (incl. epubcheck) on its own so a reporter outage cannot hide test results
       - name: Run tests with coverage
         run: bun run coverage:lcov
-      - name: Test & publish code coverage
-        uses: paambaati/codeclimate-action@v5.0.0
-        env:
-          CC_TEST_REPORTER_ID: ${{ secrets.CODECLIMATE_TOKEN }}
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          coverageCommand: bun run coverage:lcov
-          debug: true
-          coverageLocations: coverage/lcov.info:lcov
-      - name: Report results to DeepSource
-        env:
-          DEEPSOURCE_DSN: ${{ secrets.DEEPSOURCE_DSN }}
-        run: |
-          curl https://deepsource.io/cli | sh
-          ./bin/deepsource report --analyzer test-coverage --key javascript --value-file ./lcov.info
+          name: coverage
+          path: coverage/
+          retention-days: 14

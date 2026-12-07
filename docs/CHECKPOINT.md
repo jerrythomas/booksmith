@@ -25,7 +25,9 @@
 
 ## Open questions
 
-- CI hardening (outside M0): existing actions use mutable tags, DeepSource step pipes `curl | sh`
+- CI hardening: `actions/checkout@v3` and `actions/setup-node@v3` still use mutable tags and the
+  deprecated Node 20 action runtime. Coverage uploaders (CodeClimate, DeepSource) were dropped at the
+  user's choice; coverage is a CI artifact
 
 ## Known broken
 

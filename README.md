@@ -1,8 +1,5 @@
 # Booksmith
 
-[![Test Coverage][coverage_badge]][coverage_url]
-[![Maintainability][maintainability_badge]][maintainability_url]
-
 Booksmith turns a folder of Markdown files into an EPUB, and is growing into a reader and review
 workbench for Markdown + SVG documents (design docs, books, stories). See the
 [roadmap](docs/roadmap.md) for where it is heading.
@@ -95,8 +92,3 @@ bun run lint
 ## License
 
 MIT
-
-[coverage_badge]: https://api.codeclimate.com/v1/badges/2e17f2ef857dd66cc665/test_coverage
-[coverage_url]: https://codeclimate.com/github/jerrythomas/booksmith/test_coverage
-[maintainability_badge]: https://api.codeclimate.com/v1/badges/2e17f2ef857dd66cc665/maintainability
-[maintainability_url]: https://codeclimate.com/github/jerrythomas/booksmith/maintainability
