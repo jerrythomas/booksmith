@@ -48,7 +48,7 @@
   ],
   "dependencies": {
     "@lukeed/uuid": "^2.0.1",
-    "adm-zip": "^0.5.16",
+    "adm-zip": "^0.6.1",
     "front-matter": "^4.0.2",
     "jsdom": "^26.1.0",
     "jszip": "^3.10.1",
