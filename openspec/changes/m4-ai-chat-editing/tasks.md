@@ -13,7 +13,7 @@
 ## 2. AI agent
 
 - [x] 2.1 Spec + impl tool handlers (read + propose\_\*) against fixtures
-- [ ] 2.2 Spec + impl agent loop with a mocked Messages client (no network in CI); Muse client:
+- [x] 2.2 Spec + impl agent loop with a mocked Messages client (no network in CI); Muse client:
       baseURL https://api.meta.ai, Bearer MUSE_API_KEY, model muse-spark-1.3 / --model
 - [ ] 2.3 System prompt + scope (page / selection / book / review packet)
 - [ ] 2.4 Token budget guard; no MUSE_API_KEY → chat disabled (503, CLI message), key never
