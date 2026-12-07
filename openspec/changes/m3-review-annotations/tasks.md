@@ -14,4 +14,4 @@
 - [x] 7 Spec + impl `review export` (md + json) and `review list`; JSON packet round-trip is
       byte-identical
 - [x] 8 Spec + impl author resolution (flag > env > git config > "anonymous")
-- [ ] 9 Playwright: annotate, edit the file elsewhere, reload, annotation still highlighted
+- [x] 9 Playwright: annotate, edit the file elsewhere, reload, annotation still highlighted (and orphaned once deleted; e2e/reanchor.e2e.js)

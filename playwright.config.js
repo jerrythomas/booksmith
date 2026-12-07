@@ -10,7 +10,9 @@ const PORT = 4373
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '**/*.e2e.js',
+	// one worker: every test shares one preview and one book folder (annotations, edits)
 	fullyParallel: false,
+	workers: 1,
 	retries: process.env.CI ? 1 : 0,
 	reporter: process.env.CI ? 'github' : 'list',
 	use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure' },
