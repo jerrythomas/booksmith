@@ -100,7 +100,7 @@ await exportBook(book, './my-book.epub', { format: 'epub' })
 | `import` from EPUB                                                      | ❌ broken on real EPUBs (OPF parse mismatch); rebuilt in M6 |
 | Reader site: TOC, search, deep links, themes, diagram zoom, live reload | ✅ working (M2)                                             |
 | Review annotations in `serve`, `review export` / `review list`          | ✅ working (M3)                                             |
-| AI-assisted editing                                                     | ⬜ planned (M4)                                             |
+| AI editing with Muse: `serve` chat, `booksmith ai`, reviewed changesets | ✅ working (M4); needs `MUSE_API_KEY`                       |
 
 Milestones are described in [docs/roadmap.md](docs/roadmap.md) and specified as OpenSpec changes
 under [openspec/changes](openspec/changes).

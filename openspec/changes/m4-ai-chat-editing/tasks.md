@@ -29,3 +29,22 @@
       with the MUSE_API_KEY hint when no key
 - [x] 3.2 Diff review: rendered and source views, accept/reject per edit, Save button
 - [x] 3.3 Playwright e2e with a mocked AI: comment → changeset → save → reload shows the change
+
+## Success measure (recorded 2026-12-07)
+
+- Path escapes: `../`, absolute and Windows paths, NUL bytes, and symlinked files or folders
+  leading out of the book are rejected for reads and writes, also for files that do not exist
+  yet; writes are refused in hidden folders and for anything but pages, diagrams, images and
+  book.json (`spec/utils/paths.spec.js`, `spec/ai/tools.spec.js`)
+- SVG: scripts, event handlers, `javascript:`/`data:text/html` links and embedded documents are
+  refused when proposed and again when saved, so none can be written (`spec/changes/svg.spec.js`)
+- Nothing is written before Save: drafting, previews, tool calls and chat turns leave every file
+  untouched (`spec/changes/changeset.spec.js`, `preview.spec.js`, `spec/serve/chat.spec.js`,
+  `e2e/chat.e2e.js`)
+- End to end with a fake Muse: a review comment is attached, Muse proposes the change, it is
+  saved, the file changes, the comment is resolved and the page reloads with the text
+  (`e2e/chat.e2e.js`)
+- Undo: every saved changeset restores the originals byte for byte and removes created files
+  (`spec/changes/undo.spec.js`)
+- Real Muse: `bun run smoke:muse` passed against muse-spark-1.3 (read_page, then a correct
+  propose_edit; nothing written)
