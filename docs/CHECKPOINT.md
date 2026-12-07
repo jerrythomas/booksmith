@@ -1,12 +1,12 @@
 # Checkpoint
 
-**Slice:** M3 review annotations — 9/9 tasks; success measure met; archive pending
+**Slice:** M3 review annotations complete and archived; M4 (AI chat editing) next
 **Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07
 
 ## Done
 
-- M0, M1, M2 archived; main specs `cli`, `epub-export`, `book-loading`, `render-pipeline`,
-  `reader-site`, `search`.
+- M0–M3 archived; main specs `cli`, `epub-export`, `book-loading`, `render-pipeline`,
+  `reader-site`, `search`, `review-annotations`.
 - M3: JSONL store with ULIDs; anchoring (section text shared by Node and browser; exact →
   page → fuzzy in own section with both neighbours); orphans listed never removed; SVG targets;
   serve API (loopback Host + Origin + JSON, 64 KB, 500 not crash); `review export|list`;
@@ -18,12 +18,13 @@
 
 ## Remaining
 
-- Push, confirm CI, archive M3 with spec sync (ask the user)
-- Then M4 (AI chat editing; consumes the JSON review packet), M5, M6
+- M3 archived (`openspec/changes/archive/2026-12-07-m3-review-annotations`); CI green on `728bd44`
+- Next: M4 AI chat editing (`m4-ai-chat-editing`, 0/15; consumes the JSON review packet);
+  queued M5, M6
 
 ## Next command
 
-`openspec-archive-change m3-review-annotations`
+`openspec-apply-change m4-ai-chat-editing` (re-read its design against M2/M3 first)
 
 ## Open questions
 
