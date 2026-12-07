@@ -100,6 +100,24 @@ describe('anchors', () => {
 		expect(resolveAnchor(target, edited)).toBeNull()
 	})
 
+	it('does not re-attach a deleted list item whose neighbour only shares a word ending', () => {
+		const list = [
+			{
+				heading: 'extension-points',
+				text:
+					'\nThe architecture has several extension points:\n' +
+					'New Importers: Add support for new input formats by creating new importers\n' +
+					'New Exporters: Add support for new output formats by creating new exporters\n' +
+					'Book Processors: Create new processors that transform the Book format\n'
+			}
+		]
+		const deleted = 'New Exporters: Add support for new output formats by creating new exporters\n'
+		const target = select(list, 'extension-points', 'Add support for new output')
+		const edited = [{ ...list[0], text: list[0].text.replace(deleted, '') }]
+
+		expect(resolveAnchor(target, edited)).toBeNull()
+	})
+
 	it('does not fuzzy-match similar wording in another section', () => {
 		const target = select(PAGE, 'settlement', 'Retries are not used here')
 		const edited = PAGE.map((s) =>

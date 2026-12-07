@@ -3,8 +3,8 @@
  * page section. Pure: works on `{ heading, text }` sections from ./sections.js in Node and in the
  * browser. A target is found again by, in order: the exact quote in its own section, the exact
  * quote anywhere on the page when that is unambiguous, a fuzzy match of a lightly edited quote in
- * its own section whose surroundings still agree on both sides; otherwise it is orphaned (null).
- * Fuzzy matching never crosses sections and needs both neighbours, so deleted text is orphaned
+ * its own section whose surroundings are still close on both sides; otherwise it is orphaned
+ * (null). Fuzzy matching never crosses sections and needs both neighbours, so deleted text is orphaned
  * rather than re-attached to similar wording nearby (a neighbouring list item, say).
  */
 import DiffMatchPatch from 'diff-match-patch'
@@ -12,9 +12,8 @@ import { CONTEXT } from './selector.js'
 
 export { createSelector } from './selector.js'
 
+/** Most edits, as a share of its length, a quote or its recorded context may have had. */
 const FUZZY_THRESHOLD = 0.3
-/** Characters of recorded context each side of a fuzzy match must still share. */
-const FUZZY_CONTEXT = 8
 
 /** Number of characters two strings share at their ends (`fromEnd`) or starts. */
 function shared(a, b, fromEnd) {
@@ -71,15 +70,19 @@ function onPage(target, sections) {
 	return result(best, 'page')
 }
 
-/** Whether the text either side of a match still starts like the recorded prefix and suffix. */
-function neighboursAgree(text, start, end, quote) {
-	const before = text.slice(Math.max(0, start - CONTEXT), start)
-	const after = text.slice(end, end + CONTEXT)
-	const need = (context) => Math.min(FUZZY_CONTEXT, context.length)
-	return (
-		shared(before, quote.prefix, true) >= need(quote.prefix) &&
-		shared(after, quote.suffix, false) >= need(quote.suffix)
-	)
+/** Whether `current` is within the fuzzy threshold of the `recorded` context. */
+function close(recorded, current, dmp) {
+	return dmp.diff_levenshtein(dmp.diff_main(recorded, current)) <= recorded.length * FUZZY_THRESHOLD
+}
+
+/**
+ * Whether the text either side of a match is still, as a whole, close to the recorded prefix and
+ * suffix. A shared word ending is not enough: a deleted list item's sibling often ends alike.
+ */
+function neighboursAgree(text, { start, end }, quote, dmp) {
+	const before = text.slice(Math.max(0, start - quote.prefix.length), start)
+	const after = text.slice(end, end + quote.suffix.length)
+	return close(quote.prefix, before, dmp) && close(quote.suffix, after, dmp)
 }
 
 /** Where a lightly edited quote ends, given where it starts (diff against the quote). */
@@ -101,9 +104,8 @@ function fuzzyIn(section, target, dmp) {
 	const start = fuzzyStart(section.text, target, dmp)
 	if (start < 0) return null
 	const end = fuzzyEnd(section.text, start, exact, dmp)
-	const changes = dmp.diff_levenshtein(dmp.diff_main(exact, section.text.slice(start, end)))
-	const close = changes <= exact.length * FUZZY_THRESHOLD
-	return close && neighboursAgree(section.text, start, end, target.quote)
+	const similar = close(exact, section.text.slice(start, end), dmp)
+	return similar && neighboursAgree(section.text, { start, end }, target.quote, dmp)
 		? { heading: section.heading, start, end }
 		: null
 }
