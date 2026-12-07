@@ -23,11 +23,11 @@ describe('book', () => {
 			const content = await readJsonFileWithDefaults(filePath, defaultValue)
 			expect(content).toEqual(defaultValue)
 		})
-		it('should throw parsing error for invalid file', () => {
+		it('should throw parsing error for invalid file', async () => {
 			const filePath = path.join('spec/fixtures', 'invalid.json.txt')
 			const defaultValue = { key: 'default' }
 
-			expect(readJsonFileWithDefaults(filePath, defaultValue)).rejects.toThrow(SyntaxError)
+			await expect(readJsonFileWithDefaults(filePath, defaultValue)).rejects.toThrow(SyntaxError)
 		})
 	})
 
