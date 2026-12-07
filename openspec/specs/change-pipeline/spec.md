@@ -1,6 +1,10 @@
-# change-pipeline — delta
+# change-pipeline Specification
 
-## ADDED Requirements
+## Purpose
+
+How proposed edits reach a book: drafted in memory as a changeset (unique-match replacements and whole files), previewed as rendered pages, reviewed edit by edit, then saved atomically with conflict checks, history and resolved annotations, optionally committed with git, and undone byte for byte; confined to the book and never writing unsafe SVG.
+
+## Requirements
 
 ### Requirement: Edits are drafted, never written directly
 
@@ -56,10 +60,35 @@ Saving SHALL write the accepted edits atomically, back up the originals under
 
 ### Requirement: Writes confined to the book root
 
-Paths SHALL be resolved inside the book root after symlink resolution. Absolute paths,
-`..` escapes, and `.booksmith/` targets SHALL be rejected.
+Paths SHALL be resolved inside the book root after symlink resolution, including for files
+that do not exist yet. Absolute paths, `..` escapes and symlinks leading out SHALL be rejected.
+Writes SHALL be limited to pages, SVG diagrams, images and `book.json`, never inside hidden
+folders such as `.booksmith/` or `.git/`.
 
 #### Scenario: Escape attempt
 
 - **WHEN** an edit targets `../package.json`
-- **THEN** it is rejected with `path-outside-root` and the changeset is unchanged
+- **THEN** it is rejected with "../package.json is outside the book folder" and the changeset is unchanged
+
+#### Scenario: Write to booksmith data
+
+- **WHEN** a new file targets `.booksmith/annotations/x.md`
+- **THEN** it is rejected with ".booksmith/annotations/x.md cannot be written"
+
+### Requirement: Unsafe SVG is never written
+
+An SVG SHALL NOT be drafted or saved when it would contain a script, an event-handler
+attribute, a `javascript:` or `data:text/html` link, or an embedded document
+(`foreignObject`, `iframe`, `object`, `embed`). Such proposals SHALL be refused with what to
+remove, and saving SHALL check again. Safe diagrams SHALL be saved exactly as edited.
+
+#### Scenario: Script in a proposed diagram
+
+- **WHEN** an edit would add `<script>` to `flow.svg`
+- **THEN** it is refused with "flow.svg would contain a <script> element; …" and the changeset is unchanged
+
+#### Scenario: Safe diagram edit
+
+- **GIVEN** a diagram whose label is edited from "Gateway" to "API Gateway"
+- **WHEN** the changeset is saved
+- **THEN** the file differs from the original only by that edit

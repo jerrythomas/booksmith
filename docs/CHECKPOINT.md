@@ -1,6 +1,6 @@
 # Checkpoint
 
-**Slice:** M4 AI chat editing (Muse) — 17/17 tasks; success measure met; archive pending
+**Slice:** M4 AI chat editing complete and archived; M5 or M6 next
 **Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07
 
 ## Done
@@ -16,12 +16,13 @@
   (lazy chunks). Muse: Messages at `https://api.meta.ai`, Bearer key from `MUSE_API_KEY` or
   `META_API_KEY` (env or `.env`), `MUSE_BASE_URL` from the environment only.
 - Tests: 562 unit, 41 Playwright (fake Muse); `bun run smoke:muse` passed live.
-- Next: confirm CI on `84f58c8`, archive M4 with spec sync (ask); then M5 (emaki) or M6 (EPUB
-  import fidelity).
+- M4 archived (CI green on `84f58c8`); main specs add `ai-editing`, `change-pipeline` and the
+  `ai`/`changes`/serve chat requirements in `cli`.
+- Next: M6 EPUB import fidelity (`m6-epub-import-fidelity`, recommended) or M5 emaki.
 
 ## Next command
 
-`openspec-archive-change m4-ai-chat-editing`
+`openspec-apply-change m6-epub-import-fidelity` (re-read its design first; task 1.0 reproduces the import bug)
 
 ## Open questions
 
