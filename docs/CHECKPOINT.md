@@ -1,6 +1,6 @@
 # Checkpoint
 
-**Slice:** M4 AI chat editing (Muse) — 16/19 tasks: pipeline and agent done; UI next
+**Slice:** M4 AI chat editing (Muse) — 17/17 tasks; success measure met; archive pending
 **Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07
 
 ## Done
@@ -10,19 +10,18 @@
 
 ## Remaining
 
-- Muse via Meta's Model API (Messages at `https://api.meta.ai`, Bearer key, `muse-spark-1.3`).
-  Key: `MUSE_API_KEY` or `META_API_KEY` (env, else only those names from `.env`, which is
-  ignored by git). Live check: `bun run smoke:muse` passed.
-- Done: 1.1–1.7 change pipeline; 2.1–2.7 tools, agent loop, prompt/scope/resolves, config and
-  budget, `booksmith ai`, chat/changeset API (`src/serve/chat.js`, 503 without key, data
-  notice, shared guard), unsafe SVG refused (not rewritten), live smoke test.
-- Next: 3.1 chat panel (lazy chunk, streaming, scope chips, review toggle, disabled hint),
-  3.2 diff review (rendered + source, accept/reject, Save), 3.3 Playwright with a mocked Muse
-  (needs a MUSE base-URL override so the spawned preview can use a fake Messages server).
+- M4 done: change pipeline (drafts, preview, decisions, conflict-checked atomic save, history,
+  `--git`, undo, `changes list|show|undo`); Muse agent (tools, loop, prompt/scope/resolves,
+  budget, `booksmith ai`, chat/changeset API, unsafe SVG refused); chat panel and review dialog
+  (lazy chunks). Muse: Messages at `https://api.meta.ai`, Bearer key from `MUSE_API_KEY` or
+  `META_API_KEY` (env or `.env`), `MUSE_BASE_URL` from the environment only.
+- Tests: 562 unit, 41 Playwright (fake Muse); `bun run smoke:muse` passed live.
+- Next: confirm CI on `84f58c8`, archive M4 with spec sync (ask); then M5 (emaki) or M6 (EPUB
+  import fidelity).
 
 ## Next command
 
-`openspec-apply-change m4-ai-chat-editing` (task 3.1), browser tests first.
+`openspec-archive-change m4-ai-chat-editing`
 
 ## Open questions
 
