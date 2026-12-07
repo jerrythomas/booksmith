@@ -1,7 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import fs from 'fs'
+import os from 'os'
 import path from 'path'
 import { loadFolder } from '../../src/core/loader.js'
 import { buildNav } from '../../src/core/nav.js'
+import { validateBook } from '../../src/core/book.js'
 import { extractHeadings } from '../../src/render/headings.js'
 
 const DESIGN_DOCS = path.join('spec', 'fixtures', 'design-docs')
@@ -88,6 +91,75 @@ describe('buildNav', () => {
 				]
 			}
 		])
+	})
+})
+
+describe('SUMMARY.md', () => {
+	let tmp
+
+	beforeEach(() => {
+		tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-summary-'))
+		fs.writeFileSync(path.join(tmp, 'a.md'), '# Alpha\n')
+		fs.writeFileSync(path.join(tmp, 'b.md'), '# Bravo\n')
+		fs.writeFileSync(path.join(tmp, 'c.md'), '# Charlie\n')
+		fs.writeFileSync(
+			path.join(tmp, 'SUMMARY.md'),
+			[
+				'# Summary',
+				'',
+				'* [Start here](b.md)',
+				'    * [First detail](a.md)',
+				'* [Gone](missing.md)',
+				''
+			].join('\n')
+		)
+	})
+
+	afterEach(() => {
+		fs.rmSync(tmp, { recursive: true, force: true })
+	})
+
+	it('defines the nav order and nesting, titled by the link text', async () => {
+		const book = await loadFolder(tmp)
+
+		expect(shape(book.nav)).toEqual([
+			{
+				id: 'b',
+				title: 'Start here',
+				path: 'b.md',
+				children: [{ id: 'a', title: 'First detail', path: 'a.md', children: [] }]
+			},
+			{
+				id: 'other',
+				title: 'Other',
+				path: undefined,
+				children: [{ id: 'c', title: 'Charlie', path: 'c.md', children: [] }]
+			}
+		])
+	})
+
+	it('reorders the contents to match and does not treat SUMMARY.md as a page', async () => {
+		const book = await loadFolder(tmp)
+
+		expect(book.contents.map((item) => [item.file, item.order])).toEqual([
+			['b.md', 1],
+			['a.md', 2],
+			['c.md', 3]
+		])
+	})
+
+	it('warns about unlisted files and links to missing files', async () => {
+		const book = await loadFolder(tmp)
+
+		expect(book.warnings).toEqual([
+			{
+				type: 'nav',
+				file: 'missing.md',
+				message: 'SUMMARY.md links to missing.md, which does not exist'
+			},
+			{ type: 'nav', file: 'c.md', message: 'c.md is not listed in SUMMARY.md' }
+		])
+		expect(validateBook(book).warnings).toEqual(expect.arrayContaining(book.warnings))
 	})
 })
 

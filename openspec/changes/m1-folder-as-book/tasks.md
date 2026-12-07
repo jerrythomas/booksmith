@@ -14,7 +14,7 @@
 ## 2. Navigation
 
 - [x] 2.1 Spec + impl `buildNav` from folders/files/headings
-- [ ] 2.2 Spec + impl `SUMMARY.md` override (+ warning for unlisted files)
+- [x] 2.2 Spec + impl `SUMMARY.md` override (+ warning for unlisted files)
 
 ## 3. Render pipeline
 

@@ -5,7 +5,7 @@ import ignore from 'ignore'
 
 import { CONFIG_FILE, DEFAULTS } from '../constants.js'
 import { compareReadingOrder, excludeFile, humanise } from '../utils.js'
-import { buildNav } from './nav.js'
+import { buildNav, navFromSummary, SUMMARY_FILE } from './nav.js'
 import {
 	getInfoFromName,
 	readJsonFileWithDefaults,
@@ -138,6 +138,23 @@ function deriveTitle(contents, source) {
 }
 
 /**
+ * Navigation for the loaded contents: from SUMMARY.md when the book has one at its root,
+ * otherwise from the folder structure.
+ *
+ * @param {Array<Object>} contents - Content items in reading order
+ * @returns {{ contents: Array<Object>, nav: Array<Object>, warnings: Array<Object> }} - Final
+ *   contents (SUMMARY.md removed and reordered when it applies), nav tree and warnings
+ */
+function navigation(contents) {
+	const summary = contents.find((item) => item.file === SUMMARY_FILE)
+	if (!summary) return { contents, nav: buildNav({ contents }), warnings: [] }
+	return navFromSummary(
+		summary.content,
+		contents.filter((item) => item !== summary)
+	)
+}
+
+/**
  * Loads any folder of Markdown files as a Book. `book.json` is optional; when present its
  * metadata overrides the values derived from the folder.
  *
@@ -159,8 +176,7 @@ export async function loadFolder(root) {
 	const book = {
 		...mergeDeepRight(mergeDeepRight(DEFAULTS, derived), config),
 		source,
-		contents,
-		nav: buildNav({ contents }),
+		...navigation(contents),
 		assets: files.filter((item) => item.type !== 'md')
 	}
 	return processSpecialAssets(book, source)

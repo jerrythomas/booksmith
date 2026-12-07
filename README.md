@@ -53,6 +53,8 @@ the first heading of the root `README.md`, or the folder name. Each chapter's ti
 matter `title`, else its first `#` heading, else its file name (`03-chapter-one.md` → "Chapter one").
 Each folder's `README.md` or `index.md` comes first. Dotfiles, `node_modules`, `dist` and any
 pattern in a `.booksmithignore` file (gitignore syntax) are skipped.
+A GitBook-style `SUMMARY.md` at the root, if present, sets the order and nesting instead; files
+it does not list are added under "Other" and reported by `booksmith validate`.
 
 ## Library API
 

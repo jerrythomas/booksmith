@@ -171,7 +171,7 @@ export function validateBook(book) {
 		})
 	}
 
-	results.warnings.push(...missingCoverWarnings(book))
+	results.warnings.push(...missingCoverWarnings(book), ...(book.warnings ?? []))
 	return results
 }
 
