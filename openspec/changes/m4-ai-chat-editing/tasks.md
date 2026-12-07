@@ -21,7 +21,7 @@
 - [x] 2.5 Headless `booksmith ai` writing a changeset file; `--yes` applies
 - [ ] 2.6 Chat/changeset/save endpoints behind M3's same-origin write guard; one-time
       data-egress notice per book; AI-written SVGs sanitised before save
-- [ ] 2.7 Live smoke test against real Muse, run only when MUSE_API_KEY is set
+- [x] 2.7 Live smoke test against real Muse, run only when MUSE_API_KEY is set
 
 ## 3. UI
 

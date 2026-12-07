@@ -58,9 +58,11 @@ src/serve/api/chat.js     POST /_booksmith/api/chat (SSE stream), GET/POST /_boo
 
 Meta's Model API serves the Anthropic Messages format at `https://api.meta.ai` (`/v1/messages`)
 with tool use and streaming, authenticated with `Authorization: Bearer <key>` (the SDK's
-`authToken`, not `apiKey`, which would send `x-api-key`). Docs: dev.meta.ai/docs/coding-agents,
-/docs/tool-calling. The key comes only from `MUSE_API_KEY` in the environment of
-`booksmith serve` / `booksmith ai`; it is never sent to the browser or written anywhere.
+`authToken`, not `apiKey`, which would send `x-api-key`). Verified live with `bun run smoke:muse` (muse-spark-1.3: read_page then propose_edit).
+Docs: dev.meta.ai/docs/coding-agents,
+/docs/tool-calling. The key comes from `MUSE_API_KEY` (or `META_API_KEY`, the name the Muse CLI uses) in the
+environment of `booksmith serve` / `booksmith ai`, else from those names in a `.env` in the
+current folder (only the known names are read); it is never sent to the browser or written anywhere.
 
 Without the key, chat is disabled: the Chat button is shown disabled with "Set MUSE_API_KEY
 before running booksmith serve", the chat API answers 503 without calling out, and

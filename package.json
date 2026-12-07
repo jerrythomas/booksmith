@@ -26,7 +26,8 @@
     "coverage:lcov": "vitest run --coverage",
     "build:viewer": "node scripts/build-viewer.js",
     "prepublishOnly": "bun run build:viewer",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "smoke:muse": "node scripts/muse-smoke.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.27.0",
