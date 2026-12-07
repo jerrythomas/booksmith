@@ -277,3 +277,33 @@ describe('loadFolder', () => {
 		await expect(loadFolder(tmp)).rejects.toThrow(`No markdown files found in ${tmp}`)
 	})
 })
+
+describe('pages written by earlier versions', () => {
+	it('still load when their front matter is JSON rather than YAML', async () => {
+		const { loadFolder } = await import('../../src/core/loader.js')
+		const fsm = await import('fs')
+		const osm = await import('os')
+		const pathm = await import('path')
+		const folder = fsm.default.mkdtempSync(
+			pathm.default.join(osm.default.tmpdir(), 'booksmith-json-fm-')
+		)
+		try {
+			fsm.default.writeFileSync(
+				pathm.default.join(folder, '01-old.md'),
+				'---\n{"title": "An old page", "source": "OEBPS/old.xhtml"}\n---\n\n# Heading\n\nBody.\n'
+			)
+
+			const book = await loadFolder(folder)
+
+			expect(book.contents[0]).toEqual(
+				expect.objectContaining({
+					title: 'An old page',
+					frontMatter: { title: 'An old page', source: 'OEBPS/old.xhtml' }
+				})
+			)
+			expect(book.contents[0].content.trim()).toBe('# Heading\n\nBody.')
+		} finally {
+			fsm.default.rmSync(folder, { recursive: true, force: true })
+		}
+	})
+})
