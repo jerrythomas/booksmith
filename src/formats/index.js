@@ -4,10 +4,12 @@ import path from 'path'
 
 // Import format modules
 import epub from './epub/index.js'
+import site from './site/index.js'
 
 // Define supported formats
 const formats = {
-	epub
+	epub,
+	site
 }
 
 // Add more formats here as they're implemented
@@ -62,7 +64,8 @@ export async function importBook(source, options = {}) {
 	}
 
 	// Import the book
-	return handler.importBook(source, options)
+	const book = await handler.importBook(source, options)
+	return book
 }
 
 /**
@@ -89,7 +92,8 @@ export async function exportBook(book, destination, options = {}) {
 	}
 
 	// Export the book
-	return handler.exportBook(book, destination, options)
+	const output = await handler.exportBook(book, destination, options)
+	return output
 }
 
 /**
@@ -104,7 +108,7 @@ export function getSupportedFormats(operation = null) {
 	}
 
 	return Object.entries(formats)
-		.filter(([_, handler]) => handler[`${operation}Book`])
+		.filter(([, handler]) => handler[`${operation}Book`])
 		.map(([format]) => format)
 }
 

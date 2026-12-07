@@ -45,9 +45,10 @@ src/assets/viewer/      build output (gitignored): server.js, viewer.js, viewer.
   Rokkit skins. Exact component APIs are checked against the Rokkit docs as each task is built.
 - **Versions** (two-week rule at decision time): svelte 5.59.1, vite 8.3.8,
   @sveltejs/vite-plugin-svelte 7.3.1, unocss 66.13.0, @rokkit/* 1.16.2.
-- **Risk → mitigation.** If Rokkit's `Tree` cannot server-render real links, the TOC renders as a
-  plain Svelte list of links and `Tree` takes over only after hydration, so pages still work
-  without JavaScript.
+- **Risk → resolved.** A probe showed Rokkit's `Tree` server-renders real `<a href>` links with
+  `aria-current`, but collapsed sections omit their children. The site builder therefore passes
+  every section expanded, so the whole table of contents is in the no-JavaScript HTML; readers can
+  collapse sections after hydration. The plain-list fallback was not needed.
 
 ## Search documents
 

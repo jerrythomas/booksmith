@@ -6,5 +6,8 @@ const data = document.getElementById('booksmith-data')
 const target = document.getElementById('booksmith')
 
 if (data && target) {
-	hydrate(Shell, { target, props: JSON.parse(data.textContent) })
+	// the article is not repeated in the data; it is read back from the server-rendered page
+	const article = target.querySelector('main article')
+	const props = { ...JSON.parse(data.textContent), html: article ? article.innerHTML : '' }
+	hydrate(Shell, { target, props })
 }

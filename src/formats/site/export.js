@@ -1,0 +1,123 @@
+import fs from 'fs'
+import path from 'path'
+import { fileURLToPath } from 'url'
+import { createRenderer } from '../../render/pipeline.js'
+import { resolveInside } from '../../utils/paths.js'
+import { pageDocument, readingOrder, shellProps } from './page.js'
+
+const VIEWER = fileURLToPath(new URL('../../assets/viewer/', import.meta.url))
+const LANDING_PAGE = /^(readme|index)\.(md|markdown)$/i
+
+/**
+ * Loads the prebuilt viewer's server renderer.
+ *
+ * @returns {Promise<{ renderPage: Function }>} - Server module
+ */
+function viewerServer() {
+	const server = path.join(VIEWER, 'server.js')
+	if (!fs.existsSync(server)) {
+		throw new Error('The reader viewer is not built: run `bun run build:viewer`')
+	}
+	return import(server)
+}
+
+/**
+ * Output file of a page: a folder's README/index becomes the folder's index.html, any other page
+ * `<name>/index.html`.
+ *
+ * @param {string} file - Book-relative Markdown path
+ * @returns {string} - Relative output path
+ */
+export function pageFile(file) {
+	const parts = file.split('/')
+	const name = parts.pop()
+	const folder = LANDING_PAGE.test(name) ? parts : [...parts, name.replace(/\.(md|markdown)$/i, '')]
+	return [...folder, 'index.html'].join('/')
+}
+
+/**
+ * Writes a file under the output folder, creating parent folders.
+ *
+ * @param {string} dist - Output folder
+ * @param {string} file - Relative path
+ * @param {string|Buffer} content - File content
+ */
+function write(dist, file, content) {
+	// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- book-relative paths from the loader, written under the output folder
+	const target = path.join(dist, file)
+	fs.mkdirSync(path.dirname(target), { recursive: true })
+	fs.writeFileSync(target, content)
+}
+
+/**
+ * Without a root README, the first page in reading order is also the site's index.html.
+ *
+ * @param {Object} book - Book
+ * @param {string} dist - Output folder
+ * @param {Map<string, string>} documents - Page documents by content id
+ */
+function writeLanding(book, dist, documents) {
+	if ((book.contents ?? []).some((item) => pageFile(item.file) === 'index.html')) return
+	const first = readingOrder(book.nav ?? [])[0]
+	if (first) write(dist, 'index.html', documents.get(first.id))
+}
+
+/**
+ * Writes every page and returns the generated assets (e.g. diagrams) the renderer produced.
+ *
+ * @param {Object} book - Book
+ * @param {string} dist - Output folder
+ * @param {Object} options - Export options (`mermaid`)
+ * @returns {Promise<Array<Object>>} - Generated assets
+ */
+async function writePages(book, dist, options) {
+	const { renderPage } = await viewerServer()
+	const renderer = createRenderer({ target: 'site', book, mermaid: options.mermaid })
+	const contents = book.contents ?? []
+	const generated = new Map()
+	const documents = new Map()
+
+	for (const item of contents) {
+		const rendered = renderer.render(item)
+		rendered.generated.forEach((asset) => generated.set(asset.file, asset))
+		const props = shellProps(book, item, rendered)
+		documents.set(item.id, pageDocument(props, renderPage(props), book.metadata?.language))
+		write(dist, pageFile(item.file), documents.get(item.id))
+	}
+
+	writeLanding(book, dist, documents)
+	return [...generated.values()]
+}
+
+/**
+ * Copies the book's assets (from memory or the source folder) and the generated ones.
+ *
+ * @param {Object} book - Book
+ * @param {string} dist - Output folder
+ * @param {Array<Object>} generated - Generated assets
+ */
+function writeAssets(book, dist, generated) {
+	for (const asset of [...(book.assets ?? []), ...generated]) {
+		const content = asset.content ?? fs.readFileSync(resolveInside(book.source, asset.file))
+		write(dist, asset.file, content)
+	}
+}
+
+/**
+ * Exports a book as a static reading site: one server-rendered page per content item, the
+ * book's assets, the navigation data and the viewer bundle.
+ *
+ * @param {Object} book - Book (as loaded by loadBook)
+ * @param {string} destination - Output folder
+ * @param {Object} [options] - `{ mermaid?: Object }`
+ * @returns {Promise<string>} - `destination`
+ */
+export async function exportSite(book, destination, options = {}) {
+	const generated = await writePages(book, destination, options)
+	writeAssets(book, destination, generated)
+	write(destination, '_booksmith/nav.json', JSON.stringify(book.nav ?? []))
+	for (const file of ['viewer.js', 'viewer.css']) {
+		write(destination, `_booksmith/${file}`, fs.readFileSync(path.join(VIEWER, file)))
+	}
+	return destination
+}

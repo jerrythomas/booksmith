@@ -1,0 +1,196 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import { JSDOM } from 'jsdom'
+import { loadBook } from '../../../src/core/io.js'
+import { exportBook } from '../../../src/formats/index.js'
+
+const DESIGN_DOCS = path.join('spec', 'fixtures', 'design-docs')
+
+describe('static site export', () => {
+	let dist
+	// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- test helper reading the temp output folder
+	const read = (file) => fs.readFileSync(path.join(dist, file), 'utf8')
+	/** Parses a built page the way a browser with JavaScript disabled sees it. */
+	const page = (file) => new JSDOM(read(file)).window.document
+
+	beforeAll(async () => {
+		dist = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-site-'))
+		await exportBook(await loadBook(DESIGN_DOCS), dist, { format: 'site' })
+	})
+
+	afterAll(() => {
+		fs.rmSync(dist, { recursive: true, force: true })
+	})
+
+	describe('pages', () => {
+		it('writes one page per content item at its route', () => {
+			for (const file of [
+				'index.html',
+				'01-overview/index.html',
+				'02-architecture/index.html',
+				'02-architecture/01-data-flow/index.html'
+			]) {
+				expect(fs.existsSync(path.join(dist, file)), file).toBe(true)
+			}
+		})
+
+		it('renders the article through the shared renderer inside the viewer shell', () => {
+			const doc = page('02-architecture/01-data-flow/index.html')
+
+			expect(doc.querySelector('main article h2#queues').textContent).toBe('Queues')
+			expect(doc.querySelector('main article svg[role="img"]')).not.toBeNull()
+			expect(doc.title).toBe('Data Flow · Payments Platform')
+		})
+
+		it('uses the root README as the landing page and folder READMEs as folder pages', () => {
+			expect(page('index.html').querySelector('main article h1').textContent).toBe(
+				'Payments Platform'
+			)
+			expect(page('02-architecture/index.html').querySelector('main article h1').textContent).toBe(
+				'Architecture'
+			)
+		})
+	})
+
+	describe('navigation without JavaScript', () => {
+		it('lists every page in the table of contents on every page', () => {
+			const links = Array.from(
+				page('01-overview/index.html').querySelectorAll('nav[aria-label="Contents"] a')
+			).map((a) => a.getAttribute('href'))
+
+			expect(links).toEqual([
+				'/',
+				'/01-overview/',
+				'/02-architecture/',
+				'/02-architecture/01-data-flow/'
+			])
+		})
+
+		it('links previous and next pages in reading order', () => {
+			const doc = page('02-architecture/index.html')
+
+			expect(doc.querySelector('a[rel="prev"]').getAttribute('href')).toBe('/01-overview/')
+			expect(doc.querySelector('a[rel="next"]').getAttribute('href')).toBe(
+				'/02-architecture/01-data-flow/'
+			)
+		})
+
+		it('shows the breadcrumb through the section', () => {
+			const crumbs = page('02-architecture/01-data-flow/index.html').querySelector(
+				'nav[aria-label="Breadcrumb"]'
+			)
+			expect(Array.from(crumbs.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual([
+				'/',
+				'/02-architecture/'
+			])
+		})
+
+		it('rewrites links between pages to their routes', () => {
+			const links = Array.from(page('index.html').querySelectorAll('main article a')).map((a) =>
+				a.getAttribute('href')
+			)
+			expect(links).toEqual(['/01-overview/', '/02-architecture/01-data-flow/#queues'])
+		})
+	})
+
+	describe('files', () => {
+		it('copies assets at their paths and writes the navigation data', () => {
+			expect(read('02-architecture/diagram.svg')).toBe(
+				fs.readFileSync(path.join(DESIGN_DOCS, '02-architecture', 'diagram.svg'), 'utf8')
+			)
+			const nav = JSON.parse(read('_booksmith/nav.json'))
+			expect(nav.map((node) => node.title)).toEqual([
+				'Payments Platform',
+				'System Overview',
+				'Architecture'
+			])
+		})
+
+		it('ships the viewer bundle and links it from every page', () => {
+			const doc = page('01-overview/index.html')
+
+			expect(fs.existsSync(path.join(dist, '_booksmith/viewer.js'))).toBe(true)
+			expect(fs.existsSync(path.join(dist, '_booksmith/viewer.css'))).toBe(true)
+			expect(doc.querySelector('link[rel="stylesheet"]').getAttribute('href')).toBe(
+				'/_booksmith/viewer.css'
+			)
+			expect(doc.querySelector('script[type="module"]').getAttribute('src')).toBe(
+				'/_booksmith/viewer.js'
+			)
+		})
+	})
+
+	describe('hydration data', () => {
+		it('carries the shell props except the article, which the browser reads from the page', () => {
+			const data = JSON.parse(
+				page('01-overview/index.html').getElementById('booksmith-data').textContent
+			)
+
+			expect(data.page).toEqual({
+				id: '01-overview',
+				title: 'System Overview',
+				route: '/01-overview/'
+			})
+			expect(data.html).toBeUndefined()
+			expect(data.nav).toHaveLength(3)
+		})
+
+		it('cannot be broken out of by page content', async () => {
+			const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-site-xss-'))
+			try {
+				const book = {
+					metadata: { title: 'X' },
+					contents: [
+						{
+							id: 'a',
+							file: 'a.md',
+							title: '</script><script>alert(1)</script>',
+							content: '# A'
+						}
+					],
+					nav: [
+						{
+							id: 'a',
+							title: '</script><script>alert(1)</script>',
+							path: 'a.md',
+							headings: [],
+							children: []
+						}
+					],
+					assets: []
+				}
+				await exportBook(book, tmp, { format: 'site' })
+				const doc = new JSDOM(fs.readFileSync(path.join(tmp, 'index.html'), 'utf8')).window.document
+
+				expect(doc.querySelectorAll('script')).toHaveLength(2)
+				expect(JSON.parse(doc.getElementById('booksmith-data').textContent).page.title).toBe(
+					'</script><script>alert(1)</script>'
+				)
+			} finally {
+				fs.rmSync(tmp, { recursive: true, force: true })
+			}
+		})
+	})
+
+	it('uses the first page as the landing page when there is no root README', async () => {
+		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-site-landing-'))
+		try {
+			const book = {
+				metadata: { title: 'No Readme' },
+				contents: [{ id: '01-start', file: '01-start.md', title: 'Start', content: '# Start' }],
+				nav: [{ id: '01-start', title: 'Start', path: '01-start.md', headings: [], children: [] }],
+				assets: []
+			}
+			await exportBook(book, tmp, { format: 'site' })
+
+			expect(fs.readFileSync(path.join(tmp, 'index.html'), 'utf8')).toContain(
+				'<h1 id="start">Start</h1>'
+			)
+			expect(fs.existsSync(path.join(tmp, '01-start', 'index.html'))).toBe(true)
+		} finally {
+			fs.rmSync(tmp, { recursive: true, force: true })
+		}
+	})
+})

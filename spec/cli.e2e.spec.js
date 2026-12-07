@@ -132,7 +132,7 @@ describe('booksmith CLI (end to end)', () => {
 		const code = await runCLI(['node', 'booksmith', 'formats'])
 
 		expect(code).toBe(0)
-		expect(stdout).toHaveBeenCalledWith('  Export:', 'epub')
+		expect(stdout).toHaveBeenCalledWith('  Export:', 'epub, site')
 	})
 
 	it('the installed bin exits 1 on failure', async () => {
