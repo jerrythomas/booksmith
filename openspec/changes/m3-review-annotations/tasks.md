@@ -15,3 +15,15 @@
       byte-identical
 - [x] 8 Spec + impl author resolution (flag > env > git config > "anonymous")
 - [x] 9 Playwright: annotate, edit the file elsewhere, reload, annotation still highlighted (and orphaned once deleted; e2e/reanchor.e2e.js)
+
+## Success measure (recorded 2026-12-07)
+
+- Re-anchoring: 40 of 40 annotations on this repo's `docs/` (≥ 95 % required) still resolve to
+  their exact words after scripted edits elsewhere in the same files
+  (`spec/review/corpus.spec.js`); in the browser, the preview reloads after an edit and the same
+  words stay highlighted (`e2e/reanchor.e2e.js`)
+- Orphans: 40 of 40 (100 %) become `orphaned` once their quoted text is deleted, and none are
+  dropped: they stay in the store, the panel and `review list` (`corpus.spec.js`,
+  `resolve.spec.js`, `e2e/reanchor.e2e.js`)
+- JSON packet read back and exported again is byte-identical (`spec/review/packet.spec.js`,
+  `spec/review/cli.spec.js`)

@@ -95,7 +95,8 @@ await exportBook(book, './my-book.epub', { format: 'epub' })
 | `init`, `validate`, `formats`, `clean` (lossless), `export`             | ✅ working                                                  |
 | `import` from EPUB                                                      | ❌ broken on real EPUBs (OPF parse mismatch); rebuilt in M6 |
 | Reader site: TOC, search, deep links, themes, diagram zoom, live reload | ✅ working (M2)                                             |
-| Review comments and AI-assisted editing                                 | ⬜ planned (M3, M4)                                         |
+| Review annotations in `serve`, `review export` / `review list`          | ✅ working (M3)                                             |
+| AI-assisted editing                                                     | ⬜ planned (M4)                                             |
 
 Milestones are described in [docs/roadmap.md](docs/roadmap.md) and specified as OpenSpec changes
 under [openspec/changes](openspec/changes).
