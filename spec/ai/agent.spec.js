@@ -75,6 +75,26 @@ describe('Muse client', () => {
 		expect(response.content[0].text).toBe('Hello')
 	})
 
+	it('can be pointed at another Messages endpoint', async () => {
+		const sent = []
+		const fetch = (url) => {
+			sent.push(String(url))
+			return Promise.resolve(
+				new Response(JSON.stringify(reply([{ type: 'text', text: 'ok' }])), {
+					status: 200,
+					headers: { 'content-type': 'application/json' }
+				})
+			)
+		}
+
+		await createMuseClient({ apiKey: 'k', baseURL: 'http://127.0.0.1:9999', fetch }).createMessage({
+			max_tokens: 8,
+			messages: [{ role: 'user', content: 'Hi' }]
+		})
+
+		expect(sent).toEqual(['http://127.0.0.1:9999/v1/messages'])
+	})
+
 	it('uses another model when asked', () => {
 		expect(createMuseClient({ apiKey: 'k', model: 'muse-wonder-1.0' }).model).toBe(
 			'muse-wonder-1.0'

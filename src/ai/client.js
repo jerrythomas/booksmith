@@ -18,21 +18,27 @@ export class MissingKeyError extends Error {
 	}
 }
 
+/** SDK settings: Meta's endpoint (or an override), the key as a Bearer token, never x-api-key. */
+function sdkOptions({ apiKey, baseURL, fetch }) {
+	const options = {
+		baseURL: baseURL || MUSE_BASE_URL,
+		authToken: apiKey,
+		apiKey: null,
+		maxRetries: 2
+	}
+	return fetch ? { ...options, fetch } : options
+}
+
 /**
  * A Messages client for Muse.
  *
- * @param {{ apiKey?: string, model?: string, fetch?: Function }} options - The key (from
- *   MUSE_API_KEY), the model, and a fetch implementation (tests)
+ * @param {{ apiKey?: string, model?: string, baseURL?: string, fetch?: Function }} options - The
+ *   key (from MUSE_API_KEY), the model, another endpoint (MUSE_BASE_URL), and a fetch (tests)
  * @returns {{ model: string, createMessage: (params: Object) => Promise<Object> }} - Client
  */
-export function createMuseClient({ apiKey, model = DEFAULT_MODEL, fetch } = {}) {
+export function createMuseClient(options = {}) {
+	const { apiKey, model = DEFAULT_MODEL } = options
 	if (!apiKey) throw new MissingKeyError()
-	const sdk = new Anthropic({
-		baseURL: MUSE_BASE_URL,
-		authToken: apiKey,
-		apiKey: null,
-		maxRetries: 2,
-		...(fetch ? { fetch } : {})
-	})
+	const sdk = new Anthropic(sdkOptions(options))
 	return { model, createMessage: (params) => sdk.messages.create({ model, ...params }) }
 }

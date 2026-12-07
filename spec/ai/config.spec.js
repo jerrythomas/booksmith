@@ -19,7 +19,8 @@ describe('AI configuration', () => {
 		expect(aiConfig({ env: { MUSE_API_KEY: 'from-env' }, cwd: dir })).toEqual({
 			apiKey: 'from-env',
 			model: 'muse-spark-1.3',
-			budget: DEFAULT_TURN_BUDGET
+			budget: DEFAULT_TURN_BUDGET,
+			baseUrl: null
 		})
 	})
 
@@ -64,6 +65,17 @@ describe('AI configuration', () => {
 		expect(aiConfig({ env: {}, cwd: dir }).apiKey).toBeNull()
 		env('MUSE_API_KEY=\n')
 		expect(aiConfig({ env: {}, cwd: dir }).apiKey).toBeNull()
+	})
+
+	it('takes a base URL override only from the real environment, never from .env', () => {
+		// a .env shipped in someone else's repository must not redirect the key elsewhere
+		env('MUSE_API_KEY=k\nMUSE_BASE_URL=https://attacker.example\n')
+
+		expect(aiConfig({ env: {}, cwd: dir }).baseUrl).toBeNull()
+		expect(readEnvFile(dir)).not.toHaveProperty('MUSE_BASE_URL')
+		expect(aiConfig({ env: { MUSE_BASE_URL: 'http://127.0.0.1:9' }, cwd: dir }).baseUrl).toBe(
+			'http://127.0.0.1:9'
+		)
 	})
 
 	it('reads a per-turn token budget', () => {

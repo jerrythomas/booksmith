@@ -107,7 +107,11 @@ async function streamTurn(context, { text, scope, changeset }, response) {
 	})
 	const write = (event) => response.write(`data: ${JSON.stringify(event)}\n\n`)
 	try {
-		const client = createClient({ apiKey: ai.apiKey, model: ai.model })
+		const client = createClient({
+			apiKey: ai.apiKey,
+			model: ai.model,
+			baseURL: ai.baseUrl ?? undefined
+		})
 		const turn = { root: folder, client, text, scope, changeset, messages, budget: ai.budget }
 		for await (const event of converse(turn)) write(event)
 		conversations.set(changeset.id, messages)

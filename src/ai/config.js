@@ -48,14 +48,17 @@ function budgetFrom(value) {
  *
  * @param {{ env?: Record<string, string>, cwd?: string, model?: string }} [options] - The
  *   environment, the folder whose .env to read, and a --model flag
- * @returns {{ apiKey: string|null, model: string, budget: number }} - Settings (apiKey null when
- *   chat is disabled)
+ * @returns {{ apiKey: string|null, model: string, budget: number, baseUrl: string|null }} -
+ *   Settings (apiKey null when chat is disabled; baseUrl, from the environment only, overrides
+ *   Meta's endpoint, e.g. for a proxy or a test double)
  */
 export function aiConfig({ env = process.env, cwd = process.cwd(), model } = {}) {
 	const file = readEnvFile(cwd)
 	return {
 		apiKey: first(env.MUSE_API_KEY, file.MUSE_API_KEY, env.META_API_KEY, file.META_API_KEY),
 		model: first(model, env.BOOKSMITH_MODEL, file.BOOKSMITH_MODEL) ?? DEFAULT_MODEL,
-		budget: budgetFrom(first(env.BOOKSMITH_TURN_TOKENS, file.BOOKSMITH_TURN_TOKENS))
+		budget: budgetFrom(first(env.BOOKSMITH_TURN_TOKENS, file.BOOKSMITH_TURN_TOKENS)),
+		// never from .env: a .env in someone else's repository could send the key elsewhere
+		baseUrl: first(env.MUSE_BASE_URL)
 	}
 }

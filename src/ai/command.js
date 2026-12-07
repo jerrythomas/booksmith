@@ -58,7 +58,11 @@ function clientFor(opts, createClient) {
 	const config = aiConfig({ env: opts.env ?? process.env, model: opts.model })
 	if (!config.apiKey) throw new MissingKeyError(MISSING_KEY_CLI)
 	return {
-		client: createClient({ apiKey: config.apiKey, model: config.model }),
+		client: createClient({
+			apiKey: config.apiKey,
+			model: config.model,
+			baseURL: config.baseUrl ?? undefined
+		}),
 		budget: config.budget
 	}
 }
