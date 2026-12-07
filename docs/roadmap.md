@@ -84,7 +84,7 @@ only on M0 and M1, so it can run in parallel with M2–M5. The NCX parser it nee
                                               sanitize
                                                                      serve (M2): http + SSE live reload
                                                                        ├─ /api/annotations (M3) ─► .booksmith/annotations/*.jsonl
-                                                                       └─ /api/chat (M4) ─► Claude ─► Changeset ─► review ─► save ─► watcher ─► rebuild
+                                                                       └─ /api/chat (M4) ─► Muse ─► Changeset ─► review ─► save ─► watcher ─► rebuild
 ```
 
 Principles:
@@ -103,8 +103,10 @@ Principles:
    design.
 2. **Annotation storage.** Recommended: sidecar `.booksmith/annotations/<file>.jsonl`
    inside the book folder, committed with the docs. Alternative: a single SQLite file.
-3. **AI provider.** Recommended: the Claude API with tool use. Default model
-   `claude-sonnet-5-5`, configurable; `ANTHROPIC_API_KEY` from the environment.
+3. **AI provider.** Decided (2026-12-07): Muse through Meta's Model API, in the Anthropic
+   Messages format at `https://api.meta.ai` with tool use. Default model `muse-spark-1.3`
+   (`--model`); `MUSE_API_KEY` from the environment, chat disabled without it. WebLLM
+   (in-browser) noted as a possible later alternative.
 4. **"Save" semantics.** Recommended: write the files, and with `--git` also make one
    commit per accepted changeset (message = the change summary).
 5. **Package manager.** Decided: bun (switched from pnpm on 2026-12-07; `bun.lock`,
