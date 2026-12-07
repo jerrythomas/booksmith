@@ -1,6 +1,6 @@
 import { metadataMapping, contentTypes } from '../../constants.js'
 import { toEpubDateFormat, asArray, escapeXml } from '../../utils.js'
-import { convertXmlToJson } from '../../parser.js'
+import { convertXmlToJson } from '../../utils/xml.js'
 /**
  * Generates a single dc: tag.
  *
@@ -221,7 +221,7 @@ export function getSpine(contents) {
 /**
  * Generates an OPF file for the EPUB package.
  *
- * @param {import('./types').Book} metadata - Metadata for the book.
+ * @param {import('../../core/types.js').Book} metadata - Metadata for the book.
  * @returns {string} - The generated OPF file as a string.
  */
 export function getOPF(book) {

@@ -10,7 +10,7 @@ export default defineConfig({
 			reporter: ['text', 'lcov', 'html'],
 			all: true,
 			include: ['src'],
-			exclude: ['spec', 'src/types.js']
+			exclude: ['spec', 'src/core/types.js']
 		}
 	}
 })

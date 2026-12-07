@@ -5,7 +5,7 @@ import {
 	readJsonFileWithDefaults,
 	scanBookFolder,
 	processSpecialAssets
-} from '../src/book'
+} from '../../src/core/book.js'
 import path from 'path'
 import fs from 'fs/promises'
 

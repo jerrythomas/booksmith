@@ -6,7 +6,7 @@ import { v4 as uuid } from '@lukeed/uuid/secure'
 
 import { CONFIG_FILE, DEFAULTS, contentTypes } from '../constants.js'
 import { itemSorter, excludeFile } from '../utils.js'
-import { makeDir, writeFile, readFile, fileExists } from '../utils/file.js'
+import { readFile, fileExists } from '../utils/file.js'
 
 /**
  * Reads a JSON file and returns its content as an object.
@@ -213,76 +213,6 @@ export function createBook(metadata = {}) {
 }
 
 /**
- * Save a book to disk
- *
- * @param {Object} book - The book object
- * @param {string} path - Directory to save the book to
- * @returns {Promise<void>}
- */
-export async function saveBook(book, directory) {
-	try {
-		// Create the directory if it doesn't exist
-		await makeDir(directory)
-
-		// Write the book.json file (metadata and structure)
-		await writeFile(
-			path.join(directory, CONFIG_FILE),
-			JSON.stringify(
-				{
-					metadata: book.metadata,
-					id: book.id
-				},
-				null,
-				2
-			)
-		)
-
-		// Write content files
-		for (const content of book.contents) {
-			if (content.content) {
-				const contentPath = path.join(directory, content.file)
-				let contentData = ''
-
-				// Add frontmatter if there's metadata
-				const frontmatter = { ...content }
-				delete frontmatter.content
-				delete frontmatter.file
-
-				// Only add frontmatter if there's meaningful data
-				if (Object.keys(frontmatter).length > 0) {
-					contentData = `---\n${JSON.stringify(frontmatter, null, 2)}\n---\n\n`
-				}
-
-				contentData += content.content
-				await writeFile(contentPath, contentData)
-			}
-		}
-
-		// Write asset files
-		for (const asset of book.assets) {
-			if (asset.content) {
-				const assetPath = path.join(directory, asset.file)
-				await writeFile(assetPath, asset.content, 'binary')
-			}
-		}
-
-		return directory
-	} catch (error) {
-		throw new Error(`Failed to save book: ${error.message}`)
-	}
-}
-
-/**
- * Load a book from disk
- *
- * @param {string} directory - Directory to load the book from
- * @returns {Promise<Object>} The loaded book object
- */
-export async function loadBook(directory) {
-	return scanBookFolder(directory)
-}
-
-/**
  * Validate a book object
  *
  * @param {Object} book - The book to validate
@@ -408,8 +338,6 @@ export function cleanBook(book, options = {}) {
 
 export default {
 	createBook,
-	saveBook,
-	loadBook,
 	validateBook,
 	cleanBook,
 	scanBookFolder,

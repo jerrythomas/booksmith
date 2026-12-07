@@ -52,6 +52,19 @@ describe('booksmith CLI (end to end)', () => {
 		expect(zip.file('contents/01-preface.xhtml')).not.toBeNull()
 	})
 
+	it('init creates a book.json folder that the loader accepts', async () => {
+		const folder = path.join(tmp, 'new-book')
+
+		const code = await runCLI(['node', 'booksmith', 'init', '-f', folder])
+
+		expect(code).toBe(0)
+		expect(JSON.parse(fs.readFileSync(path.join(folder, 'book.json'), 'utf8'))).toEqual(
+			expect.objectContaining({ metadata: expect.objectContaining({ title: 'Untitled Book' }) })
+		)
+		expect(fs.existsSync(path.join(folder, 'metadata.json'))).toBe(false)
+		expect(await runCLI(['node', 'booksmith', 'validate', '-s', folder])).toBe(1) // no content yet
+	})
+
 	it('lists formats in-process without spawning', async () => {
 		const code = await runCLI(['node', 'booksmith', 'formats'])
 

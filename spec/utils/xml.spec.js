@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toSnakeCase, convertKeysToSnakeCase, convertXmlToJson } from '../src/parser.js'
+import { toSnakeCase, convertKeysToSnakeCase, convertXmlToJson } from '../../src/utils/xml.js'
 
 describe('parser', () => {
 	describe('toSnakeCase', () => {
