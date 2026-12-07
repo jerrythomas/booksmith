@@ -4,14 +4,19 @@
  *   POST  /_booksmith/api/annotations                 create an annotation or reply
  *   PATCH /_booksmith/api/annotations/<id>            change status, body or replacement
  *
- * Any page open in the reader's browser can send requests to 127.0.0.1, so writes are accepted
- * only from the preview's own pages: the Host must be a loopback name (defeating DNS rebinding),
- * the Origin must be that same host, and the body must be JSON (which browsers only send
- * cross-origin after a CORS preflight this server never approves). Bodies are capped at 64 KB.
- * The author is the preview's, never the client's.
+ * Writes go through the shared guard in api.js (the preview's own pages only, as JSON, 64 KB at
+ * most, none on a non-loopback interface). The author is the preview's, never the client's.
  */
 import { loadBook } from '../core/io.js'
-import { SECURITY_HEADERS } from './server.js'
+import {
+	ensure,
+	fail,
+	checkWrite as guardWrite,
+	readJson,
+	respond,
+	notAllowed,
+	MAX_BODY
+} from './api.js'
 import {
 	createRecord,
 	appendRecord,
@@ -23,72 +28,9 @@ import {
 import { resolveAnnotations } from '../review/resolve.js'
 
 export const ANNOTATIONS_PATH = '/_booksmith/api/annotations'
-const MAX_BODY = 64 * 1024
-const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
-class ApiError extends Error {
-	constructor(status, message) {
-		super(message)
-		this.status = status
-	}
-}
-
-const fail = (status, message) => {
-	throw new ApiError(status, message)
-}
-
-function send(response, status, body) {
-	response.writeHead(status, {
-		...SECURITY_HEADERS,
-		...(status === 413 ? { Connection: 'close' } : {}),
-		'Content-Type': 'application/json; charset=utf-8'
-	})
-	response.end(JSON.stringify(body))
-}
-
-/** Fails with `status` unless `ok`. */
-function ensure(ok, message, status = 400) {
-	if (!ok) fail(status, message)
-}
-
-/** Whether the request names the preview on a loopback host and comes from that same origin. */
-function sameOrigin(request) {
-	const host = request.headers.host ?? ''
-	const loopback = LOOPBACK.has(host.replace(/:\d+$/, ''))
-	return loopback && request.headers.origin === `http://${host}`
-}
-
-const isJson = (request) =>
-	(request.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase() === 'application/json'
-
-/** Refuses a write unless it comes from one of the preview's own pages, as JSON. */
-function checkWrite(request, writable) {
-	ensure(writable, 'Annotations are read-only on a preview reachable from other machines', 403)
-	ensure(sameOrigin(request), 'Annotations can only be written from the preview itself', 403)
-	ensure(isJson(request), 'Send annotations as application/json', 415)
-}
-
-/** Reads a JSON body of at most 64 KB. */
-function readJson(request) {
-	return new Promise((resolve, reject) => {
-		const chunks = []
-		let size = 0
-		request.on('data', (chunk) => {
-			size += chunk.length
-			// past the limit: stop keeping the body but drain it, so the client still gets the 413
-			if (size > MAX_BODY) reject(new ApiError(413, 'Annotation requests are limited to 64 KB'))
-			else chunks.push(chunk)
-		})
-		request.on('end', () => {
-			try {
-				resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))
-			} catch {
-				reject(new ApiError(400, 'The request body is not valid JSON'))
-			}
-		})
-		request.on('error', reject)
-	})
-}
+/** Refuses an annotation write unless it comes from one of the preview's own pages, as JSON. */
+const checkWrite = (request, writable) => guardWrite(request, writable, 'Annotations')
 
 const isText = (value, max) => typeof value === 'string' && value.length <= max
 const isOptionalText = (value, max) => value === undefined || value === null || isText(value, max)
@@ -203,26 +145,6 @@ async function list(folder, url) {
 	}
 }
 
-function notAllowed(response) {
-	response.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET, POST, PATCH' })
-	response.end()
-}
-
-/**
- * Runs an action and sends its result, or its API error as `{ error }`. Anything unexpected is
- * logged and answered with a generic 500, so one bad request never stops the preview.
- */
-async function respond(response, run, onError) {
-	try {
-		const [status, body] = await run()
-		send(response, status, body)
-	} catch (error) {
-		if (error instanceof ApiError) return send(response, error.status, { error: error.message })
-		onError(error)
-		return send(response, 500, { error: 'The annotation request failed' })
-	}
-}
-
 /** Handlers by method and by whether the path names one annotation. */
 const ACTIONS = {
 	'GET list': async ({ folder, url }) => [200, await list(folder, url)],
@@ -249,7 +171,12 @@ export function annotationsApi({ folder, author, writable, onError = () => {} })
 		const url = new URL(request.url, 'http://localhost')
 		const id = url.pathname.slice(ANNOTATIONS_PATH.length + 1) || null
 		const action = ACTIONS[`${request.method} ${id ? 'item' : 'list'}`]
-		if (!action) return notAllowed(response)
-		return respond(response, () => action({ folder, author, writable, request, url, id }), onError)
+		if (!action) return notAllowed(response, 'GET, POST, PATCH')
+		return respond(
+			response,
+			() => action({ folder, author, writable, request, url, id }),
+			onError,
+			'The annotation request failed'
+		)
 	}
 }
