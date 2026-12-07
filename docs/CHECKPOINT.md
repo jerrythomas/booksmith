@@ -6,15 +6,7 @@
 ## Done
 
 - M0–M3 archived; main specs `cli`, `epub-export`, `book-loading`, `render-pipeline`,
-  `reader-site`, `search`, `review-annotations`.
-- M3: JSONL store with ULIDs; anchoring (section text shared by Node and browser; exact →
-  page → fuzzy in own section with both neighbours); orphans listed never removed; SVG targets;
-  serve API (loopback Host + Origin + JSON, 64 KB, 500 not crash); `review export|list`;
-  `serve --author`; viewer: select → Annotate, CSS Custom Highlight API, side panel (filters,
-  threads, resolve, jump), diagram picking in the lightbox; review tools as a lazy chunk.
-- Viewer entry is content-hashed (`viewer-<hash>.js`); 140 KB budget test on it.
-- Tests: 438 unit, 34 Playwright (one worker; serves a temp copy of the fixture).
-- Success measure: 40/40 re-anchored, 40/40 orphaned when deleted, JSON packet byte-identical.
+  `reader-site`, `search`, `review-annotations`. Suite 494 unit, 34 Playwright.
 
 ## Remaining
 
