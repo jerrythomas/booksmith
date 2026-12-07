@@ -1,0 +1,32 @@
+schema: spec-driven
+
+# Constraints an agent cannot infer from the code. Roadmap and gap analysis: docs/roadmap.md
+context: |
+  Goal: point Booksmith at any folder of Markdown + SVG and build an EPUB and a browsable,
+  searchable, reviewable reading site, with an AI chat that proposes edits to the sources.
+  Milestones M0-M5 are the changes under openspec/changes/; build them in order.
+  Sources on disk are the single source of truth; site, EPUB, search index and annotations are derived.
+  The AI never writes files directly: every edit goes through a draft changeset that a human accepts.
+  One render pipeline (src/render/) serves every output target; do not add a second renderer.
+  Local-first: serve binds 127.0.0.1 by default; annotations live in <book>/.booksmith/; API key only from env.
+  Plain ESM JavaScript with JSDoc types, no TypeScript build step. Package manager is pnpm.
+  The legacy modules src/{book,epub,export,converter,parser,init,types}.js are being removed in M0;
+  do not add code to them.
+
+rules:
+  specs:
+    - Every requirement uses SHALL/MUST and has at least one scenario with a trigger (GIVEN/WHEN) and an outcome (THEN)
+  tasks:
+    - Test-first, one commit per task - write the failing vitest spec before the implementation
+    - Tests never write into spec/fixtures; use fs.mkdtemp
+  design:
+    - Any HTML or SVG reaching the browser goes through the M1 sanitiser; state this when adding a new output path
+
+operations:
+  apply:
+    guidance:
+      - Run pnpm run test:ci and pnpm run lint before marking a task done
+      - Stage one concern per commit and check git diff --cached --stat before committing
+  archive:
+    guidance:
+      - Archive a milestone only when its proposal's success measure has been checked and the result recorded

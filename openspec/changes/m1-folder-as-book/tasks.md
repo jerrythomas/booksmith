@@ -1,0 +1,30 @@
+# M1 tasks (red → green → commit, one bullet per commit)
+
+## 1. Loader
+
+- [ ] 1.1 Fixture `spec/fixtures/design-docs/` (no book.json): README.md, 01-overview.md,
+      02-architecture/{README.md, 01-data-flow.md, diagram.svg}, cross-links, a broken link
+- [ ] 1.2 Spec + impl `loadFolder`: loads without book.json; title from README H1
+- [ ] 1.3 Spec + impl title resolution order and humanised filename fallback
+- [ ] 1.4 Spec + impl ordering rules + default ignores + `.booksmithignore`
+- [ ] 1.5 Spec + impl `content.id` stability and `book.source`
+
+## 2. Navigation
+
+- [ ] 2.1 Spec + impl `buildNav` from folders/files/headings
+- [ ] 2.2 Spec + impl `SUMMARY.md` override (+ warning for unlisted files)
+
+## 3. Render pipeline
+
+- [ ] 3.1 Spec + impl `createRenderer` with GFM, front matter stripped, heading ids
+- [ ] 3.2 Spec + impl link rewriting for both targets, fragments preserved, broken links collected
+- [ ] 3.3 Spec + impl SVG: referenced (img) and inline modes; asset collection
+- [ ] 3.4 Spec + impl sanitisation with an XSS payload corpus (script, onload, javascript:, foreignObject)
+- [ ] 3.5 Spec + impl optional mermaid (skipped with a warning when the CLI is absent)
+
+## 4. Wire-up
+
+- [ ] 4.1 EPUB exporter uses the renderer (epubcheck still green); nav.xhtml built from `book.nav`
+- [ ] 4.2 `validate` reports broken links and missing assets
+- [ ] 4.3 CLI `build <folder> --epub <file>`; `export` becomes an alias
+- [ ] 4.4 Acceptance: build this repo's `docs/` to EPUB in CI

@@ -1,0 +1,47 @@
+# M0 tasks (each: red spec → green → commit)
+
+## 1. Green baseline
+
+- [ ] 1.1 Fix `spec/ncx-parser.spec.js`: import `JSDOM` from the mocked module, or better,
+      drop the mocks and parse the real `spec/fixtures/toc.ncx` / `sample-toc.ncx`
+- [ ] 1.2 Fix the syntax error in `spec/navigation.spec.js` (it cannot be parsed), or fold
+      its cases into `spec/formats/epub/navigation.spec.js` and delete it
+- [ ] 1.3 Remove the duplicated JSDoc block above `parseXml` in `navigation.js`
+- [ ] 1.4 Restore `spec/fixtures/Test Book.epub` from git and find the test that rewrites it.
+      Make it write to `fs.mkdtemp`
+- [ ] 1.5 Commit: `feat(epub): parse EPUB2 NCX navigation`
+
+## 2. Valid EPUB export
+
+- [ ] 2.1 Spec: exporting `spec/fixtures/minimal` yields `.xhtml` entries (no `.md`) whose
+      body contains `<h1>` rendered from the Markdown
+- [ ] 2.2 Spec: manifest ids are unique and match `^[A-Za-z_][\w.-]*$` (no `undefined`)
+- [ ] 2.3 Spec: exactly one `dcterms:modified`, in `CCYY-MM-DDThh:mm:ssZ` format
+- [ ] 2.4 Spec: assets are read relative to `book.source` (set by `loadBook`), not cwd
+- [ ] 2.5 Spec: `exportBook(book, 'out/x.epub')` writes exactly that file
+- [ ] 2.6 Spec: an `.svg` asset gets media-type `image/svg+xml`
+- [ ] 2.7 Implement; add `epubcheck` (Java jar or `@likecoin/epubcheck-ts`) to the CI workflow
+      on the exported fixture
+
+## 3. CLI
+
+- [ ] 3.1 Spec: `runCLI(['node','booksmith','export','-s','missing'])` sets exit code 1 and
+      prints `Error:` to stderr
+- [ ] 3.2 Export `runCLI` from `cli.js`; `index.js` and `bin` use it; `cli.spec.js` runs it
+      in-process
+- [ ] 3.3 Spec + implement: `export` passes the source folder through
+
+## 4. One codebase
+
+- [ ] 4.1 For each legacy module, check for callers with
+      `rg --no-ignore -g '!node_modules' "from '\.\./src/(book|epub|export|converter|parser|init|types)"`
+      and migrate the specs that still cover behaviour to `src/core` / `src/formats`
+- [ ] 4.2 Delete the legacy modules and their specs; drop the duplicates in `core/book.js`
+- [ ] 4.3 Make `init` go through `createBook` + `saveBook` (writes `book.json`); delete `starter`
+      if unused
+
+## 5. Housekeeping
+
+- [ ] 5.1 Delete `bun.lockb`; add `"packageManager": "pnpm@…"`
+- [ ] 5.2 README: real commands (`init/import/export/validate/clean/formats`) and an accurate
+      status table
