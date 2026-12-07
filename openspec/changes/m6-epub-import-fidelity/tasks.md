@@ -30,7 +30,7 @@ entry names, but the rewrite should resolve hrefs with `path.posix` and reject `
 ## 5. Assets and metadata
 
 - [x] 5.1 Extract assets with preserved relative paths and rewrite image references; verify: duplicate-basename spec
-- [ ] 5.2 Map full OPF metadata (description, publisher, date, identifiers, subjects, series, cover) to `book.json`; front matter with title + source href; verify: cover + ISBN spec
+- [x] 5.2 Map full OPF metadata (description, publisher, date, identifiers, subjects, series, cover) to `book.json`; front matter with title + source href; verify: cover + ISBN spec
 
 ## 6. Wire-up
 

@@ -57,6 +57,14 @@ The link map needs the slug M1 will generate for the target heading. M6 imports 
 function (`github-slugger` rules) so the two cannot drift. Links to an id that is not on a heading
 are pointed at the nearest preceding heading.
 
+### Metadata keys
+
+Imported metadata uses the keys booksmith's EPUB export writes (`src/constants.js`), so a book
+round-trips: `dc:creator` → `author` (a list when several), `dc:date` → `publishedOn`,
+`dc:subject` → `tags`, `dc:rights` → `license`, ISBN/DOI identifiers → `ISBN`/`DOI`, Calibre or
+EPUB 3 collections → `series`/`seriesNumber`, and the cover (EPUB 3 `cover-image` or EPUB 2
+`<meta name="cover">`) → `cover` as a book-relative path.
+
 ### YAML front matter in saveBook
 
 `saveBook` already writes YAML front matter (done in M1). Older folders written with JSON

@@ -97,6 +97,17 @@ function archive(opf, files, raw) {
 	return zip
 }
 
+/** Declares the cover: an EPUB 3 item property, or (EPUB 2) a meta naming the item. */
+function declareCover(items, cover, version) {
+	const item = items.find((candidate) => candidate.href === cover)
+	if (!item) return {}
+	if (version === 3) {
+		item.properties = 'cover-image'
+		return {}
+	}
+	return { 'meta:cover': `<meta name="cover" content="${item.id}"/>` }
+}
+
 /**
  * Writes an EPUB to a temporary file.
  *
@@ -107,16 +118,18 @@ function archive(opf, files, raw) {
  * @param {2|3} [spec.version] - EPUB version (2 writes an NCX only, 3 a nav document)
  * @param {Object} [spec.metadata] - dc:* values (title, creator, language, …); `meta:*` keys are raw XML
  * @param {Record<string, string|Buffer>} [spec.raw] - Extra archive entries by exact name
+ * @param {string} [spec.cover] - File to declare as the cover (EPUB 3 property, EPUB 2 meta)
  * @returns {string} - Path of the .epub file
  */
-export function buildEpub({ files, spine, toc, version = 3, metadata = {}, raw = {} }) {
+export function buildEpub({ files, spine, toc, version = 3, metadata = {}, raw = {}, cover }) {
 	const meta = { title: 'Generated Book', creator: 'Test Author', language: 'en', ...metadata }
 	const ids = new Map(Object.keys(files).map((href, i) => [href, `f${i + 1}`]))
 	const items = [...ids].map(([href, id]) => ({ id, href, type: typeOf(href) }))
+	const coverMeta = declareCover(items, cover, version)
 	const allFiles = withToc(files, items, toc, version)
 	const opf = opfDocument({
 		version: `${version}.0`,
-		metadata: meta,
+		metadata: { ...meta, ...coverMeta },
 		items,
 		spine: spine.map((href) => ids.get(href)),
 		ncx: version === 2
