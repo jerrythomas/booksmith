@@ -1,6 +1,6 @@
 # M3 tasks
 
-- [ ] 1 Spec + impl `src/review/store.js`: append/read JSONL, latest-op-wins fold, schema v1, ULIDs
+- [x] 1 Spec + impl `src/review/store.js`: append/read JSONL, latest-op-wins fold, schema v1, ULIDs
 - [ ] 2 Spec + impl `src/review/anchor.js` and section text (shared by Node and the viewer): create
       selector from a selection; resolve after edits (corpus of 40)
 - [ ] 3 Spec + impl orphan detection; orphans listed, never removed
