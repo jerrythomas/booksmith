@@ -1,25 +1,25 @@
 # Checkpoint
 
 **Slice:** M1 — any folder is a book (`openspec/changes/m1-folder-as-book`)
-**Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07 · 0/17 tasks committed
+**Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07 · 7/17 tasks
 
 ## Done
 
 - M0 archived (`openspec/changes/archive/2026-12-07-m0-stabilize-pipeline`); first main specs
   `openspec/specs/{cli,epub-export}`. CI green on `790f1eb` (tests job; uploaders dropped).
 - Dependencies: dev tools moved to devDependencies, adm-zip 0.6.1, vitest 4.1.12; `bun audit` clean.
-- M1 in progress (uncommitted): `spec/fixtures/design-docs/`, `src/core/loader.js` (`loadFolder`),
-  `spec/core/loader.spec.js` 6/6 green — tasks 1.1 + 1.2.
+- M1 group 1 (loader) and group 2 (nav) done: `loadFolder` with optional book.json, titles,
+  per-folder reading order, `.booksmithignore`, stable content ids, `book.nav` with heading
+  outlines, SUMMARY.md override. `loadBook` delegates to `loadFolder`.
 
 ## Remaining
 
-- M1 1.2 wire-up: `loadBook` delegates to `loadFolder` (drop the book.json requirement and
-  `scanBookFolder`), then commit 1.1 + 1.2
-- M1 1.3–1.5, 2.x (nav), 3.x (render pipeline), 4.x (wire-up, lossless save)
+- M1 3.x render pipeline (createRenderer, link rewriting, SVG, sanitiser, mermaid)
+- M1 4.x wire-up (EPUB via renderer, validate links/assets, `build` command, docs/ in CI, lossless save)
 
 ## Next command
 
-`bun run test:ci`, then point `src/core/io.js` `loadBook` at `loadFolder`.
+`openspec-apply-change m1-folder-as-book`, task 3.1 (failing spec for `createRenderer`).
 
 ## Open questions
 
