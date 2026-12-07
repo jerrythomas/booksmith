@@ -1,8 +1,9 @@
 import fs from 'fs'
 import { fromHtml } from 'hast-util-from-html'
 import { visit, SKIP } from 'unist-util-visit'
-import { targetFile, isRelative } from './links.js'
+import { targetFile, isRelative, CLOBBER_PREFIX } from './links.js'
 import { resolveInside } from '../utils/paths.js'
+import { sanitizeNode } from './sanitize.js'
 
 const INLINE_MARKER = '{inline}'
 const SVG_FILE = /\.svg$/i
@@ -22,18 +23,52 @@ function readSvg(book, file) {
 }
 
 /**
- * Parses SVG markup into a hast `<svg>` element labelled for assistive technology.
+ * The prefixed form of one SVG attribute value, if it is an internal reference.
+ *
+ * @param {string} name - hast property name
+ * @param {string} value - Attribute value
+ * @param {string} prefix - Prefix the sanitiser gave the ids
+ * @returns {string} - Value with `#id` / `url(#id)` references prefixed
+ */
+function prefixedValue(name, value, prefix) {
+	if ((name === 'href' || name === 'xLinkHref') && value.startsWith('#')) {
+		return `#${prefix}${value.slice(1)}`
+	}
+	return value.replace(/url\(\s*(['"]?)#/g, `url($1#${prefix}`)
+}
+
+/**
+ * Points an SVG's internal references (`href="#id"`, `url(#id)`) at its prefixed ids, so
+ * gradients, markers and <use> keep working after the sanitiser renames the ids.
+ *
+ * @param {Object} svg - Sanitised hast svg element
+ * @param {string} prefix - Prefix the sanitiser gave the ids
+ * @returns {Object} - The same element
+ */
+function prefixReferences(svg, prefix) {
+	visit(svg, 'element', (node) => {
+		for (const [name, value] of Object.entries(node.properties)) {
+			if (typeof value === 'string') node.properties[name] = prefixedValue(name, value, prefix)
+		}
+	})
+	return svg
+}
+
+/**
+ * Parses and sanitises SVG markup into a hast `<svg>` element labelled for assistive technology.
  *
  * @param {string} markup - SVG file text
  * @param {string} label - Accessible name (the image's alt text)
+ * @param {string} prefix - Id prefix unique to this SVG on the page
  * @returns {Object|undefined} - hast element, or undefined if there is no <svg> root
  */
-function svgElement(markup, label) {
+function svgElement(markup, label, prefix) {
 	const root = fromHtml(markup.replace(XML_PROLOGUE, ''), { fragment: true })
 	const svg = root.children.find((node) => node.type === 'element' && node.tagName === 'svg')
 	if (!svg) return undefined
-	svg.properties = { ...svg.properties, role: 'img', ariaLabel: label }
-	return svg
+	const clean = prefixReferences(sanitizeNode(svg, prefix), prefix)
+	clean.properties = { ...clean.properties, role: 'img', ariaLabel: label }
+	return clean
 }
 
 /**
@@ -93,7 +128,9 @@ function imageFile(node, index, context) {
 function inlineSvg(node, file, marked, { book, context }) {
 	const wanted = marked || context.item.svg === 'inline'
 	if (!wanted || !SVG_FILE.test(file)) return undefined
-	return svgElement(readSvg(book, file), node.properties.alt ?? '')
+	context.svgCount += 1
+	const prefix = `${CLOBBER_PREFIX}svg${context.svgCount}-`
+	return svgElement(readSvg(book, file), node.properties.alt ?? '', prefix)
 }
 
 /**

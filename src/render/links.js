@@ -5,6 +5,7 @@ import { extractHeadings } from './headings.js'
 const SCHEME = /^[a-z][a-z\d+.-]*:/i
 const MARKDOWN = /\.(md|markdown)$/i
 const LANDING_PAGE = /^(readme|index)\.(md|markdown)$/i
+export const CLOBBER_PREFIX = 'user-content-'
 
 /**
  * Site route of a Markdown file: `a/b.md` → `/a/b/`, a folder's README.md/index.md → `/a/`.
@@ -81,15 +82,48 @@ function resolvePage(target, fragment, index) {
 }
 
 /**
+ * Resolves a same-page `#fragment` against the ids actually in the rendered page. Sanitising
+ * prefixes user-written ids (and footnotes) with `user-content-`, so a link to `#x` follows the
+ * element to `#user-content-x`.
+ *
+ * @param {string} fragment - Fragment without '#'
+ * @param {Set<string>} pageIds - Ids present in the rendered page
+ * @returns {Object} - `{ kind: 'self', fragment }` or `{ reason }`
+ */
+function resolveSamePage(fragment, pageIds) {
+	if (!fragment || pageIds.has(fragment)) return { kind: 'self', fragment }
+	const prefixed = `${CLOBBER_PREFIX}${fragment}`
+	return pageIds.has(prefixed)
+		? { kind: 'self', fragment: prefixed }
+		: { reason: 'fragment-not-found' }
+}
+
+/**
+ * Collects every id in a hast tree.
+ *
+ * @param {Object} tree - hast root
+ * @returns {Set<string>} - Ids
+ */
+function idsIn(tree) {
+	const ids = new Set()
+	visit(tree, 'element', (node) => {
+		if (typeof node.properties.id === 'string') ids.add(node.properties.id)
+	})
+	return ids
+}
+
+/**
  * Resolves a relative href against the page it appears on.
  *
  * @param {string} href - Link as written
  * @param {string} from - File of the page containing the link
  * @param {Object} index - Result of indexBook
+ * @param {Set<string>} pageIds - Ids present in the rendered page
  * @returns {Object} - `{ kind, target, fragment }` when valid, `{ reason }` when broken
  */
-function resolve(href, from, index) {
+function resolve(href, from, index, pageIds) {
 	const [rawPath, fragment] = href.split('#', 2)
+	if (!rawPath) return resolveSamePage(fragment, pageIds)
 	const target = targetFile(rawPath, from)
 	if (target === null) return { reason: 'outside-book' }
 	if (MARKDOWN.test(target)) return resolvePage(target, fragment, index)
@@ -118,7 +152,7 @@ const REWRITE = {
  */
 function rewrite(target, href, resolved) {
 	const [rawPath] = href.split('#', 1)
-	if (!rawPath) return href
+	if (!rawPath) return resolved.fragment ? `#${resolved.fragment}` : href
 	return REWRITE[target](rawPath, resolved.fragment ? `#${resolved.fragment}` : '', resolved)
 }
 
@@ -141,11 +175,12 @@ export function isRelative(href) {
  */
 export function rehypeLinks({ target, index, context }) {
 	return (tree) => {
+		const pageIds = idsIn(tree)
 		visit(tree, 'element', (node) => {
 			const href = node.tagName === 'a' ? node.properties.href : undefined
 			if (!isRelative(href)) return
 
-			const resolved = resolve(href, context.item.file ?? '', index)
+			const resolved = resolve(href, context.item.file ?? '', index, pageIds)
 			if (resolved.reason) {
 				context.broken.push({ from: context.item.id, href, reason: resolved.reason })
 			} else {

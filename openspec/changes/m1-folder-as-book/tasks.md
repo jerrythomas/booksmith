@@ -21,7 +21,7 @@
 - [x] 3.1 Spec + impl `createRenderer` with GFM, front matter stripped, heading ids
 - [x] 3.2 Spec + impl link rewriting for both targets, fragments preserved, broken links collected
 - [x] 3.3 Spec + impl SVG: referenced (img) and inline modes; asset collection
-- [ ] 3.4 Spec + impl sanitisation with an XSS payload corpus (script, onload, javascript:, foreignObject)
+- [x] 3.4 Spec + impl sanitisation with an XSS payload corpus (script, onload, javascript:, foreignObject)
 - [ ] 3.5 Spec + impl optional mermaid (skipped with a warning when the CLI is absent)
 
 ## 4. Wire-up
