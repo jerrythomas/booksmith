@@ -1,40 +1,37 @@
 # Checkpoint
 
-**Slice:** M1 complete and archived; M2 (reader site) next
-**Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07 · 17/17 tasks
+**Slice:** M2 reader site — 15/17 tasks
+**Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07 · last `97b323c`
 
 ## Done
 
-- M0 archived (`openspec/changes/archive/2026-12-07-m0-stabilize-pipeline`); main specs
-  `openspec/specs/{cli,epub-export}`.
-- Dependencies: dev tools in devDependencies, adm-zip 0.6.1, vitest 4.1.12; `bun audit` clean.
-- M1 complete: `loadFolder` (book.json optional, titles, folder reading order, `.booksmithignore`,
-  stable ids, `book.nav`, SUMMARY.md); shared renderer `src/render/` (GFM, heading ids, link
-  rewriting, images, inline SVG, sanitiser, optional Mermaid); EPUB export through it;
-  `validate` reports broken links; `booksmith build <dir> --epub <file>`; lossless save.
-  Success measure recorded in the change's tasks.md. Suite 290/290.
+- M0 and M1 archived; main specs `cli`, `epub-export`, `book-loading`, `render-pipeline`.
+- M2 (Svelte 5 + Rokkit viewer, prerendered with `svelte/server`, hydrated by a prebuilt bundle):
+  `build --site`, `serve` (live reload, loopback default, `--poll`), MiniSearch full-text search
+  (incl. SVG text), TOC tree, outline with section tracking, breadcrumb, prev/next.
+- Task 3.4: pre-paint theme (`_booksmith/theme.js`), system preference until the reader toggles,
+  sea-glass palette (real dark values), Tailwind reset, print shows only the article, article
+  first at 400 px, skip link. Suite 349/349 unit, 18/18 Playwright.
 
 ## Remaining
 
-- M1 archived (`openspec/changes/archive/2026-12-07-m1-folder-as-book`); main specs now
-  `cli`, `epub-export`, `book-loading`, `render-pipeline`. CI green on `01d5160`.
-- Next milestone: M2 reader site. Blocked on one decision: the viewer stack (roadmap §5.1).
+- 3.5 SVG lightbox with zoom/pan
+- 3.6 Playwright smoke (open, navigate, search, deep link — mostly covered already)
+- Record the success measure; README status row; push + CI; archive M2 (ask: sync and archive)
 
 ## Next command
 
-Decide the M2 viewer stack, then `openspec-apply-change m2-reader-site` (task 1.1).
+`openspec-apply-change m2-reader-site` (task 3.5), tests first in `e2e/lightbox.e2e.js`.
 
 ## Open questions
 
-- Viewer stack for M2: Svelte 5 + Rokkit (recommended) or plain HTML + vanilla JS
-- CI hardening: `actions/checkout@v3` and `actions/setup-node@v3` use mutable tags and the
-  deprecated Node 20 runtime (Node 20 is EOL; vitest 5 would need Node 22.12+)
-- A successful real Mermaid render needs `mmdc`'s headless Chrome
-  (`npx puppeteer browsers install chrome-headless-shell`); only the stubbed CLI contract and the
-  real failure path are verified
+- Live reload "< 1 s": met with `--poll`; native macOS FSEvents measured 35 ms–1.4 s (one 4.85 s
+  outlier). Keep native as default or switch the default to polling?
+- CI: `actions/checkout@v3` / `setup-node@v3` are mutable tags on EOL Node 20
+- Real Mermaid render needs `mmdc`'s headless Chrome; only the failure path is verified
 
 ## Known broken
 
 - `booksmith import` fails on real EPUBs (OPF root mismatch) — M6 task 1.0
-- Lint: 18 errors repo-wide, all in files M1 did not touch (`formats/epub/import.js`,
+- Lint: 15 errors repo-wide, all in files M2 did not touch (`formats/epub/import.js`,
   `formats/index.js`, `formats/epub/index.js`, two specs)
