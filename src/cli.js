@@ -12,6 +12,7 @@ import { startPreview, remoteHostWarning } from './serve/preview.js'
 import { resolveAuthor, gitUserName } from './review/author.js'
 import { exportPacket, listAnnotations } from './review/commands.js'
 import { listChanges, showChange, undoChange } from './changes/commands.js'
+import { runAiCommand } from './ai/command.js'
 
 /**
  * Initializes a new book project.
@@ -281,6 +282,38 @@ function registerChangeCommands(prog) {
 }
 
 /**
+ * Registers `booksmith ai`.
+ *
+ * @param {import('sade').Sade} prog - Program to extend
+ */
+function registerAiCommand(prog) {
+	prog
+		.command('ai <instruction>')
+		.option('--folder', 'Book folder', '.')
+		.option('--review-packet', 'Attach a JSON review packet (from review export --format json)')
+		.option('--yes', 'Save the changeset instead of leaving a draft to review')
+		.option('--git', 'With --yes, commit the saved files')
+		.option('--model', 'Muse model (default muse-spark-1.3, or BOOKSMITH_MODEL)')
+		.option('--author', 'Name on annotations resolved by the save')
+		.describe('Ask Muse to edit the book; drafts a changeset for review (needs MUSE_API_KEY)')
+		.example('ai "Address the open review comments" --review-packet review.json')
+		.action((instruction, opts) =>
+			runAiCommand(
+				instruction,
+				{
+					folder: opts.folder,
+					reviewPacket: opts['review-packet'],
+					yes: Boolean(opts.yes),
+					git: Boolean(opts.git),
+					model: opts.model,
+					author: opts.author
+				},
+				{ log: (line) => console.log(line) }
+			)
+		)
+}
+
+/**
  * Registers the review commands.
  *
  * @param {import('sade').Sade} prog - Program to extend
@@ -313,6 +346,7 @@ function createProgram() {
 	registerMaintenanceCommands(prog)
 	registerReviewCommands(prog)
 	registerChangeCommands(prog)
+	registerAiCommand(prog)
 	return prog
 }
 

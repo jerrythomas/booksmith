@@ -12,8 +12,8 @@ export const MISSING_KEY = 'Set MUSE_API_KEY before running booksmith serve'
 
 /** Raised when AI features are used without MUSE_API_KEY. */
 export class MissingKeyError extends Error {
-	constructor() {
-		super(MISSING_KEY)
+	constructor(message = MISSING_KEY) {
+		super(message)
 		this.name = 'MissingKeyError'
 	}
 }

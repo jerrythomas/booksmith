@@ -18,7 +18,7 @@
 - [x] 2.3 System prompt + scope (page / selection / book / review packet)
 - [ ] 2.4 Token budget guard; no MUSE_API_KEY → chat disabled (503, CLI message), key never
       sent to the browser
-- [ ] 2.5 Headless `booksmith ai` writing a changeset file; `--yes` applies
+- [x] 2.5 Headless `booksmith ai` writing a changeset file; `--yes` applies
 - [ ] 2.6 Chat/changeset/save endpoints behind M3's same-origin write guard; one-time
       data-egress notice per book; AI-written SVGs sanitised before save
 - [ ] 2.7 Live smoke test against real Muse, run only when MUSE_API_KEY is set
