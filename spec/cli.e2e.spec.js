@@ -178,6 +178,58 @@ describe('booksmith CLI (end to end)', () => {
 		}, 20_000)
 	})
 
+	describe('serve annotations', () => {
+		it('signs annotations with --author', async () => {
+			const folder = path.join(tmp, 'annotated')
+			fs.cpSync(path.join('spec', 'fixtures', 'design-docs'), folder, { recursive: true })
+			const child = spawn(
+				'node',
+				[
+					path.resolve('src', 'bin.js'),
+					'serve',
+					folder,
+					'--port',
+					'0',
+					'--poll',
+					'--author',
+					'Grace Reviewer'
+				],
+				{ stdio: ['ignore', 'pipe', 'pipe'] }
+			)
+			try {
+				const url = await new Promise((resolve, reject) => {
+					let output = ''
+					child.stdout.on('data', (chunk) => {
+						output += chunk
+						const found = output.match(/http:\/\/\S+\//)?.[0]
+						if (found) resolve(found)
+					})
+					child.once('exit', (code) => reject(new Error(`serve exited with ${code}: ${output}`)))
+				})
+				const response = await fetch(new URL('/_booksmith/api/annotations', url), {
+					method: 'POST',
+					headers: { Origin: new URL(url).origin, 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						target: {
+							content: '01-overview',
+							heading: null,
+							svg: { label: null, source: null, elementId: null, text: 'x' }
+						},
+						kind: 'note',
+						body: 'Signed?'
+					})
+				})
+
+				expect(response.status).toBe(201)
+				expect((await response.json()).author).toBe('Grace Reviewer')
+			} finally {
+				const exited = new Promise((resolve) => child.once('exit', resolve))
+				child.kill('SIGINT')
+				await exited
+			}
+		}, 20_000)
+	})
+
 	it('init creates a book.json folder that the loader accepts', async () => {
 		const folder = path.join(tmp, 'new-book')
 

@@ -8,6 +8,7 @@ import { createBook, validateBook, cleanBook } from './core/book.js'
 import { saveBook, loadBook } from './core/io.js'
 import { importBook, exportBook, getSupportedFormats } from './formats/index.js'
 import { startPreview, remoteHostWarning } from './serve/preview.js'
+import { resolveAuthor, gitUserName } from './review/author.js'
 
 /**
  * Initializes a new book project.
@@ -61,7 +62,7 @@ async function build(folder, opts) {
  * Serves a live preview of a book folder until interrupted.
  *
  * @param {string} folder - Book folder
- * @param {{ port: number, host: string, poll?: boolean }} opts - CLI options
+ * @param {{ port: number, host: string, poll?: boolean, author?: string }} opts - CLI options
  */
 async function serve(folder, opts) {
 	const book = await loadBook(folder)
@@ -70,6 +71,7 @@ async function serve(folder, opts) {
 		port: Number(opts.port),
 		host: opts.host,
 		poll: Boolean(opts.poll),
+		author: resolveAuthor({ flag: opts.author, git: () => gitUserName(folder) }),
 		onError: (error) => console.error(`Error: annotation request failed: ${error.message}`)
 	})
 	const warning = remoteHostWarning(opts.host)
@@ -201,6 +203,7 @@ function registerPreviewCommands(prog) {
 		.option('--port', 'Port to listen on', 4321)
 		.option('--host', 'Interface to bind (loopback by default)', '127.0.0.1')
 		.option('--poll', 'Watch by polling (network drives, containers)')
+		.option('--author', 'Name on annotations (default: BOOKSMITH_AUTHOR, then git user.name)')
 		.describe('Preview a book in the browser, rebuilding as files change')
 		.example('serve ./docs --port 4321')
 		.action(serve)
