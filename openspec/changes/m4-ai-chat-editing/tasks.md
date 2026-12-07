@@ -2,7 +2,7 @@
 
 ## 1. Change pipeline (no AI needed: build and test this first)
 
-- [ ] 1.1 Spec + impl `resolveInRoot` with traversal/absolute/symlink cases
+- [x] 1.1 Spec + impl `resolveInRoot` with traversal/absolute/symlink cases
 - [ ] 1.2 Spec + impl changeset model, virtual file map, unique-match `replace`
 - [ ] 1.3 Spec + impl preview render over the virtual map
 - [ ] 1.4 Spec + impl accept/reject per edit; save = atomic write + history + annotation resolve
