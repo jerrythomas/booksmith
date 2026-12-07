@@ -11,7 +11,7 @@ workbench for Markdown + SVG documents (design docs, books, stories). See the
 
 ```bash
 # Install
-pnpm add -g booksmith
+bun add -g booksmith
 
 # Create a new book project (writes book.json)
 booksmith init --folder my-book
@@ -87,9 +87,9 @@ under [openspec/changes](openspec/changes).
 ## Development
 
 ```bash
-pnpm install
-pnpm test:ci     # vitest, including an epubcheck run (needs Java 11+)
-pnpm lint
+bun install
+bun run test:ci   # vitest, including an epubcheck run (needs Java 11+)
+bun run lint
 ```
 
 ## License

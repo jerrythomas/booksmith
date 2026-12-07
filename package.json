@@ -9,7 +9,7 @@
   },
   "exports": "./src/index.js",
   "type": "module",
-  "packageManager": "pnpm@10.17.0",
+  "packageManager": "bun@1.4.4",
   "publishConfig": {
     "access": "public"
   },
@@ -21,8 +21,8 @@
     "lint": "eslint . --fix",
     "format": "prettier --write .",
     "bump": "bumpp",
-    "bump:next": "pnpm bump --next",
-    "release": "pnpm publish --access public",
+    "bump:next": "bun run bump --next",
+    "release": "bun publish --access public",
     "coverage:lcov": "vitest run --coverage"
   },
   "devDependencies": {

@@ -107,8 +107,8 @@ Principles:
    `claude-sonnet-5-5`, configurable; `ANTHROPIC_API_KEY` from the environment.
 4. **"Save" semantics.** Recommended: write the files, and with `--git` also make one
    commit per accepted changeset (message = the change summary).
-5. **Package manager.** Recommended: pnpm (the scripts already call it). Delete
-   `bun.lockb` in M0.
+5. **Package manager.** Decided: bun (switched from pnpm on 2026-12-07; `bun.lock`,
+   `packageManager: bun@1.4.4`, CI uses `oven-sh/setup-bun`).
 
 ## 6. Spec index
 

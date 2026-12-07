@@ -9,7 +9,8 @@
 - Group 2 (valid EPUB): exporter fix (`319cee0`), epubcheck 5.4.0 gate in suite + CI (`8b0593d`)
 - Group 3 (CLI): `runCLI`, `src/bin.js`, exit codes, `exports` field (`8fc88b1`)
 - Group 4 (one codebase): legacy tree removed (`98027b1`), cover warning via `validateBook` (`10dcffe`)
-- Group 5: pnpm only + regenerated lockfile (`35282cf`), README + drift spec
+- Group 5: single package manager + lockfile, README + drift spec. Switched pnpm → bun afterwards
+  at the user's request (`bun.lock`, `packageManager: bun@1.4.4`, CI on `oven-sh/setup-bun`)
 - Suite 206/206, coverage 93%, exported fixture passes epubcheck with 0 errors / 0 warnings
 
 ## Remaining
@@ -24,8 +25,7 @@
 
 ## Open questions
 
-- CI hardening (outside M0): existing actions use mutable tags, DeepSource step pipes `curl | sh`,
-  CI pins pnpm 9.x while `packageManager` is pnpm 10.17.0 (pnpm 9 only warns)
+- CI hardening (outside M0): existing actions use mutable tags, DeepSource step pipes `curl | sh`
 
 ## Known broken
 

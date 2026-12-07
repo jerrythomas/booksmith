@@ -9,9 +9,9 @@ context: |
   The AI never writes files directly: every edit goes through a draft changeset that a human accepts.
   One render pipeline (src/render/) serves every output target; do not add a second renderer.
   Local-first: serve binds 127.0.0.1 by default; annotations live in <book>/.booksmith/; API key only from env.
-  Plain ESM JavaScript with JSDoc types, no TypeScript build step. Package manager is pnpm.
-  The legacy modules src/{book,epub,export,converter,parser,init,types}.js are being removed in M0;
-  do not add code to them.
+  Plain ESM JavaScript with JSDoc types, no TypeScript build step. Package manager is bun.
+  The legacy modules src/{book,epub,export,converter,parser,init,types}.js were removed in M0;
+  core code lives in src/core, formats in src/formats, shared helpers in src/utils.
 
 rules:
   specs:
@@ -25,7 +25,7 @@ rules:
 operations:
   apply:
     guidance:
-      - Run pnpm run test:ci and pnpm run lint before marking a task done
+      - Run bun run test:ci and bun run lint before marking a task done
       - Stage one concern per commit and check git diff --cached --stat before committing
   archive:
     guidance:
