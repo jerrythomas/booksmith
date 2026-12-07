@@ -15,9 +15,7 @@ export default {
 	 * @param {Object} options - Import options
 	 * @returns {Promise<Object>} - A Book object
 	 */
-	importBook: async (source, options = {}) => {
-		return importEpub(source, options)
-	},
+	importBook: (source, options = {}) => importEpub(source, options),
 
 	/**
 	 * Export a Book to EPUB format
@@ -27,7 +25,5 @@ export default {
 	 * @param {Object} options - Export options
 	 * @returns {Promise<string>} - Path to the output EPUB file
 	 */
-	exportBook: async (book, destination, options = {}) => {
-		return exportEpub(book, destination, options)
-	}
+	exportBook: (book, destination, options = {}) => exportEpub(book, destination, options)
 }

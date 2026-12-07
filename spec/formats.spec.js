@@ -1,8 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { importBook, exportBook, detectFormat, getSupportedFormats } from '../src/formats/index.js'
 import epubFormat from '../src/formats/epub/index.js'
-import path from 'path'
-import fs from 'fs'
 
 // Mock the format modules
 vi.mock('../src/formats/epub/index.js', () => ({
