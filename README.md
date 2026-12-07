@@ -48,8 +48,9 @@ my-book/
 └── cover.png
 ```
 
-Files are ordered by their numeric prefix. Each Markdown file may start with YAML front matter;
-its `title` names the chapter in the table of contents.
+Files are ordered by their numeric prefix. `book.json` is optional: without it the book title is
+the first heading of the root `README.md`, or the folder name. Each chapter's title is its front
+matter `title`, else its first `#` heading, else its file name (`03-chapter-one.md` → "Chapter one").
 
 ## Library API
 

@@ -27,6 +27,18 @@ export function firstHeading(markdown) {
 }
 
 /**
+ * Turns a file name stem into a readable title: separators become spaces and the first letter
+ * is capitalised (`chapter-one` → `Chapter one`).
+ *
+ * @param {string} stem - File name without numeric prefix and extension
+ * @returns {string} - Title
+ */
+export function humanise(stem) {
+	const words = stem.replace(/[-_]+/g, ' ').trim()
+	return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/**
  * Path of a directory entry relative to the book folder, with `/` separators.
  *
  * @param {string} source - Absolute book folder
@@ -66,7 +78,8 @@ async function readContents(source, items) {
 		items.map(async (item) => {
 			// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- item.file comes from readdir of the book folder
 			const { metadata, content } = await readMarkdownFile(path.join(source, item.file))
-			return { ...item, ...metadata, content }
+			const title = metadata.title ?? firstHeading(content) ?? humanise(item.title)
+			return { ...item, ...metadata, title, content }
 		})
 	)
 	return contents.sort(itemSorter).map((item, index) => ({ ...item, order: index + 1 }))

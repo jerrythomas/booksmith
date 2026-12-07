@@ -46,6 +46,32 @@ describe('loadFolder', () => {
 		})
 	})
 
+	describe('content titles', () => {
+		const titleOf = (book, file) => book.contents.find((item) => item.file === file).title
+
+		it('prefers the front matter title over the heading', async () => {
+			const book = await loadFolder(path.join('spec', 'fixtures', 'minimal'))
+			// front matter says 'The Beginning'; the heading says 'Beginning'
+			expect(titleOf(book, 'contents/03-chapters/03-chapter-1.md')).toBe('The Beginning')
+		})
+
+		it('uses the first heading when there is no front matter title', async () => {
+			const book = await loadFolder(DESIGN_DOCS)
+			expect(titleOf(book, '01-overview.md')).toBe('System Overview')
+			expect(titleOf(book, '02-architecture/01-data-flow.md')).toBe('Data Flow')
+		})
+
+		it('humanises the file name, without its numeric prefix, as a last resort', async () => {
+			fs.writeFileSync(path.join(tmp, '03-chapter-one.md'), 'Text without a heading.\n')
+			fs.writeFileSync(path.join(tmp, 'release_notes.md'), 'Also no heading.\n')
+
+			const book = await loadFolder(tmp)
+
+			expect(titleOf(book, '03-chapter-one.md')).toBe('Chapter one')
+			expect(titleOf(book, 'release_notes.md')).toBe('Release notes')
+		})
+	})
+
 	it('lets book.json metadata override the derived defaults', async () => {
 		fs.writeFileSync(path.join(tmp, 'README.md'), '# From Heading\n')
 		fs.writeFileSync(
