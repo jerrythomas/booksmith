@@ -6,6 +6,9 @@
  */
 
 import { JSDOM } from 'jsdom'
+import path from 'path'
+import { resolveHref, folderOf } from './package.js'
+import { humanise } from '../../utils.js'
 
 /**
  * Standard TOC structure returned by all parsing functions
@@ -331,4 +334,50 @@ export function parseNcxDocument(ncxContent) {
 	} catch {
 		return []
 	}
+}
+
+/** A TOC tree with hrefs resolved from `base` to archive paths (fragments kept). */
+function resolveEntries(entries, base, level = 1) {
+	return entries.map((entry) => {
+		const [, fragment] = String(entry.href ?? '').split('#')
+		const href = resolveHref(base, entry.href ?? '') + (fragment ? `#${fragment}` : '')
+		return {
+			title: entry.title,
+			href,
+			level,
+			children: resolveEntries(entry.children ?? [], base, level + 1)
+		}
+	})
+}
+
+/** A page's title for the spine fallback: its first heading, else its <title>, else its name. */
+function pageTitle(pkg, href) {
+	const html = pkg.files.get(href)?.toString('utf8') ?? ''
+	const document = new JSDOM(html, { contentType: 'application/xhtml+xml' }).window.document
+	const text = (selector) => document.querySelector(selector)?.textContent.trim()
+	const name = humanise(path.posix.basename(href).replace(/\.[^.]+$/, ''))
+	return [text('h1, h2, h3, h4, h5, h6'), text('title')].find(Boolean) ?? name
+}
+
+/** Reads a navigation file's TOC with one of the parsers, resolving its hrefs. */
+function fromNavigationFile(pkg, file, parse) {
+	if (!file || !pkg.files.has(file)) return []
+	return resolveEntries(parse(pkg.files.get(file).toString('utf8')), folderOf(file))
+}
+
+/**
+ * The book's table of contents: from the EPUB 3 navigation document, else the EPUB 2 NCX, else
+ * the spine (titled by each page's first heading or <title>).
+ *
+ * @param {{ files: Map<string, Buffer> }} pkg - Package from readPackage
+ * @param {{ nav: string|null, ncx: string|null, spine: string[] }} opf - From parseOpf
+ * @returns {Array<{ title: string, href: string, level: number, children: Array }>} - Entries;
+ *   hrefs are archive paths, with `#fragment` when an entry points into a file
+ */
+export function extractTocFromEpub(pkg, opf) {
+	const nav = fromNavigationFile(pkg, opf.nav, parseNavDocument)
+	if (nav.length) return nav
+	const ncx = fromNavigationFile(pkg, opf.ncx, parseNcxDocument)
+	if (ncx.length) return ncx
+	return opf.spine.map((href) => ({ title: pageTitle(pkg, href), href, level: 1, children: [] }))
 }

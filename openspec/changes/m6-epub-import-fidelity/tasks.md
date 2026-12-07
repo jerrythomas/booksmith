@@ -13,7 +13,7 @@ Prerequisites: M0 archived (NCX parser, green suite); M1 loader and slugger avai
 Note from M1: semgrep flags `path.join(opfDir, href)` in today's `import.js`; it only builds zip
 entry names, but the rewrite should resolve hrefs with `path.posix` and reject `..` escapes.
 
-- [ ] 2.1 Implement `extractTocFromEpub` with the nav → NCX → spine fallback; verify: spec covers all three sources and returns the same tree shape
+- [x] 2.1 Implement `extractTocFromEpub` with the nav → NCX → spine fallback; verify: spec covers all three sources and returns the same tree shape
 
 ## 3. HTML → Markdown
 
