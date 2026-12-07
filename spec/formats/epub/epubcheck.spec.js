@@ -3,6 +3,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { loadBook } from '../../../src/core/io.js'
+import { validateBook } from '../../../src/core/book.js'
 import { exportEpub } from '../../../src/formats/epub/export.js'
 import { ensureEpubcheck, runEpubcheck } from '../../../scripts/epubcheck.js'
 
@@ -32,6 +33,15 @@ describe('exported EPUBs pass epubcheck', () => {
 		const book = await loadBook(DESIGN_DOCS)
 		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'design-docs.epub')))
 
+		expect(report.errors).toEqual([])
+	}, 60_000)
+
+	it("builds this repository's own docs/ folder: no broken links, no epubcheck errors", async () => {
+		const book = await loadBook('docs')
+		const links = validateBook(book).warnings.filter((warning) => warning.type === 'link')
+		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'docs.epub')))
+
+		expect(links).toEqual([])
 		expect(report.errors).toEqual([])
 	}, 60_000)
 })

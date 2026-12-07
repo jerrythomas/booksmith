@@ -32,6 +32,7 @@
 - [x] 4.2 `validate` reports broken links and missing assets
 - [x] 4.3 CLI `build <folder> --epub <file>`; `export` becomes an alias
       (`export` keeps its own flags and is documented as the older form)
-- [ ] 4.4 Acceptance: build this repo's `docs/` to EPUB in CI
+- [x] 4.4 Acceptance: build this repo's `docs/` to EPUB in CI
+      (`spec/formats/epub/epubcheck.spec.js`: 0 broken links, 0 epubcheck errors)
 - [ ] 4.5 Spec + impl lossless save: `saveBook` writes only user front matter and non-default
       `book.json` fields; `clean` in place on an already-clean book changes no bytes (found during M0)

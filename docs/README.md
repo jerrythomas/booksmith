@@ -164,4 +164,4 @@ The primary objectives of Booksmith are:
 4. **Content Analysis**: Prepare content for AI analysis through structured extraction
 5. **Publishing Workflow**: Streamline the process from content creation to publication
 
-For additional information or to contribute to the project, please visit the main [README](../README.md).
+For additional information or to contribute to the project, please visit the main [README](https://github.com/jerrythomas/booksmith#readme).
