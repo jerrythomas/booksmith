@@ -1,6 +1,6 @@
 # Checkpoint
 
-**Slice:** M4 AI chat editing (Muse) — 7/19 tasks: change pipeline done; agent next
+**Slice:** M4 AI chat editing (Muse) — 16/19 tasks: pipeline and agent done; UI next
 **Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07
 
 ## Done
@@ -10,19 +10,19 @@
 
 ## Remaining
 
-- M4 provider decided: Muse via Meta's Model API, Anthropic Messages format at
-  `https://api.meta.ai`, Bearer `MUSE_API_KEY` (user keeps it in the ignored `.env`), model
-  `muse-spark-1.3`; chat disabled without the key. WebLLM deferred.
-- M4 done: 1.1–1.7 (`resolveInRoot`, changesets, preview over a temp copy, decisions,
-  conflict-checked atomic save + history + annotation resolve, `--git` commit, undo,
-  `changes list|show|undo`). Monotonic ULIDs.
-- M4 next: 2.1 tools, 2.2 agent loop (mocked Messages client), 2.3 prompt/scope, 2.4 budget +
-  key handling (read only MUSE_API_KEY/BOOKSMITH_MODEL from `.env`), 2.5 `booksmith ai`,
-  2.6 endpoints + notice + SVG sanitise, 2.7 live smoke test; 3.1–3.3 UI.
+- Muse via Meta's Model API (Messages at `https://api.meta.ai`, Bearer key, `muse-spark-1.3`).
+  Key: `MUSE_API_KEY` or `META_API_KEY` (env, else only those names from `.env`, which is
+  ignored by git). Live check: `bun run smoke:muse` passed.
+- Done: 1.1–1.7 change pipeline; 2.1–2.7 tools, agent loop, prompt/scope/resolves, config and
+  budget, `booksmith ai`, chat/changeset API (`src/serve/chat.js`, 503 without key, data
+  notice, shared guard), unsafe SVG refused (not rewritten), live smoke test.
+- Next: 3.1 chat panel (lazy chunk, streaming, scope chips, review toggle, disabled hint),
+  3.2 diff review (rendered + source, accept/reject, Save), 3.3 Playwright with a mocked Muse
+  (needs a MUSE base-URL override so the spawned preview can use a fake Messages server).
 
 ## Next command
 
-`openspec-apply-change m4-ai-chat-editing` (task 2.1), tests first in `spec/ai/`.
+`openspec-apply-change m4-ai-chat-editing` (task 3.1), browser tests first.
 
 ## Open questions
 
