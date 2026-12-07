@@ -5,7 +5,7 @@ Prerequisites: M0 archived (NCX parser, green suite); M1 loader and slugger avai
 ## 1. Fixtures
 
 - [x] 1.0 Reproduce first: an unmocked spec importing `spec/fixtures/extract/minimal.epub` through `importBook`; it fails today with `Cannot read properties of undefined (reading 'metadata')` because `convertXmlToJson` (xml2js `explicitRoot: false`) drops the `package` root that `convertOpfToMetadata` reads, and the OPF spec mocks that shape; verify: spec red, then green after the fix
-- [ ] 1.1 Add small hand-written EPUB fixtures built in a test helper from XHTML strings (nested TOC, fragment TOC, NCX-only, duplicate asset names, footnotes, messy publisher markup); verify: helper spec builds each and `extractEpub` reads it
+- [x] 1.1 Add small hand-written EPUB fixtures built in a test helper from XHTML strings (nested TOC, fragment TOC, NCX-only, duplicate asset names, footnotes, messy publisher markup); verify: helper spec builds each and `extractEpub` reads it
 - [ ] 1.2 Treat the archive as untrusted: hrefs resolved with `path.posix` inside the package (escapes rejected), entry/size caps (10,000 entries, 100 MB each, 512 MB total), output paths through `resolveInRoot`; verify: escape and zip-bomb specs
 
 ## 2. TOC resolution
