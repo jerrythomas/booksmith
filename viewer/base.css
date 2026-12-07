@@ -149,3 +149,69 @@ article {
     break-inside: avoid;
   }
 }
+
+/* --- diagram lightbox --- */
+
+[data-zoomable] {
+  cursor: zoom-in;
+}
+
+.lightbox {
+  width: 95vw;
+  height: 90vh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.lightbox::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.lightbox-toolbar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.lightbox-toolbar button {
+  min-width: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  background: var(--paper);
+}
+
+.lightbox-viewport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.lightbox-viewport:active {
+  cursor: grabbing;
+}
+
+[data-lightbox-stage] {
+  transform-origin: 0 0;
+}
+
+[data-lightbox-stage] :where(svg, img) {
+  display: block;
+  width: min(56rem, 85vw);
+  height: auto;
+  max-height: 75vh;
+  background: white;
+}

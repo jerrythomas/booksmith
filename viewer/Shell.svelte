@@ -4,6 +4,8 @@
 	import Breadcrumb from './Breadcrumb.svelte'
 	import Pager from './Pager.svelte'
 	import Search from './Search.svelte'
+	import Lightbox from './Lightbox.svelte'
+	import { zoomableDiagrams, diagramFor } from './diagrams.js'
 	import { trackSections } from './sections.js'
 	import { onMount } from 'svelte'
 	import { commands, vibe } from '@rokkit/states'
@@ -29,12 +31,23 @@
 	let searchOpen = $state(false)
 	let activeSection = $state(null)
 	let mounted = $state(false)
+	let diagram = $state(null)
+	let article = $state()
 	// the server cannot know the reader's theme (viewer/theme.js applies it before paint), so the
 	// toggle's state is only claimed once running in the browser
 	const dark = $derived(mounted && vibe.mode === 'dark')
 
 	onMount(() => trackSections((id) => (activeSection = id)))
 	onMount(() => (mounted = true))
+	onMount(() => zoomableDiagrams(article))
+
+	function openDiagram(event) {
+		if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return
+		const found = diagramFor(event.target)
+		if (!found) return
+		event.preventDefault()
+		diagram = found
+	}
 
 	onMount(() =>
 		commands.registerMany([
@@ -84,7 +97,16 @@
 		</aside>
 		<main id="content" tabindex="-1" class="layout-main min-w-0">
 			<Breadcrumb crumbs={breadcrumb} />
-			<article class="prose max-w-none mt-4">{@html html}</article>
+			<!-- diagrams in the article are made focusable after hydration (see diagrams.js) -->
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+			<article
+				bind:this={article}
+				class="prose max-w-none mt-4"
+				onclick={openDiagram}
+				onkeydown={openDiagram}
+			>
+				{@html html}
+			</article>
 			<Pager {prev} {next} />
 		</main>
 		<aside class="layout-outline" data-chrome>
@@ -96,3 +118,4 @@
 <svelte:body use:themable={{ theme: vibe }} />
 
 <Search bind:open={searchOpen} />
+<Lightbox bind:diagram />

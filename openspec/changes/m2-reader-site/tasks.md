@@ -29,7 +29,8 @@
 - [x] 3.4 Theme toggle (Rokkit skins, light/dark), print CSS, 400 px layout, keyboard nav
       (pre-paint theme script, system preference until the reader chooses, skip link; verify:
       e2e/layout.e2e.js, including text contrast ≥ 7:1 in both themes)
-- [ ] 3.5 SVG lightbox with zoom/pan
+- [x] 3.5 SVG lightbox with zoom/pan (inline SVG and SVG images; wheel/drag/buttons/keys; focus
+      returns to the diagram; verify: e2e/lightbox.e2e.js)
 - [ ] 3.6 Playwright smoke: open, navigate, search, deep link
 
 ## 4. Serve

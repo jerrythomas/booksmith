@@ -47,6 +47,24 @@ enhances them.
 - **GIVEN** a built page loaded with scripts disabled
 - **THEN** the article body, the TOC links and the prev/next links are present and navigable
 
+### Requirement: Diagram lightbox
+
+Diagrams in an article (inline SVG and SVG images) SHALL open in a lightbox where the reader can
+zoom and pan, by pointer and by keyboard. Closing it SHALL return focus to the diagram.
+
+#### Scenario: Zoom and pan a diagram
+
+- **GIVEN** the Data Flow page with its service diagram
+- **WHEN** the reader clicks the diagram, or focuses it and presses Enter
+- **THEN** a dialog named after the diagram shows it
+- **AND** the wheel or `+`/`-` zoom it, dragging or the arrow keys pan it, and `0` resets it
+
+#### Scenario: Close returns to the page
+
+- **GIVEN** a diagram open in the lightbox
+- **WHEN** the reader presses Escape
+- **THEN** the dialog closes and focus is back on the diagram
+
 ### Requirement: Live preview server
 
 `booksmith serve <folder>` SHALL serve the site at `http://127.0.0.1:<port>`, rebuild the
