@@ -1,6 +1,7 @@
 /**
  * XHTML from an EPUB to GitHub-flavoured Markdown with turndown: headings, emphasis, links,
  * lists, tables, code, block quotes, images and figures, with EPUB footnotes as GFM footnotes.
+ * Publisher markup is normalised first (emphasis by class or style, runs of line breaks).
  * Markup with no Markdown equivalent is kept as HTML, passed through the M1 sanitiser; scripts,
  * styles and embedded documents are dropped. Links and images can be rewritten as they are
  * converted (to the imported file layout).
@@ -47,10 +48,13 @@ const UNSAFE_URL = /^\s*(javascript|vbscript|data):/i
 const NOTE_TYPES = ['footnote', 'endnote', 'rearnote']
 const NOTE_ROLES = ['doc-footnote', 'doc-endnote']
 
-/** A DOM element holding a private copy of the content. */
+/**
+ * A private copy of the content in an HTML document. Elements from XHTML (XML) documents are
+ * re-parsed as HTML: turndown recognises block elements by their upper-case HTML names.
+ */
 function rootOf(input) {
-	if (typeof input !== 'string') return input.cloneNode(true)
-	return new JSDOM(`<!doctype html><body>${input}</body>`).window.document.body
+	const html = typeof input === 'string' ? input : input.innerHTML
+	return new JSDOM(`<!doctype html><body>${html}</body>`).window.document.body
 }
 
 const epubTypes = (element) => (element.getAttribute('epub:type') ?? '').split(/\s+/)
@@ -123,6 +127,62 @@ function service(options) {
 	return turndown
 }
 
+const ITALIC = /^(i|it|italic|italics|em|emph|emphasis)$/i
+const BOLD = /^(b|bold|strong)$/i
+const ITALIC_STYLE = /font-style\s*:\s*italic/i
+const BOLD_STYLE = /font-weight\s*:\s*(bold|[6-9]00)/i
+
+const EMPHASIS = [
+	['em', ITALIC, ITALIC_STYLE],
+	['strong', BOLD, BOLD_STYLE]
+]
+
+/** The emphasis a publisher's span means by its class or inline style, if any. */
+function emphasisOf(span) {
+	const classes = [...span.classList]
+	const style = span.getAttribute('style') ?? ''
+	const means = ([, name, css]) => classes.some((value) => name.test(value)) || css.test(style)
+	return EMPHASIS.find(means)?.[0] ?? null
+}
+
+/** The next sibling that is not whitespace-only text. */
+function nextMeaningful(node) {
+	let next = node.nextSibling
+	while (next && next.nodeType === 3 && !next.data.trim()) next = next.nextSibling
+	return next
+}
+
+/** Replaces spans that mean emphasis with <em> or <strong>. */
+function emphasise(root) {
+	for (const span of [...root.querySelectorAll('span')]) {
+		const tag = emphasisOf(span)
+		if (!tag) continue
+		const element = root.ownerDocument.createElement(tag)
+		element.append(...span.childNodes)
+		span.replaceWith(element)
+	}
+}
+
+const isBreak = (node) => node?.nodeName.toLowerCase() === 'br'
+
+/** Collapses runs of line breaks to one. */
+function collapseBreaks(root) {
+	for (const br of root.querySelectorAll('br')) {
+		while (br.isConnected && isBreak(nextMeaningful(br))) nextMeaningful(br).remove()
+	}
+}
+
+/**
+ * Normalises publisher markup: spans that mean emphasis by class or inline style become <em> or
+ * <strong>, and runs of line breaks collapse to one.
+ *
+ * @param {Element} root - Content (changed in place)
+ */
+function normalise(root) {
+	emphasise(root)
+	collapseBreaks(root)
+}
+
 /**
  * Takes the footnotes out of the content and marks their references, returning the notes.
  *
@@ -162,6 +222,7 @@ function definition(turndown, { label: name, element }) {
 export function htmlToMarkdown(input, options) {
 	const root = rootOf(input)
 	const turndown = service(options)
+	normalise(root)
 	const notes = extractFootnotes(root)
 	const body = turndown.turndown(root).trim()
 	return [body, ...notes.map((note) => definition(turndown, note))].filter(Boolean).join('\n\n')

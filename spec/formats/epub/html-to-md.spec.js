@@ -124,3 +124,45 @@ describe('HTML with no plain Markdown equivalent', () => {
 		expect(md(html)).toBe('Hi\n\nClicked.\n\nbad link')
 	})
 })
+
+describe('messy publisher markup', () => {
+	it.each([
+		[
+			'italic classes',
+			'<p>A <span class="i">styled</span> and <span class="calibre italic">another</span> word.</p>',
+			'A *styled* and *another* word.'
+		],
+		['bold classes', '<p>A <span class="bold">strong</span> claim.</p>', 'A **strong** claim.'],
+		[
+			'inline styles',
+			'<p><span style="font-style: italic">tilted</span> and <span style="font-weight:700">heavy</span></p>',
+			'*tilted* and **heavy**'
+		],
+		['runs of line breaks', '<p>Line one<br/><br/><br/>Line two</p>', 'Line one  \nLine two'],
+		[
+			'empty paragraphs',
+			'<p>One.</p><p>&nbsp;</p><p class="blank"> </p><p>Two.</p>',
+			'One.\n\nTwo.'
+		]
+	])('normalises %s', (_name, html, expected) => {
+		expect(md(html)).toBe(expected)
+	})
+
+	it('leaves classes that do not mean emphasis alone', () => {
+		expect(
+			md('<p>An <span class="smallcaps">acronym</span> and <span class="item">item</span>.</p>')
+		).toBe('An acronym and item.')
+	})
+
+	it('cleans the messy-markup fixture chapter', async () => {
+		const { readPackage } = await import('../../../src/formats/epub/package.js')
+		const { SCENARIOS } = await import('../../helpers/epub.js')
+		const html = readPackage(SCENARIOS.messyMarkup()).files.get('OEBPS/ch1.xhtml').toString()
+		const { JSDOM } = await import('jsdom')
+		const body = new JSDOM(html, {
+			contentType: 'application/xhtml+xml'
+		}).window.document.querySelector('body')
+
+		expect(md(body)).toBe('# Chapter 1\n\nA *styled* paragraph.\n\nAnother one.\n\nClicked.')
+	})
+})
