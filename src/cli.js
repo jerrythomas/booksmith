@@ -7,7 +7,7 @@ import pkg from '../package.json' with { type: 'json' }
 
 import { createBook, validateBook, cleanBook } from './core/book.js'
 import { saveBook, loadBook } from './core/io.js'
-import { importBook, exportBook, getSupportedFormats } from './formats/index.js'
+import { importBook, writeImportedBook, exportBook, getSupportedFormats } from './formats/index.js'
 import { startPreview, remoteHostWarning } from './serve/preview.js'
 import { resolveAuthor, gitUserName } from './review/author.js'
 import { exportPacket, listAnnotations } from './review/commands.js'
@@ -31,13 +31,14 @@ async function init(opts) {
 /**
  * Imports a book from a supported format into a book folder.
  *
- * @param {{ source: string, output: string, format?: string }} opts - CLI options
+ * @param {{ source: string, output: string, format?: string, force?: boolean }} opts - CLI options;
+ *   `force` imports into a folder that already has files
  */
 async function importCommand(opts) {
-	console.log(`Importing ${opts.source}...`)
 	const book = await importBook(opts.source, { format: opts.format })
-	await saveBook(book, opts.output)
-	console.log(`Book imported to ${opts.output}`)
+	await writeImportedBook(book, opts.output, { force: Boolean(opts.force) })
+	for (const warning of book.warnings ?? []) console.warn(`Warning: ${warning}`)
+	console.log(`Imported ${book.metadata.title} (${book.contents.length} pages) to ${opts.output}`)
 }
 
 /**
@@ -164,6 +165,23 @@ function formats() {
 }
 
 /**
+ * Registers `booksmith import`.
+ *
+ * @param {import('sade').Sade} prog - Program to extend
+ */
+function registerImportCommand(prog) {
+	prog
+		.command('import')
+		.option('-s, --source', 'Source file to import')
+		.option('-o, --output', 'Output directory', './book')
+		.option('-f, --format', 'Source format (auto-detected if not specified)')
+		.option('--force', 'Import into a folder that already has files')
+		.describe('Import a book from a supported format (EPUB 2 or 3)')
+		.example('import -s mybook.epub -o ./my-book')
+		.action(importCommand)
+}
+
+/**
  * Registers the commands that create or convert books.
  *
  * @param {import('sade').Sade} prog - Program to extend
@@ -182,15 +200,6 @@ function registerConversionCommands(prog) {
 		.option('-f, --folder', 'Folder to initialize the project in', '.')
 		.describe('Initialize a new book project')
 		.action(init)
-
-	prog
-		.command('import')
-		.option('-s, --source', 'Source file to import')
-		.option('-o, --output', 'Output directory', './book')
-		.option('-f, --format', 'Source format (auto-detected if not specified)')
-		.describe('Import a book from a supported format')
-		.example('import -s mybook.epub -o ./my-book')
-		.action(importCommand)
 
 	prog
 		.command('export')
@@ -349,6 +358,7 @@ function registerReviewCommands(prog) {
 function createProgram() {
 	const prog = sade('booksmith').version(pkg.version)
 	registerConversionCommands(prog)
+	registerImportCommand(prog)
 	registerPreviewCommands(prog)
 	registerMaintenanceCommands(prog)
 	registerReviewCommands(prog)

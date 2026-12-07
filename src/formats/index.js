@@ -118,3 +118,6 @@ export default {
 	detectFormat,
 	getSupportedFormats
 }
+
+/** Writes an imported book as a folder (refusing a non-empty folder unless forced). */
+export { writeImportedBook } from './epub/import.js'

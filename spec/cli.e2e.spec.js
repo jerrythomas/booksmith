@@ -172,7 +172,9 @@ describe('booksmith CLI (end to end)', () => {
 			const { url, output } = await started
 
 			expect(output()).toContain('Serving Payments Platform at http://127.0.0.1:')
-			await expect.poll(output).toContain('Chat is off: Set MUSE_API_KEY before running booksmith serve')
+			await expect
+				.poll(output)
+				.toContain('Chat is off: Set MUSE_API_KEY before running booksmith serve')
 			const page = await fetch(new URL('/01-overview/', url))
 			expect(page.status).toBe(200)
 
@@ -232,6 +234,57 @@ describe('booksmith CLI (end to end)', () => {
 				await exited
 			}
 		}, 20_000)
+	})
+
+	describe('import', () => {
+		const MINIMAL = path.join('spec', 'fixtures', 'extract', 'minimal.epub')
+
+		it('imports an EPUB into a folder the loader reads', async () => {
+			const out = path.join(tmp, 'imported')
+
+			const code = await runCLI([
+				'node',
+				'booksmith',
+				'import',
+				'--source',
+				MINIMAL,
+				'--output',
+				out
+			])
+
+			expect(code).toBe(0)
+			expect(fs.existsSync(path.join(out, 'book.json'))).toBe(true)
+			expect(stdout).toHaveBeenCalledWith(`Imported Test Book (6 pages) to ${out}`)
+		})
+
+		it('refuses a folder that already has files unless --force', async () => {
+			const out = path.join(tmp, 'docs')
+			fs.mkdirSync(out)
+			fs.writeFileSync(path.join(out, 'notes.md'), '# Notes\n')
+
+			expect(
+				await runCLI(['node', 'booksmith', 'import', '--source', MINIMAL, '--output', out])
+			).toBe(1)
+			expect(stderr).toHaveBeenCalledWith(
+				`Error: ${out} is not empty; use --force to import into it anyway`
+			)
+			expect(fs.readdirSync(out)).toEqual(['notes.md'])
+
+			process.exitCode = undefined
+			expect(
+				await runCLI([
+					'node',
+					'booksmith',
+					'import',
+					'--source',
+					MINIMAL,
+					'--output',
+					out,
+					'--force'
+				])
+			).toBe(0)
+			expect(fs.readFileSync(path.join(out, 'notes.md'), 'utf8')).toBe('# Notes\n')
+		})
 	})
 
 	it('init creates a book.json folder that the loader accepts', async () => {

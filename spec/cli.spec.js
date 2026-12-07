@@ -113,13 +113,14 @@ describe('CLI Module', () => {
 			expect(exitCode).toBe(0)
 
 			expect(formats.importBook).toHaveBeenCalledWith('book.epub', expect.any(Object))
-			expect(io.saveBook).toHaveBeenCalledWith(
+			expect(formats.writeImportedBook).toHaveBeenCalledWith(
 				expect.objectContaining({
 					metadata: expect.any(Object)
 				}),
-				'./output'
+				'./output',
+				{ force: false }
 			)
-			expect(console.log).toHaveBeenCalledWith(expect.stringContaining('imported'))
+			expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Imported .* to \.\/output$/))
 		})
 
 		it('should handle import errors', async () => {
