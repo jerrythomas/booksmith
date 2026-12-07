@@ -53,6 +53,7 @@
 
 ## 5. Housekeeping
 
-- [ ] 5.1 Delete `bun.lockb`; add `"packageManager": "pnpm@…"`
-- [ ] 5.2 README: real commands (`init/import/export/validate/clean/formats`) and an accurate
-      status table
+- [x] 5.1 Delete `bun.lockb`; add `"packageManager": "pnpm@…"` (35282cf; `pnpm-lock.yaml` was
+      stale and failed a frozen install, so it was regenerated in the same commit)
+- [x] 5.2 README: real commands (`init/import/export/validate/clean/formats`) and an accurate
+      status table (`spec/docs.spec.js` fails if the README documents a command the CLI lacks)

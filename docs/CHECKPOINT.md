@@ -1,34 +1,34 @@
 # Checkpoint
 
 **Slice:** M0 — stabilize the pipeline (`openspec/changes/m0-stabilize-pipeline`)
-**Branch:** `feature/restructure` · updated 2026-12-07 · 18/20 tasks
+**Branch:** `feature/restructure` · updated 2026-12-07 · 20/20 tasks — ready for review/archive
 
 ## Done
 
-- Group 1 (green baseline) 1.1–1.5: NCX parser (`0c709fa`), fixtures read-only (`f692739`)
-- Group 2 (valid EPUB) 2.1–2.7: exporter fix (`319cee0`); epubcheck 5.4.0 gate in the suite and CI.
-  Exported fixture: 0 errors, 0 warnings.
-- Group 3 (CLI) 3.1–3.3: `runCLI` + `src/bin.js`, exit codes, `exports` field; packed-install
-  check passed.
-- Group 4 (one codebase) 4.1–4.3: legacy tree removed (`98027b1`); missing cover now reported by
-  `validateBook` instead of console logging. Suite 199/199, coverage 93%.
+- Group 1 (green baseline): NCX parser (`0c709fa`), fixtures read-only (`f692739`)
+- Group 2 (valid EPUB): exporter fix (`319cee0`), epubcheck 5.4.0 gate in suite + CI (`8b0593d`)
+- Group 3 (CLI): `runCLI`, `src/bin.js`, exit codes, `exports` field (`8fc88b1`)
+- Group 4 (one codebase): legacy tree removed (`98027b1`), cover warning via `validateBook` (`10dcffe`)
+- Group 5: pnpm only + regenerated lockfile (`35282cf`), README + drift spec
+- Suite 206/206, coverage 93%, exported fixture passes epubcheck with 0 errors / 0 warnings
 
 ## Remaining
 
-- Group 5: drop `bun.lockb`, `packageManager`, README commands
+- None in M0. Success measures to confirm before `openspec archive m0-stabilize-pipeline`:
+  CI green on push (needs the branch pushed — not done), epubcheck step runs in CI
 
 ## Next command
 
-`OPENSPEC_TELEMETRY=0 openspec instructions apply --change m0-stabilize-pipeline --json`
-then task 5.1 (delete `bun.lockb`, add `packageManager`).
+`git push -u origin feature/restructure` (after review), watch CI, then
+`OPENSPEC_TELEMETRY=0 openspec archive m0-stabilize-pipeline`; next slice M1 (`openspec-apply-change m1-folder-as-book`).
 
 ## Open questions
 
-- CI workflow hardening (outside M0): existing actions use mutable tags and the DeepSource step
-  pipes `curl | sh`. New epubcheck steps are SHA-pinned.
+- CI hardening (outside M0): existing actions use mutable tags, DeepSource step pipes `curl | sh`,
+  CI pins pnpm 9.x while `packageManager` is pnpm 10.17.0 (pnpm 9 only warns)
 
 ## Known broken
 
-- Raw HTML in Markdown passes into the EPUB unsanitized (sanitizer arrives with M1)
-- Lint: 23 errors repo-wide (baseline 62), all in files outside M0: `formats/epub/import.js`
-  (M6 rewrites it), `core/io.js`, `formats/index.js`, `formats/epub/index.js` and two specs
+- `clean` in place injects loader fields into Markdown front matter (M1 task 4.5)
+- Raw HTML in Markdown passes into the EPUB unsanitized (M1 sanitizer)
+- Lint: 23 errors repo-wide (baseline 62), all in files M0 did not touch

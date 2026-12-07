@@ -3,95 +3,94 @@
 [![Test Coverage][coverage_badge]][coverage_url]
 [![Maintainability][maintainability_badge]][maintainability_url]
 
-Booksmith is a versatile library and command-line tool designed to convert books between various formats using a simplified markdown folder structure as an intermediate representation.
+Booksmith turns a folder of Markdown files into an EPUB, and is growing into a reader and review
+workbench for Markdown + SVG documents (design docs, books, stories). See the
+[roadmap](docs/roadmap.md) for where it is heading.
 
-## Quick Start
+## Quick start
 
 ```bash
 # Install
-npm install -g booksmith
+pnpm add -g booksmith
 
-# Initialize a new book project
-booksmith init --folder my-new-book
+# Create a new book project (writes book.json)
+booksmith init --folder my-book
 
-# Import from EPUB to Markdown
-booksmith import --source book.epub --output ./markdown-book
+# Build an EPUB from a book folder
+booksmith export --source ./my-book --output ./my-book.epub
 
-# Compile a Markdown folder to EPUB
-booksmith compile --format epub --input ./my-book --output ./my-book.epub
+# Check a book folder for problems (exits 1 when the book is invalid)
+booksmith validate --source ./my-book
 ```
 
-## Usage
-
-### Command Line Interface
+## Commands
 
 ```bash
-# Validate and inspect a book
-booksmith inspect --source book.epub
-
-# Clean up a messy EPUB
-booksmith clean --source book.epub --output ./clean-book
-
-# Preview book locally in a web browser (in progress)
-booksmith serve --source ./my-book --port 3000
+booksmith init --folder <dir>                      # new book project with book.json
+booksmith export --source <dir> --output <file>    # build an EPUB (format from the extension or --format)
+booksmith validate --source <dir>                  # report missing titles, content, cover image
+booksmith clean --source <dir> --output <dir>      # trim metadata, fill missing titles, tidy blank lines
+booksmith import --source <file.epub> --output <dir>  # EPUB to a Markdown folder (text only for now)
+booksmith formats                                  # list import and export formats
 ```
 
-### API Usage
+Every command exits with code 1 and prints `Error: <message>` to stderr when it fails.
 
-Booksmith provides a fluent API for programmatic book manipulation:
+## Book folder layout
+
+```
+my-book/
+├── book.json            # { "metadata": { "title": "...", "author": "...", "cover": "cover.png" } }
+├── contents/
+│   ├── 01-preface.md
+│   ├── 02-introduction.md
+│   └── 03-chapters/
+│       ├── 01-chapter-1.md
+│       └── 02-chapter-2.md
+├── style.css            # any other file is packaged as an asset
+└── cover.png
+```
+
+Files are ordered by their numeric prefix. Each Markdown file may start with YAML front matter;
+its `title` names the chapter in the table of contents.
+
+## Library API
 
 ```javascript
-import { book } from 'booksmith'
+import { loadBook, exportBook, validateBook, importBook, saveBook } from 'booksmith'
 
-// Create an EPUB from a folder of Markdown files
-await book().from('./my-book').bundle({ format: 'epub' }).to('./my-book.epub')
+const book = await loadBook('./my-book')
+const { isValid, issues, warnings } = validateBook(book)
+await exportBook(book, './my-book.epub', { format: 'epub' })
 
-// Extract Markdown from an EPUB
-await book().from('./book.epub').extract().to('./markdown-book')
-
-// Validate an EPUB
-const results = await book().from('./book.epub').validate({ strict: true }).getBook().validate()
-
-// Clean up a book and convert to Gitbook format
-await book().from('./messy-book.epub').clean().bundle({ format: 'gitbook' }).to('./clean-gitbook')
+const imported = await importBook('./other.epub')
+await saveBook(imported, './other-book')
 ```
 
-## Project Status
+`runCLI(argv)` is also exported to run the command line in-process; it resolves to the exit code.
 
-Legend:
-- ✅ Complete
-- 🚧 In Progress
-- ⬜ Planned
+## Status
 
-Current status:
-- ✅ `init`: Initialize a new book project
-- ✅ `compile`: Compile book to EPUB/Gitbook format
-- 🚧 `import`: Import from EPUB to Markdown structure
-- 🚧 `serve`: Preview book locally in a web browser
-- 🚧 `clean`: Clean and fix formatting issues
-- ✅ `inspect`: Validate and inspect book content
+| Feature                                   | State                                                         |
+| ----------------------------------------- | ------------------------------------------------------------- |
+| `init`, `validate`, `formats`             | ✅ working                                                    |
+| `export` to EPUB 3                        | ✅ working, validated with W3C epubcheck in the tests         |
+| `clean`                                   | ⚠️ rewrites front matter in place; use `--output` (fix in M1) |
+| `import` from EPUB                        | 🚧 text only; formatting-preserving import is M6              |
+| Any Markdown folder without `book.json`   | ⬜ planned (M1)                                               |
+| Reader site with TOC, search, live reload | ⬜ planned (M2)                                               |
+| Review comments and AI-assisted editing   | ⬜ planned (M3, M4)                                           |
 
-### Supported Formats
+Milestones are described in [docs/roadmap.md](docs/roadmap.md) and specified as OpenSpec changes
+under [openspec/changes](openspec/changes).
 
-**Import From**:
-- ✅ EPUB
-- ⬜ DOCX
-- ⬜ PDF
-- ⬜ GitBook
+## Development
 
-**Export To**:
-- ✅ EPUB
-- ⬜ GitBook
-
-## Documentation
-
-For comprehensive documentation, please see the [docs](docs/README.md) folder:
-
-- [Complete Overview](docs/README.md)
-- [Book Structure](docs/README.md#book-structure)
-- [Requirements](docs/requirements.md)
-- [Code Organization](docs/structure.md)
-- [Implementation Plan](docs/plan.md)
+```bash
+pnpm install
+pnpm test:ci     # vitest, including an epubcheck run (needs Java 11+)
+pnpm lint
+```
 
 ## License
 
