@@ -166,3 +166,16 @@ describe('messy publisher markup', () => {
 		expect(md(body)).toBe('# Chapter 1\n\nA *styled* paragraph.\n\nAnother one.\n\nClicked.')
 	})
 })
+
+describe('XHTML input', () => {
+	it('keeps self-closing anchors from swallowing the text after them', async () => {
+		const { JSDOM } = await import('jsdom')
+		const xhtml =
+			'<html xmlns="http://www.w3.org/1999/xhtml"><body><p><a id="p5"/>Page five starts here.</p><div>Next block.</div></body></html>'
+		const body = new JSDOM(xhtml, {
+			contentType: 'application/xhtml+xml'
+		}).window.document.querySelector('body')
+
+		expect(md(body)).toBe('Page five starts here.\n\nNext block.')
+	})
+})

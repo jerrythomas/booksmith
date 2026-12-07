@@ -24,7 +24,7 @@ entry names, but the rewrite should resolve hrefs with `path.posix` and reject `
 ## 4. Output planning and splitting
 
 - [x] 4.1 `planOutput`: numbered folders and files from the TOC, `README.md` for parent text; verify: spec for the nested-TOC scenario paths
-- [ ] 4.2 Fragment splitting on the DOM; verify: spec for the two-anchor scenario plus the text-conservation invariant
+- [x] 4.2 Fragment splitting on the DOM; verify: spec for the two-anchor scenario plus the text-conservation invariant
 - [ ] 4.3 Link map `href#id → path.md#slug` using the M1 slugger, with nearest-heading fallback and warnings for unresolved links; verify: cross-chapter link spec
 
 ## 5. Assets and metadata

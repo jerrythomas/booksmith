@@ -1,0 +1,146 @@
+/**
+ * Splitting the book's pages along its table of contents. Each page is parsed once as XHTML (so
+ * self-closing anchors like <a id="p5"/> keep their meaning) and cut with DOM ranges: an entry
+ * gets the content from the block holding its anchor to the next anchor in reading order.
+ * Content before the first anchor, and pages the TOC never mentions, go to the entry before
+ * them, so no text is lost or duplicated.
+ */
+import { JSDOM } from 'jsdom'
+
+const BLOCKS = new Set([
+	'p',
+	'div',
+	'section',
+	'article',
+	'aside',
+	'header',
+	'footer',
+	'main',
+	'nav',
+	'blockquote',
+	'pre',
+	'table',
+	'figure',
+	'ul',
+	'ol',
+	'dl',
+	'hr',
+	'h1',
+	'h2',
+	'h3',
+	'h4',
+	'h5',
+	'h6'
+])
+
+/**
+ * Parses a page as XHTML, falling back to HTML for markup that is not well-formed XML.
+ *
+ * @param {string} text - Page source
+ * @returns {Document} - Document (with a body)
+ */
+export function parsePage(text) {
+	try {
+		const document = new JSDOM(text, { contentType: 'application/xhtml+xml' }).window.document
+		if (document.body) return document
+	} catch {
+		// not well-formed XML: read it as HTML instead
+	}
+	return new JSDOM(text).window.document
+}
+
+/** The block an anchor's section starts at: the anchor if it is a block, else its enclosing one. */
+function blockStart(element, body) {
+	let node = element
+	while (node.parentNode && node.parentNode !== body && !BLOCKS.has(node.localName))
+		node = node.parentNode
+	return node
+}
+
+/** Where each planned entry starts in a page: its anchor's block, or the page start. */
+function startsIn(document, entries) {
+	const { body } = document
+	const nodeOf = ({ fragment }) => {
+		const anchor = fragment ? document.getElementById(fragment) : null
+		return anchor && body.contains(anchor) ? blockStart(anchor, body) : null
+	}
+	const position = (node) => (node ? [...body.querySelectorAll('*')].indexOf(node) + 1 : 0)
+	return entries
+		.map((entry) => ({ ...entry, node: nodeOf(entry) }))
+		.sort((a, b) => position(a.node) - position(b.node) || a.index - b.index)
+}
+
+/**
+ * The content between two boundaries of a page. A boundary is a block (cut before it), null (the
+ * page start) or, for the end only, undefined (the page end).
+ */
+function slice(document, start, end) {
+	const { body } = document
+	const range = document.createRange()
+	if (start) range.setStartBefore(start)
+	else range.setStart(body, 0)
+	if (end) range.setEndBefore(end)
+	else range.setEnd(body, end === null ? 0 : body.childNodes.length)
+	return range.cloneContents()
+}
+
+/** Adds a slice to a segment, importing its nodes into the segments' document. */
+function append(segment, fragment) {
+	for (const node of fragment.childNodes)
+		segment.append(segment.ownerDocument.importNode(node, true))
+}
+
+/** Pages to read: the spine, then any page the plan points at that the spine leaves out. */
+function pageOrder(opf, plan) {
+	const pages = [...opf.spine]
+	for (const { href } of plan) if (!pages.includes(href)) pages.push(href)
+	return pages
+}
+
+/**
+ * Splits one page among its entries; returns the entry that received its last part.
+ *
+ * @param {Object} state - Segments, the pending holder and the current entry
+ * @param {Document} document - The page
+ * @param {Array<Object>} starts - The page's entries in document order (from startsIn)
+ * @returns {number|null} - The current entry after this page
+ */
+function splitPage({ segments, pending, current }, document, starts) {
+	// before the first anchor (all of the page when the TOC never mentions it)
+	const before = slice(document, null, starts.length ? starts[0].node : undefined)
+	append(current === null ? pending : segments[current], before)
+	starts.forEach((start, i) => {
+		const end = i + 1 < starts.length ? starts[i + 1].node : undefined
+		append(segments[start.index], slice(document, start.node, end))
+	})
+	return starts.length ? starts.at(-1).index : current
+}
+
+/**
+ * Splits the book's pages into one segment per planned entry.
+ *
+ * @param {{ pkg: Object, opf: Object, plan: Array<Object> }} input - Package, parsed OPF and the
+ *   planned entries (from planOutput)
+ * @returns {Element[]} - One element per planned entry, holding its content
+ */
+export function splitContent({ pkg, opf, plan }) {
+	const holder = new JSDOM('<!doctype html><body></body>').window.document
+	const state = {
+		segments: plan.map(() => holder.createElement('div')),
+		pending: holder.createElement('div'),
+		current: null
+	}
+	const indexed = plan.map((entry, index) => ({ ...entry, index }))
+	for (const href of pageOrder(opf, plan)) {
+		const source = pkg.files.get(href)
+		if (!source) continue
+		const document = parsePage(source.toString('utf8'))
+		const starts = startsIn(
+			document,
+			indexed.filter((entry) => entry.href === href)
+		)
+		state.current = splitPage(state, document, starts)
+	}
+	if (state.segments.length) state.segments[0].prepend(...state.pending.childNodes)
+	return state.segments
+}
