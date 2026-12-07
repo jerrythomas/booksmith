@@ -29,6 +29,14 @@ describe('ulid', () => {
 		expect(early < late).toBe(true)
 		expect(ulid(0)).not.toBe(ulid(0))
 	})
+
+	it('keeps creation order within one millisecond', () => {
+		const time = Date.UTC(2026, 11, 7)
+		const ids = Array.from({ length: 50 }, () => ulid(time))
+
+		expect([...ids].sort()).toEqual(ids)
+		expect(new Set(ids).size).toBe(50)
+	})
 })
 
 describe('annotation store', () => {
