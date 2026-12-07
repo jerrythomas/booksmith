@@ -10,7 +10,7 @@
 
 ## 2. Search
 
-- [ ] 2.1 Spec + impl: section-level documents incl. inline-SVG text
+- [x] 2.1 Spec + impl: section-level documents incl. inline-SVG text
 - [ ] 2.2 Spec + impl: serialised MiniSearch index; seeded-query acceptance test (10 queries)
 - [ ] 2.3 Viewer: search in a Rokkit `CommandPalette`, `/` and `mod+k`, results jump to `route#heading`
 
