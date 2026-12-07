@@ -1,3 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">
-<ncx xmlns="http://www
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head>
+    <meta name="dtb:uid" content="urn:uuid:87654321-4321-4321-4321-210987654321"/>
+    <meta name="dtb:depth" content="3"/>
+  </head>
+  <docTitle>
+    <text>Nested Book</text>
+  </docTitle>
+  <navMap>
+    <navPoint id="part-1" playOrder="1">
+      <navLabel>
+        <text>Part I</text>
+      </navLabel>
+      <content src="text/part1.xhtml"/>
+      <navPoint id="ch-1" playOrder="2">
+        <navLabel>
+          <text>Chapter 1</text>
+        </navLabel>
+        <content src="text/ch1.xhtml"/>
+        <navPoint id="ch-1-1" playOrder="3">
+          <navLabel>
+            <text>Section 1.1</text>
+          </navLabel>
+          <content src="text/ch1.xhtml#s1"/>
+        </navPoint>
+      </navPoint>
+      <navPoint id="ch-2" playOrder="4">
+        <navLabel>
+          <text>Chapter 2</text>
+        </navLabel>
+        <content src="text/ch2.xhtml"/>
+      </navPoint>
+    </navPoint>
+    <navPoint id="untitled" playOrder="5">
+      <content src="text/notes.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>
