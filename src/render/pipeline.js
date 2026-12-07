@@ -7,6 +7,7 @@ import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
 import { toString } from 'hast-util-to-string'
 import { visit } from 'unist-util-visit'
+import { indexBook, rehypeLinks } from './links.js'
 
 const HEADING = /^h([1-6])$/
 
@@ -38,24 +39,35 @@ function headingsOf(tree) {
  * Creates the Markdown renderer shared by every output. Targets differ only in how links and
  * assets are mapped and how the result is serialised.
  *
- * @param {{ target: 'site'|'epub' }} options - Output target
- * @returns {{ render: (item: { content?: string }) => { html: string, hast: Object, headings: Array<Object> } }}
+ * @param {{ target: 'site'|'epub', book?: Object }} options - Output target, and the book whose
+ *   pages and assets links may point at
+ * @returns {{ render: Function }} - `render(item)` → `{ html, hast, headings, brokenLinks }`
  */
-export function createRenderer({ target }) {
+export function createRenderer({ target, book = {} }) {
 	if (!STRINGIFY[target]) throw new Error(`Unknown render target: ${target}`)
 
+	// Rendering is synchronous, so per-call state can be shared with the plugins safely.
+	const context = { item: {}, broken: [] }
 	const toHast = unified()
 		.use(remarkParse)
 		.use(remarkFrontmatter)
 		.use(remarkGfm)
 		.use(remarkRehype)
 		.use(rehypeSlug)
+		.use(rehypeLinks, { target, index: indexBook(book), context })
 	const toHtml = unified().use(rehypeStringify, STRINGIFY[target])
 
 	return {
 		render(item) {
+			context.item = item
+			context.broken = []
 			const hast = toHast.runSync(toHast.parse(item.content ?? ''))
-			return { html: toHtml.stringify(hast), hast, headings: headingsOf(hast) }
+			return {
+				html: toHtml.stringify(hast),
+				hast,
+				headings: headingsOf(hast),
+				brokenLinks: context.broken
+			}
 		}
 	}
 }
