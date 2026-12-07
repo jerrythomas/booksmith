@@ -52,6 +52,5 @@
   decided: native events stay the default, `--poll` is documented in the README for fast reloads
 - No horizontal scroll at 400 px: every page of the fixture (`e2e/layout.e2e.js`) and all 7 pages
   of `docs/` (checked with Playwright against `booksmith serve docs`)
-- Lighthouse accessibility ≥ 95: **not yet measured** — running Lighthouse 13.6.0 needs approval
-  to download it; covered meanwhile by the keyboard, skip-link, landmark and contrast (≥ 7:1 in both
-  themes) browser tests
+- Lighthouse 13.6.0 accessibility: 100 on all four pages audited — the fixture's landing page and
+  Data Flow page, and `docs/` landing and roadmap pages (0 failed audits)

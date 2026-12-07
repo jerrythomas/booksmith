@@ -1,6 +1,6 @@
 # Checkpoint
 
-**Slice:** M2 reader site — 17/17 tasks; success measure recorded except Lighthouse
+**Slice:** M2 reader site — 17/17 tasks; success measure met
 **Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07 · last `7c6379b`
 
 ## Done
@@ -16,14 +16,12 @@
 
 ## Remaining
 
-- Lighthouse accessibility ≥ 95 not measured: the auto-mode classifier blocks `npx lighthouse`;
-  the user runs it with `!` (servers on 4375 fixture, 4376 docs)
-- CI green on `7c6379b`; archive M2 after Lighthouse (ask: sync and archive)
+- Archive M2 (ask: sync and archive). Success measure fully met: Lighthouse a11y 100 on 4 pages;
+  CI green on `acfb8a7`
 
 ## Next command
 
-`CHROME_PATH=<playwright chromium> npx lighthouse@13.6.0 <url> --only-categories=accessibility`
-against `booksmith serve` (fixture and `docs/`), then `openspec-archive-change m2-reader-site`.
+`openspec-archive-change m2-reader-site`
 
 ## Open questions
 
