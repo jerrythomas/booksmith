@@ -37,9 +37,12 @@ base32) rather than a dependency.
   excluding heading text and anything inside an inline `<svg>`. Node (from the rendered hast)
   and the browser (from the article DOM, which is the same HTML) therefore compute identical
   offsets. The lead section before the first heading has heading `null`.
-- Resolution order: exact quote inside the stored heading section → exact quote anywhere
-  on the page (if unique) → fuzzy match (diff-match-patch, threshold 0.3) using
-  prefix/suffix → `orphaned`.
+- Resolution order: exact quote inside the stored heading section (prefix/suffix break ties)
+  → exact quote anywhere on the page (if unique or clearly best by context) → fuzzy match
+  (diff-match-patch, ≤ 30 % edits) **in the stored section only**, accepted only when the
+  text on both sides still shares ≥ 8 characters with the recorded prefix and suffix →
+  `orphaned`. (Found while implementing task 2: fuzzy matching across sections, or without
+  both neighbours, re-attached 9 of 40 deleted quotes to similar list items and headings.)
 - `src/review/anchor.js` is pure and unit-tested. The viewer uses the same module,
   bundled, to highlight anchors. Fuzzy matching uses `diff-match-patch` 1.0.5 (2020).
 

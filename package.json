@@ -66,6 +66,7 @@
     "@lukeed/uuid": "^2.0.1",
     "adm-zip": "^0.6.1",
     "chokidar": "^6.0.0",
+    "diff-match-patch": "1.0.5",
     "front-matter": "^4.0.2",
     "github-slugger": "^2.0.0",
     "hast-util-from-html": "^2.1.0",
