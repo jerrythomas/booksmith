@@ -4,6 +4,7 @@
 	import Breadcrumb from './Breadcrumb.svelte'
 	import Pager from './Pager.svelte'
 	import Search from './Search.svelte'
+	import { trackSections } from './sections.js'
 	import { onMount } from 'svelte'
 	import { commands } from '@rokkit/states'
 	import { shortcuts } from '@rokkit/actions'
@@ -25,6 +26,9 @@
 	} = $props()
 
 	let searchOpen = $state(false)
+	let activeSection = $state(null)
+
+	onMount(() => trackSections((id) => (activeSection = id)))
 
 	onMount(() =>
 		commands.registerMany([
@@ -66,7 +70,7 @@
 			<Pager {prev} {next} />
 		</main>
 		<aside>
-			<Outline {headings} />
+			<Outline {headings} active={activeSection} />
 		</aside>
 	</div>
 </div>
