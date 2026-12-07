@@ -66,6 +66,16 @@ function write(dist, file, content) {
 }
 
 /**
+ * Content id of the first page in reading order.
+ *
+ * @param {Object} book - Book
+ * @returns {string|undefined} - Content id
+ */
+function firstPageId(book) {
+	return readingOrder(book.nav ?? [])[0]?.id
+}
+
+/**
  * Without a root README, the first page in reading order is also the site's index.html.
  *
  * @param {Object} book - Book
@@ -73,9 +83,9 @@ function write(dist, file, content) {
  * @param {Map<string, string>} documents - Page documents by content id
  */
 function writeLanding(book, dist, documents) {
-	if ((book.contents ?? []).some((item) => pageFile(item.file) === 'index.html')) return
-	const first = readingOrder(book.nav ?? [])[0]
-	if (first) write(dist, 'index.html', documents.get(first.id))
+	const hasHome = (book.contents ?? []).some((item) => pageFile(item.file) === 'index.html')
+	const document = documents.get(firstPageId(book))
+	if (!hasHome && document) write(dist, 'index.html', document)
 }
 
 /**
@@ -89,7 +99,10 @@ function writeLanding(book, dist, documents) {
 async function writePages(book, dist, options) {
 	const { renderPage } = await viewerServer()
 	const renderer = createRenderer({ target: 'site', book, mermaid: options.mermaid })
-	const contents = book.contents ?? []
+	// options.pages limits the rewrite to those content ids (live preview after an edit)
+	const contents = (book.contents ?? []).filter(
+		(item) => !options.pages || options.pages.has(item.id)
+	)
 	const versions = viewerVersions()
 	const generated = new Map()
 	const documents = new Map()
@@ -97,7 +110,7 @@ async function writePages(book, dist, options) {
 	for (const item of contents) {
 		const rendered = renderer.render(item)
 		rendered.generated.forEach((asset) => generated.set(asset.file, asset))
-		const props = shellProps(book, item, rendered)
+		const props = { ...shellProps(book, item, rendered), live: Boolean(options.live) }
 		const document = pageDocument(props, renderPage(props), {
 			language: book.metadata?.language,
 			versions
@@ -130,7 +143,8 @@ function writeAssets(book, dist, generated) {
  *
  * @param {Object} book - Book (as loaded by loadBook)
  * @param {string} destination - Output folder
- * @param {Object} [options] - `{ mermaid?: Object }`
+ * @param {Object} [options] - `{ mermaid?: Object, live?: boolean, pages?: Set<string> }`: `live`
+ *   makes pages connect to the preview's reload events; `pages` rewrites only those content ids
  * @returns {Promise<string>} - `destination`
  */
 export async function exportSite(book, destination, options = {}) {

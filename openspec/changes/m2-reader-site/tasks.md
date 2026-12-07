@@ -31,6 +31,9 @@
 ## 4. Serve
 
 - [x] 4.1 Spec + impl: server serves the in-memory build; traversal attempts → 404
-- [ ] 4.2 Spec + impl: watcher → incremental rebuild → SSE `reload` with affected routes
+- [x] 4.2 Spec + impl: watcher → incremental rebuild → SSE `reload` with affected routes
+      (rebuild ≈25 ms on the fixture. Save→event: polling (`poll`) < 1 s in tests; native macOS
+      FSEvents measured 35 ms–1.4 s with one 4.85 s outlier, so the < 1 s measure holds reliably only
+      with polling. Native events are unavailable in the command sandbox and under /var/folders/…/T)
 - [ ] 4.3 Spec + impl: loopback by default; remote-host warning
 - [ ] 4.4 CLI `serve`, `build --site`; docs updated
