@@ -27,7 +27,7 @@ booksmith init --folder <dir>                      # new book project with book.
 booksmith export --source <dir> --output <file>    # build an EPUB (format from the extension or --format)
 booksmith validate --source <dir>                  # report missing titles, content, cover image
 booksmith clean --source <dir> --output <dir>      # trim metadata, fill missing titles, tidy blank lines
-booksmith import --source <file.epub> --output <dir>  # EPUB to a Markdown folder (text only for now)
+booksmith import --source <file.epub> --output <dir>  # EPUB to a Markdown folder (broken until M6)
 booksmith formats                                  # list import and export formats
 ```
 
@@ -54,14 +54,11 @@ its `title` names the chapter in the table of contents.
 ## Library API
 
 ```javascript
-import { loadBook, exportBook, validateBook, importBook, saveBook } from 'booksmith'
+import { loadBook, exportBook, validateBook } from 'booksmith'
 
 const book = await loadBook('./my-book')
 const { isValid, issues, warnings } = validateBook(book)
 await exportBook(book, './my-book.epub', { format: 'epub' })
-
-const imported = await importBook('./other.epub')
-await saveBook(imported, './other-book')
 ```
 
 `runCLI(argv)` is also exported to run the command line in-process; it resolves to the exit code.
@@ -73,7 +70,7 @@ await saveBook(imported, './other-book')
 | `init`, `validate`, `formats`             | ✅ working                                                    |
 | `export` to EPUB 3                        | ✅ working, validated with W3C epubcheck in the tests         |
 | `clean`                                   | ⚠️ rewrites front matter in place; use `--output` (fix in M1) |
-| `import` from EPUB                        | 🚧 text only; formatting-preserving import is M6              |
+| `import` from EPUB                        | ❌ broken on real EPUBs (OPF parse mismatch); rebuilt in M6   |
 | Any Markdown folder without `book.json`   | ⬜ planned (M1)                                               |
 | Reader site with TOC, search, live reload | ⬜ planned (M2)                                               |
 | Review comments and AI-assisted editing   | ⬜ planned (M3, M4)                                           |
