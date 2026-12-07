@@ -87,7 +87,7 @@ await exportBook(book, './my-book.epub', { format: 'epub' })
 | Inline SVG, Mermaid (with `mmdc`), sanitised HTML                       | ✅ working                                                  |
 | `init`, `validate`, `formats`, `clean` (lossless), `export`             | ✅ working                                                  |
 | `import` from EPUB                                                      | ❌ broken on real EPUBs (OPF parse mismatch); rebuilt in M6 |
-| Reader site: TOC, outline, prev/next, deep links, live reload (`serve`) | ✅ working; search UI in progress (M2)                      |
+| Reader site: TOC, search, deep links, themes, diagram zoom, live reload | ✅ working (M2)                                             |
 | Review comments and AI-assisted editing                                 | ⬜ planned (M3, M4)                                         |
 
 Milestones are described in [docs/roadmap.md](docs/roadmap.md) and specified as OpenSpec changes
