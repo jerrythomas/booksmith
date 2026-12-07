@@ -199,6 +199,43 @@ describe('agent turn', () => {
 		)
 	})
 
+	it('stops at the token budget, keeping the draft so far', async () => {
+		const big = { input_tokens: 15000, output_tokens: 1000 }
+		const client = scriptedClient([
+			reply(
+				[
+					toolUse('t1', 'propose_edit', {
+						path: FLOW,
+						old_string: 'unbounded',
+						new_string: 'capped'
+					})
+				],
+				'tool_use',
+				big
+			),
+			reply([toolUse('t2', 'list_pages', {})], 'tool_use', big),
+			reply([{ type: 'text', text: 'never reached' }])
+		])
+
+		const events = await collect(
+			runTurn({
+				client,
+				toolbox,
+				system: '',
+				messages: [{ role: 'user', content: 'x' }],
+				budget: 20000
+			})
+		)
+
+		expect(client.requests).toHaveLength(2)
+		expect(events.at(-1)).toEqual({
+			type: 'stopped',
+			reason: 'Stopped at the 20000-token budget; the draft so far is kept.',
+			usage: { input_tokens: 30000, output_tokens: 2000 }
+		})
+		expect(changeset.edits).toHaveLength(1)
+	})
+
 	it('reports a failed request without losing the draft', async () => {
 		const client = scriptedClient([
 			reply(
