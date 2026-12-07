@@ -86,7 +86,8 @@ function archive(opf, files, raw) {
 	const zip = new AdmZip()
 	zip.addFile('mimetype', Buffer.from('application/epub+zip'))
 	zip.addFile('META-INF/container.xml', Buffer.from(CONTAINER))
-	zip.addFile('OEBPS/content.opf', Buffer.from(opf))
+	// a raw package document replaces the generated one (to test hostile manifests)
+	if (!('OEBPS/content.opf' in raw)) zip.addFile('OEBPS/content.opf', Buffer.from(opf))
 	for (const [href, content] of Object.entries(files))
 		zip.addFile(`OEBPS/${href}`, Buffer.from(content))
 	for (const [name, content] of Object.entries(raw)) {

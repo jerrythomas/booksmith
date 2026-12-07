@@ -1,104 +1,119 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { importEpub } from '../../../src/formats/epub/import.js'
-import AdmZip from 'adm-zip'
-
-// Mock dependencies
-vi.mock('adm-zip')
-vi.mock('../../../src/utils/file.js')
-vi.mock('../../../src/formats/epub/opf.js')
-vi.mock('path')
-vi.mock('jsdom')
-
-// Import mocked dependencies
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import fs from 'fs'
+import os from 'os'
 import path from 'path'
-import { JSDOM } from 'jsdom'
-import { convertOpfToMetadata } from '../../../src/formats/epub/opf.js'
-import { writeFile, makeDir } from '../../../src/utils/file.js'
+import { importEpub, writeImportedBook } from '../../../src/formats/epub/import.js'
+import { loadBook } from '../../../src/core/io.js'
+import { buildEpub, page, SCENARIOS } from '../../helpers/epub.js'
 
-describe('EPUB Import', () => {
+describe('importing an EPUB', () => {
+	let out
+
 	beforeEach(() => {
-		vi.resetAllMocks()
-
-		// Mock path functions
-		path.dirname.mockImplementation((p) => p.split('/').slice(0, -1).join('/') || '.')
-		path.basename.mockReturnValue('file.html')
-		path.join.mockImplementation((...args) => args.join('/'))
-		path.extname.mockReturnValue('.html')
-
-		// Basic mocks
-		makeDir.mockResolvedValue()
-		writeFile.mockResolvedValue()
-
-		// Mock JSDOM
-		// Constructor mocks need function expressions: vitest 4 calls them with `new`
-		JSDOM.mockImplementation(function () {
-			return {
-				window: {
-					document: {
-						body: { textContent: 'Converted markdown content' },
-						querySelector: () => ({ textContent: 'Chapter Title' })
-					}
-				}
-			}
-		})
+		out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-import-')), 'book')
 	})
 
-	describe('importEpub', () => {
-		it('should extract and parse an EPUB file', async () => {
-			// Mock AdmZip implementation
-			const mockEntries = [
-				{
-					entryName: 'META-INF/container.xml',
-					isDirectory: false,
-					getData: vi
-						.fn()
-						.mockReturnValue(
-							Buffer.from(
-								'<?xml version="1.0"?>' +
-									'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">' +
-									'<rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles>' +
-									'</container>'
-							)
-						)
-				},
-				{
-					entryName: 'content.opf',
-					isDirectory: false,
-					getData: vi.fn().mockReturnValue(Buffer.from('<package></package>'))
-				}
-			]
+	afterEach(() => fs.rmSync(path.dirname(out), { recursive: true, force: true }))
 
-			AdmZip.mockImplementation(function () {
-				return { getEntries: vi.fn().mockReturnValue(mockEntries) }
-			})
+	const files = (folder) =>
+		fs
+			.readdirSync(folder, { recursive: true })
+			.filter((file) => fs.statSync(path.join(folder, file)).isFile())
+			.map((file) => file.split(path.sep).join('/'))
+			.sort()
 
-			// Mock convertOpfToMetadata
-			convertOpfToMetadata.mockResolvedValue({
-				// the shape the real parser produces (Dublin Core keys)
-				metadata: {
-					'dc:title': 'Test Book',
-					'dc:creator': 'Test Author',
-					'dc:language': 'en'
-				},
-				content: [],
-				assets: []
-			})
+	it('builds the book: TOC layout, Markdown pages, metadata, assets and warnings', async () => {
+		const book = await importEpub(SCENARIOS.nestedToc())
 
-			const result = await importEpub('test.epub')
+		expect(book.metadata).toEqual(
+			expect.objectContaining({ title: 'Generated Book', author: 'Test Author', language: 'en' })
+		)
+		expect(book.contents.map((item) => item.file)).toEqual([
+			'01-part-i/README.md',
+			'01-part-i/01-chapter-1.md',
+			'01-part-i/02-chapter-2.md'
+		])
+		expect(book.contents[1].content).toBe('# Chapter 1\n\nFirst chapter.\n')
+		expect(book.warnings).toEqual([])
+	})
 
-			// Verify basic expectations
-			expect(AdmZip).toHaveBeenCalledWith('test.epub')
-			expect(convertOpfToMetadata).toHaveBeenCalled()
-			expect(result).toHaveProperty('metadata')
-			expect(result.metadata.title).toBe('Test Book')
+	it('writes a folder the booksmith loader reads back', async () => {
+		const book = await importEpub(SCENARIOS.duplicateAssets())
+		await writeImportedBook(book, out)
+
+		expect(files(out)).toEqual([
+			'01-chapter-1.md',
+			'book.json',
+			'images/a/fig.png',
+			'images/b/fig.png'
+		])
+		const loaded = await loadBook(out)
+		expect(loaded.contents.map((item) => item.title)).toEqual(['Chapter 1'])
+		expect(fs.readFileSync(path.join(out, '01-chapter-1.md'), 'utf8')).toMatch(
+			/^---\ntitle: Chapter 1\nsource: OEBPS\/text\/ch1.xhtml\n---\n\n# Chapter 1/
+		)
+	})
+
+	it('refuses to write into a folder that already has files, unless forced', async () => {
+		fs.mkdirSync(out, { recursive: true })
+		fs.writeFileSync(path.join(out, 'notes.md'), '# My notes\n')
+		const book = await importEpub(SCENARIOS.nestedToc())
+
+		await expect(writeImportedBook(book, out)).rejects.toThrow(
+			`${out} is not empty; use --force to import into it anyway`
+		)
+		expect(files(out)).toEqual(['notes.md'])
+
+		await writeImportedBook(book, out, { force: true })
+		expect(files(out)).toContain('01-part-i/01-chapter-1.md')
+		expect(fs.readFileSync(path.join(out, 'notes.md'), 'utf8')).toBe('# My notes\n')
+	})
+
+	it('refuses an EPUB whose manifest points outside the archive, writing nothing', async () => {
+		const file = buildEpub({
+			files: { 'a.xhtml': page('A', '<p>a</p>') },
+			spine: ['a.xhtml'],
+			raw: {
+				'OEBPS/content.opf':
+					'<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata/><manifest><item id="x" href="../../evil.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="x"/></spine></package>'
+			}
 		})
 
-		it('should handle errors when extracting EPUB', async () => {
-			AdmZip.mockImplementation(function () {
-				throw new Error('Invalid EPUB format')
-			})
+		await expect(importEpub(file)).rejects.toThrow('Unsafe href in EPUB: ../../evil.xhtml')
+		expect(fs.existsSync(out)).toBe(false)
+	})
 
-			await expect(importEpub('invalid.epub')).rejects.toThrow('Failed to extract EPUB')
+	it('refuses an EPUB beyond the size limits before reading it', async () => {
+		await expect(importEpub(SCENARIOS.nestedToc(), { limits: { total: 100 } })).rejects.toThrow(
+			/too large to import/
+		)
+	})
+
+	it('never writes outside the output folder, whatever the book says', async () => {
+		const book = await importEpub(SCENARIOS.nestedToc())
+		book.contents[0].file = '../escaped.md'
+
+		await expect(writeImportedBook(book, out)).rejects.toThrow(
+			'../escaped.md is outside the book folder'
+		)
+		expect(fs.existsSync(path.join(path.dirname(out), 'escaped.md'))).toBe(false)
+	})
+
+	it('reports links and images it could not resolve', async () => {
+		const file = buildEpub({
+			files: {
+				'a.xhtml': page(
+					'A',
+					'<h1>A</h1><p><a href="gone.xhtml">gone</a> <img src="gone.png" alt="G"/></p>'
+				)
+			},
+			spine: ['a.xhtml'],
+			toc: [['A', 'a.xhtml']]
 		})
+
+		expect((await importEpub(file)).warnings).toEqual([
+			'01-a.md links to gone.xhtml, which is not in the book',
+			'01-a.md shows gone.png, which is not in the book'
+		])
 	})
 })

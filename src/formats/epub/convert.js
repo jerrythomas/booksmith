@@ -147,8 +147,9 @@ function finishPages(context, markdown) {
  *
  * @param {{ pkg: Object, opf: Object, plan: Array<Object>, segments: Element[] }} input - From
  *   readPackage, parseOpf, planOutput and splitContent
- * @returns {{ contents: Array<Object>, assets: Array<Object>, warnings: string[] }} - Pages (file,
- *   title, front matter, Markdown), assets (file, content) and unresolved links
+ * @returns {{ contents: Array<Object>, assets: Array<Object>, assetFiles: Map<string, string>,
+ *   warnings: string[] }} - Pages (file, title, front matter, Markdown), assets (file, content),
+ *   each asset's archive path → book path, and unresolved links
  */
 export function convertBook({ pkg, opf, plan, segments }) {
 	const assets = collectAssets({ pkg, opf, plan })
@@ -166,6 +167,7 @@ export function convertBook({ pkg, opf, plan, segments }) {
 	return {
 		contents,
 		assets: assets.map(({ file, content }) => ({ file, content })),
+		assetFiles: context.assetFiles,
 		warnings: context.warnings
 	}
 }
