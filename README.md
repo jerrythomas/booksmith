@@ -51,6 +51,8 @@ my-book/
 Files are ordered by their numeric prefix. `book.json` is optional: without it the book title is
 the first heading of the root `README.md`, or the folder name. Each chapter's title is its front
 matter `title`, else its first `#` heading, else its file name (`03-chapter-one.md` → "Chapter one").
+Each folder's `README.md` or `index.md` comes first. Dotfiles, `node_modules`, `dist` and any
+pattern in a `.booksmithignore` file (gitignore syntax) are skipped.
 
 ## Library API
 

@@ -5,7 +5,7 @@ import { mergeDeepRight } from 'ramda'
 import { v4 as uuid } from '@lukeed/uuid/secure'
 
 import { contentTypes } from '../constants.js'
-import { itemSorter } from '../utils.js'
+import { compareReadingOrder } from '../utils.js'
 import { fileExists } from '../utils/file.js'
 
 /**
@@ -224,7 +224,7 @@ export function cleanBook(book, options = {}) {
 
 		// Re-order contents if needed
 		if (options.reorder !== false) {
-			cleanedBook.contents.sort((a, b) => itemSorter(a, b))
+			cleanedBook.contents.sort(compareReadingOrder)
 			cleanedBook.contents = cleanedBook.contents.map((item, index) => ({
 				...item,
 				order: index + 1

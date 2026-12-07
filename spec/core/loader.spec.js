@@ -6,6 +6,21 @@ import { loadFolder } from '../../src/core/loader.js'
 
 const DESIGN_DOCS = path.join('spec', 'fixtures', 'design-docs')
 
+/**
+ * Writes each relative file, with a heading, under a test's temp folder.
+ *
+ * @param {string} root - Temp folder created by the test
+ * @param {string[]} files - Relative file paths
+ */
+function writeFiles(root, files) {
+	for (const file of files) {
+		// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- test fixture paths inside a fresh mkdtemp folder
+		const target = path.join(root, file)
+		fs.mkdirSync(path.dirname(target), { recursive: true })
+		fs.writeFileSync(target, `# ${file}\n`)
+	}
+}
+
 describe('loadFolder', () => {
 	let tmp
 
@@ -69,6 +84,70 @@ describe('loadFolder', () => {
 
 			expect(titleOf(book, '03-chapter-one.md')).toBe('Chapter one')
 			expect(titleOf(book, 'release_notes.md')).toBe('Release notes')
+		})
+	})
+
+	describe('reading order', () => {
+		it('puts the landing page first, then numeric prefixes, then natural name order', async () => {
+			writeFiles(tmp, [
+				'part10.md',
+				'part2.md',
+				'10-ten.md',
+				'2-two.md',
+				'README.md',
+				'01-intro.md',
+				'guide/02-advanced.md',
+				'guide/index.md',
+				'guide/01-basics.md'
+			])
+
+			const book = await loadFolder(tmp)
+
+			expect(book.contents.map((item) => item.file)).toEqual([
+				'README.md',
+				'01-intro.md',
+				'2-two.md',
+				'10-ten.md',
+				'guide/index.md',
+				'guide/01-basics.md',
+				'guide/02-advanced.md',
+				'part2.md',
+				'part10.md'
+			])
+			expect(book.contents.map((item) => item.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+		})
+	})
+
+	describe('ignored files', () => {
+		it('skips node_modules, .git, dist, .booksmith and dotfiles', async () => {
+			writeFiles(tmp, [
+				'keep.md',
+				'node_modules/pkg/readme.md',
+				'.git/notes.md',
+				'dist/out.md',
+				'.booksmith/annotations/keep.md',
+				'.hidden.md'
+			])
+
+			const book = await loadFolder(tmp)
+
+			expect(book.contents.map((item) => item.file)).toEqual(['keep.md'])
+		})
+
+		it('honours .booksmithignore patterns (gitignore syntax)', async () => {
+			writeFiles(tmp, [
+				'keep.md',
+				'drafts/wip.md',
+				'notes/todo.scratch.md',
+				'notes/kept.md',
+				'big.psd'
+			])
+			fs.writeFileSync(path.join(tmp, '.booksmithignore'), 'drafts/\n*.scratch.md\n*.psd\n')
+
+			const book = await loadFolder(tmp)
+
+			expect(book.contents.map((item) => item.file)).toEqual(['keep.md', 'notes/kept.md'])
+			expect(book.assets).toEqual([])
 		})
 	})
 

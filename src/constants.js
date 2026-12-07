@@ -63,7 +63,6 @@ export const EPUB_FILES = [
 
 export const EXCLUDED_FILE_TYPES = ['epub']
 export const EXCLUDED_FILES = [RegExp(/^\..+/), RegExp(/^Thumbs\.db$/, 'i'), RegExp(/^_build/, 'i')]
-export const MAX_FILES = 10000
 export const contentTypes = {
 	html: 'text/html',
 	htm: 'text/html',

@@ -1,9 +1,10 @@
 import fs from 'fs/promises'
 import path from 'path'
 import { mergeDeepRight } from 'ramda'
+import ignore from 'ignore'
 
 import { CONFIG_FILE, DEFAULTS } from '../constants.js'
-import { itemSorter, excludeFile } from '../utils.js'
+import { compareReadingOrder, excludeFile } from '../utils.js'
 import {
 	getInfoFromName,
 	readJsonFileWithDefaults,
@@ -12,6 +13,8 @@ import {
 } from './book.js'
 
 const LANDING_PAGES = ['README.md', 'index.md']
+const IGNORE_FILE = '.booksmithignore'
+const DEFAULT_IGNORES = ['.*', 'node_modules/', 'dist/']
 const ATX_H1 = /^#[ \t]+(.+?)[ \t]*#*[ \t]*$/m
 const SETEXT_H1 = /^(\S[^\n]*)\n=+[ \t]*$/m
 
@@ -39,29 +42,66 @@ export function humanise(stem) {
 }
 
 /**
- * Path of a directory entry relative to the book folder, with `/` separators.
+ * Builds the ignore matcher: dotfiles and dot-folders (.git, .booksmith), node_modules, dist,
+ * plus any patterns in the book's .booksmithignore (gitignore syntax).
  *
  * @param {string} source - Absolute book folder
- * @param {import('fs').Dirent} entry - Entry returned by readdir of that folder
- * @returns {string} - Relative path
+ * @returns {Promise<import('ignore').Ignore>} - Matcher for `/`-separated relative paths
  */
-function relativePath(source, entry) {
-	// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- readdir entry inside the book folder; isFile() excludes symlinks
-	const absolute = path.join(entry.parentPath, entry.name)
-	return path.relative(source, absolute).split(path.sep).join('/')
+async function ignoreRules(source) {
+	// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- fixed file name inside the book folder
+	const patterns = await fs.readFile(path.join(source, IGNORE_FILE), 'utf8').catch(() => '')
+	return ignore().add(DEFAULT_IGNORES).add(patterns)
 }
 
 /**
- * Lists the files of a book folder, relative to it, minus excluded files and book.json.
+ * Files contributed by one directory entry: itself, its folder's files, or nothing if ignored.
+ *
+ * @param {string} source - Absolute book folder
+ * @param {string} relative - Entry path relative to the book folder
+ * @param {import('fs').Dirent} entry - Directory entry
+ * @param {import('ignore').Ignore} rules - Ignore matcher
+ * @returns {Promise<string[]>|string[]} - Relative file paths
+ */
+function entryFiles(source, relative, entry, rules) {
+	if (entry.isDirectory()) {
+		// eslint-disable-next-line no-use-before-define -- walk and entryFiles recurse into each other
+		return rules.ignores(`${relative}/`) ? [] : walk(source, relative, rules)
+	}
+	return entry.isFile() && !rules.ignores(relative) ? [relative] : []
+}
+
+/**
+ * Walks a folder of the book, skipping ignored files and never descending into ignored folders.
+ * Symlinks are skipped, so the walk cannot leave the book folder.
+ *
+ * @param {string} source - Absolute book folder
+ * @param {string} folder - Relative folder to walk ('' for the root)
+ * @param {import('ignore').Ignore} rules - Ignore matcher
+ * @returns {Promise<string[]>} - Relative file paths
+ */
+async function walk(source, folder, rules) {
+	// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- folder comes from this walk, inside the book folder
+	const entries = await fs.readdir(path.join(source, folder), { withFileTypes: true })
+	const nested = await Promise.all(
+		entries.map((entry) =>
+			entryFiles(source, folder ? `${folder}/${entry.name}` : entry.name, entry, rules)
+		)
+	)
+	return nested.flat()
+}
+
+/**
+ * Lists the files of a book folder, relative to it, minus ignored files and book.json.
  *
  * @param {string} source - Absolute book folder
  * @returns {Promise<Array<Object>>} - `{ file, order, title, type }` per file
  */
 async function listFiles(source) {
-	const entries = await fs.readdir(source, { withFileTypes: true, recursive: true })
-	return entries
-		.filter((entry) => entry.isFile() && entry.name !== CONFIG_FILE)
-		.map((entry) => ({ file: relativePath(source, entry), ...getInfoFromName(entry.name) }))
+	const files = await walk(source, '', await ignoreRules(source))
+	return files
+		.filter((file) => file !== CONFIG_FILE)
+		.map((file) => ({ file, ...getInfoFromName(path.posix.basename(file)) }))
 		.filter((item) => !excludeFile(item))
 }
 
@@ -82,7 +122,7 @@ async function readContents(source, items) {
 			return { ...item, ...metadata, title, content }
 		})
 	)
-	return contents.sort(itemSorter).map((item, index) => ({ ...item, order: index + 1 }))
+	return contents.sort(compareReadingOrder).map((item, index) => ({ ...item, order: index + 1 }))
 }
 
 /**
