@@ -1,6 +1,6 @@
 /**
- * AI settings. The key is MUSE_API_KEY from the environment, else from a `.env` file in the
- * current folder; from that file only the settings below are read (nothing else in it is used,
+ * AI settings. The key is MUSE_API_KEY (or META_API_KEY, the name the Muse CLI uses) from the
+ * environment, else from a `.env` file in the current folder; from that file only the settings below are read (nothing else in it is used,
  * and the environment is not changed), so a `.env` in someone else's book cannot set anything
  * more than these.
  */
@@ -9,7 +9,7 @@ import path from 'path'
 import { DEFAULT_MODEL } from './client.js'
 
 export const DEFAULT_TURN_BUDGET = 200_000
-const KNOWN = ['MUSE_API_KEY', 'BOOKSMITH_MODEL', 'BOOKSMITH_TURN_TOKENS']
+const KNOWN = ['MUSE_API_KEY', 'META_API_KEY', 'BOOKSMITH_MODEL', 'BOOKSMITH_TURN_TOKENS']
 const LINE = /^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/
 
 /** A value without surrounding quotes. */
@@ -54,7 +54,7 @@ function budgetFrom(value) {
 export function aiConfig({ env = process.env, cwd = process.cwd(), model } = {}) {
 	const file = readEnvFile(cwd)
 	return {
-		apiKey: first(env.MUSE_API_KEY, file.MUSE_API_KEY),
+		apiKey: first(env.MUSE_API_KEY, file.MUSE_API_KEY, env.META_API_KEY, file.META_API_KEY),
 		model: first(model, env.BOOKSMITH_MODEL, file.BOOKSMITH_MODEL) ?? DEFAULT_MODEL,
 		budget: budgetFrom(first(env.BOOKSMITH_TURN_TOKENS, file.BOOKSMITH_TURN_TOKENS))
 	}

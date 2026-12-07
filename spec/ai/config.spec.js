@@ -30,6 +30,15 @@ describe('AI configuration', () => {
 		expect(aiConfig({ env: { MUSE_API_KEY: 'exported' }, cwd: dir }).apiKey).toBe('exported')
 	})
 
+	it('also accepts META_API_KEY (the name the Muse CLI uses), preferring MUSE_API_KEY', () => {
+		env('META_API_KEY=meta-from-file\n')
+		expect(aiConfig({ env: {}, cwd: dir }).apiKey).toBe('meta-from-file')
+		expect(aiConfig({ env: { META_API_KEY: 'meta-env' }, cwd: dir }).apiKey).toBe('meta-env')
+		expect(aiConfig({ env: { MUSE_API_KEY: 'muse', META_API_KEY: 'meta' }, cwd: dir }).apiKey).toBe(
+			'muse'
+		)
+	})
+
 	it('takes only the settings it knows from .env, and changes nothing else', () => {
 		env(
 			'export MUSE_API_KEY=k\nBOOKSMITH_MODEL=muse-wonder-1.0\nNODE_OPTIONS=--require ./evil.js\nPATH=/evil\n'
