@@ -3,8 +3,9 @@ import { defineConfig, devices } from '@playwright/test'
 const PORT = 4373
 
 /**
- * Browser tests run against the real `booksmith serve` on the design-docs fixture, after a fresh
- * viewer build, so they exercise the server, the live-reload channel and the shipped bundle.
+ * Browser tests run against the real `booksmith serve` on a fresh copy of the design-docs fixture
+ * (scripts/e2e-serve.js), after a fresh viewer build, so they exercise the server, the live-reload
+ * channel, the annotation API and the shipped bundle without writing into the repository.
  */
 export default defineConfig({
 	testDir: 'e2e',
@@ -15,7 +16,7 @@ export default defineConfig({
 	use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure' },
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 	webServer: {
-		command: `node scripts/build-viewer.js && node src/bin.js serve spec/fixtures/design-docs --port ${PORT} --poll`,
+		command: `node scripts/build-viewer.js && node scripts/e2e-serve.js ${PORT}`,
 		url: `http://127.0.0.1:${PORT}/`,
 		reuseExistingServer: false,
 		timeout: 60_000
