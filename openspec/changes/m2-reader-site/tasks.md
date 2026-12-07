@@ -42,3 +42,15 @@
       with polling. Native events are unavailable in the command sandbox and under /var/folders/…/T)
 - [x] 4.3 Spec + impl: loopback by default; remote-host warning
 - [x] 4.4 CLI `serve`, `build --site`; docs updated
+
+## Success measure (recorded 2026-12-07)
+
+- Seeded queries: 10 of 10 rank the expected section first, 5 on the design-docs fixture and 5 on
+  this repo's `docs/` (`spec/search/index.spec.js`)
+- Reload after save < 1 s: met with `serve --poll` (`spec/serve/preview.spec.js`); native macOS
+  file events measured 35 ms–1.4 s with one 4.85 s outlier, so not guaranteed without `--poll`
+- No horizontal scroll at 400 px: every page of the fixture (`e2e/layout.e2e.js`) and all 7 pages
+  of `docs/` (checked with Playwright against `booksmith serve docs`)
+- Lighthouse accessibility ≥ 95: **not yet measured** — running Lighthouse 13.6.0 needs approval
+  to download it; covered meanwhile by the keyboard, skip-link, landmark and contrast (≥ 7:1 in both
+  themes) browser tests
