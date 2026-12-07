@@ -6,6 +6,7 @@ import { getOPF } from './opf.js'
 import { generateTOC } from './toc.js'
 import { renderXhtml, toXhtmlPath } from './xhtml.js'
 import { EPUB_FILES } from '../../constants.js'
+import { resolveInside } from '../../utils/paths.js'
 
 /**
  * Converts each Markdown content item into its packaged XHTML document.
@@ -22,27 +23,6 @@ function toXhtmlContents(contents) {
 }
 
 /**
- * Resolves an asset path inside the book source folder, following symlinks, and rejects
- * any path that ends up outside it.
- *
- * @param {string} source - Book source folder
- * @param {string} file - Asset path relative to the source folder
- * @returns {string} - Real absolute path of the asset
- */
-function resolveInSource(source, file) {
-	const root = fs.realpathSync(source)
-	// Containment is enforced just below (and tested); the resolve itself is intentional.
-	// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-	const target = fs.realpathSync(path.resolve(root, file))
-	const relative = path.relative(root, target)
-
-	if (relative.startsWith('..') || path.isAbsolute(relative)) {
-		throw new Error(`Asset ${file} is outside the book folder`)
-	}
-	return target
-}
-
-/**
  * Reads an asset's bytes, from memory when present, otherwise from the book source folder.
  *
  * @param {Object} asset - Asset with `file` and optional `content`
@@ -54,7 +34,7 @@ function assetContent(asset, source) {
 	if (!source) {
 		throw new Error(`Cannot read asset ${asset.file}: the book has no source folder`)
 	}
-	return fs.readFileSync(resolveInSource(source, asset.file))
+	return fs.readFileSync(resolveInside(source, asset.file))
 }
 
 /**
