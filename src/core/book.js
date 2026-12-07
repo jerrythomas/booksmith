@@ -167,6 +167,7 @@ export async function scanBookFolder(source) {
 		}))
 		.filter((item) => !excludeFile(item))
 
+	book.source = path.resolve(source)
 	book.contents = []
 	book.assets = []
 

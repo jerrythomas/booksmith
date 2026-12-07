@@ -4,98 +4,115 @@ import fs from 'fs'
 import path from 'path'
 import { getOPF } from './opf.js'
 import { generateTOC } from './toc.js'
+import { renderXhtml, toXhtmlPath } from './xhtml.js'
 import { EPUB_FILES } from '../../constants.js'
 
 /**
- * Writes an EPUB file to disk.
+ * Converts each Markdown content item into its packaged XHTML document.
  *
- * @param {Object} book - The book object.
- * @param {string} source - The source directory.
- * @param {string} target - The target directory.
- * @param {Object} options - Export options.
- * @returns {Promise<string>} - Path to the written EPUB file.
+ * @param {Array<Object>} contents - Book content items (Markdown)
+ * @returns {Array<Object>} - Content items pointing at XHTML files with rendered content
  */
-async function writeEpub(book, source, target, options = {}) {
-	const zip = new JSZip()
-
-	// Create target directory if it doesn't exist
-	fs.mkdirSync(target, { recursive: true })
-
-	// Add standard EPUB files
-	EPUB_FILES.forEach((item) => {
-		zip.file(item.name, item.content)
-	})
-
-	// Add OPF and TOC
-	zip.file('content.opf', book.opf)
-	zip.file('toc.xhtml', book.toc)
-
-	// Add content files
-	book.contents.forEach(({ file, content }) => {
-		if (!content) content = fs.readFileSync(path.join(source, file))
-		zip.file(file, content)
-	})
-
-	// Add asset files
-	book.assets.forEach((asset) => {
-		if (asset.content) {
-			zip.file(asset.file, asset.content)
-		} else {
-			zip.file(asset.file, fs.readFileSync(path.join(source, asset.file)))
-		}
-	})
-
-	// Generate the filename
-	const filename = path.join(target, `${book.name || 'book'}.epub`)
-
-	// Generate the EPUB file
-	const content = await zip.generateAsync({ type: 'nodebuffer' })
-	fs.writeFileSync(filename, content)
-
-	return filename
+function toXhtmlContents(contents) {
+	return contents.map((item) => ({
+		...item,
+		file: toXhtmlPath(item.file),
+		content: renderXhtml(item)
+	}))
 }
 
 /**
- * Export a Book to EPUB format
+ * Resolves an asset path inside the book source folder, following symlinks, and rejects
+ * any path that ends up outside it.
  *
- * @param {Object} book - Book object
- * @param {string} destination - Destination path for the EPUB file
- * @param {Object} options - Export options
- * @returns {Promise<string>} - Path to the output EPUB file
+ * @param {string} source - Book source folder
+ * @param {string} file - Asset path relative to the source folder
+ * @returns {string} - Real absolute path of the asset
  */
-export async function exportEpub(book, destination, options = {}) {
-	// Clone the book to avoid mutation
-	const bookCopy = JSON.parse(JSON.stringify(book))
+function resolveInSource(source, file) {
+	const root = fs.realpathSync(source)
+	// Containment is enforced just below (and tested); the resolve itself is intentional.
+	// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+	const target = fs.realpathSync(path.resolve(root, file))
+	const relative = path.relative(root, target)
 
-	// Add required properties
-	bookCopy.id = book.id || uuid()
-
-	// Ensure we have required metadata
-	bookCopy.metadata = bookCopy.metadata || {}
-	bookCopy.metadata.language = bookCopy.metadata.language || 'en'
-	bookCopy.assets = bookCopy.assets || []
-
-	// Generate TOC
-	const tocOptions = options.toc || {}
-	const toc = generateTOC(bookCopy.contents, tocOptions)
-
-	// Generate OPF
-	const opf = getOPF(bookCopy)
-
-	// Prepare data for EPUB generation
-	const data = {
-		toc,
-		opf,
-		name: bookCopy.metadata.title || 'book',
-		contents: bookCopy.contents,
-		assets: bookCopy.assets
+	if (relative.startsWith('..') || path.isAbsolute(relative)) {
+		throw new Error(`Asset ${file} is outside the book folder`)
 	}
-
-	// Default source directory
-	const source = options.source || process.cwd()
-
-	// Write the EPUB file
-	return writeEpub(data, source, destination, options)
+	return target
 }
 
-// No default export needed as we're using named exports
+/**
+ * Reads an asset's bytes, from memory when present, otherwise from the book source folder.
+ *
+ * @param {Object} asset - Asset with `file` and optional `content`
+ * @param {string} source - Book source folder
+ * @returns {Buffer|string} - Asset content
+ */
+function assetContent(asset, source) {
+	if (asset.content !== undefined) return asset.content
+	if (!source) {
+		throw new Error(`Cannot read asset ${asset.file}: the book has no source folder`)
+	}
+	return fs.readFileSync(resolveInSource(source, asset.file))
+}
+
+/**
+ * Builds the EPUB zip archive. The mimetype entry is stored uncompressed, as OCF requires.
+ *
+ * @param {Object} pkg - `{ opf, toc, contents, assets, source }`
+ * @returns {JSZip} - Populated archive
+ */
+function buildArchive({ opf, toc, contents, assets, source }) {
+	const zip = new JSZip()
+
+	EPUB_FILES.forEach(({ name, content }) => {
+		const options = name === 'mimetype' ? { compression: 'STORE' } : {}
+		zip.file(name, content, options)
+	})
+	zip.file('content.opf', opf)
+	zip.file('toc.xhtml', toc)
+	contents.forEach(({ file, content }) => zip.file(file, content))
+	assets.forEach((asset) => zip.file(asset.file, assetContent(asset, source)))
+
+	return zip
+}
+
+/**
+ * Fills in package defaults (id, language) and renders the content as XHTML.
+ *
+ * @param {Object} book - Book object
+ * @returns {Object} - Book ready for packaging; the input is not mutated
+ */
+function packageOf(book) {
+	return {
+		...book,
+		id: book.id ?? uuid(),
+		metadata: { language: 'en', ...book.metadata },
+		contents: toXhtmlContents(book.contents ?? []),
+		assets: book.assets ?? []
+	}
+}
+
+/**
+ * Export a Book to an EPUB file.
+ *
+ * @param {Object} book - Book object; `book.source` is the folder its assets are read from
+ * @param {string} destination - Path of the EPUB file to write
+ * @param {Object} [options] - `{ source?: string }`; overrides `book.source`
+ * @returns {Promise<string>} - `destination`
+ */
+export async function exportEpub(book, destination, options = {}) {
+	const pkg = packageOf(book)
+	const zip = buildArchive({
+		opf: getOPF(pkg),
+		toc: generateTOC(pkg.contents),
+		contents: pkg.contents,
+		assets: pkg.assets,
+		source: options.source ?? book.source
+	})
+
+	fs.mkdirSync(path.dirname(destination), { recursive: true })
+	fs.writeFileSync(destination, await zip.generateAsync({ type: 'nodebuffer' }))
+	return destination
+}

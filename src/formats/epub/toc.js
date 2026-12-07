@@ -1,3 +1,5 @@
+import { escapeXml } from '../../utils.js'
+
 /**
  * EPUB Table of Contents (TOC) generation
  *
@@ -8,10 +10,9 @@
  * Generates a Table of Contents (TOC) document as XHTML.
  *
  * @param {Array<Object>} contents - An array of content objects with `file` and `title` properties.
- * @param {Object} options - Options for TOC generation
  * @returns {string} - XHTML formatted TOC.
  */
-export function generateTOC(contents, options = {}) {
+export function generateTOC(contents) {
 	const header = [
 		'<?xml version="1.0" encoding="UTF-8"?>',
 		'<!DOCTYPE html>',
@@ -26,7 +27,7 @@ export function generateTOC(contents, options = {}) {
 
 	const items = contents
 		.map((item) => {
-			return `<li><a href="${item.file}">${item.title}</a></li>`
+			return `<li><a href="${escapeXml(item.file)}">${escapeXml(item.title ?? item.file)}</a></li>`
 		})
 		.join('\n')
 

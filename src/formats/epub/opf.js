@@ -1,5 +1,5 @@
-import { metadataMapping } from '../../constants.js'
-import { toEpubDateFormat, asArray } from '../../utils.js'
+import { metadataMapping, contentTypes } from '../../constants.js'
+import { toEpubDateFormat, asArray, escapeXml } from '../../utils.js'
 import { convertXmlToJson } from '../../parser.js'
 /**
  * Generates a single dc: tag.
@@ -87,9 +87,10 @@ export function generateMetaTags(mapping, value) {
  */
 export function getMetaTag(metadata, mapping) {
 	const { key, tag } = mapping
-	const value = metadata[key]
+	const raw = metadata[key]
 
-	if (!value) return []
+	if (!raw) return []
+	const value = Array.isArray(raw) ? raw.map(escapeXml) : escapeXml(raw)
 
 	if (tag.startsWith('dc:')) {
 		return generateDcTags(mapping, value)
@@ -117,32 +118,78 @@ export function getMetadata(metadata, uuid) {
 		` <meta property="dcterms:modified">${toEpubDateFormat(metadata.modified)}</meta>`
 	)
 
-	metadataMapping.forEach((mapping) => {
-		const tags = getMetaTag(metadata, mapping)
-		metadataArray.push(...tags)
-	})
+	metadataMapping
+		.filter((mapping) => mapping.key !== 'modified')
+		.forEach((mapping) => {
+			const tags = getMetaTag(metadata, mapping)
+			metadataArray.push(...tags)
+		})
 
 	metadataArray.push('</metadata>')
 	return metadataArray.join('\n')
 }
 
+const XML_NAME = /^[A-Za-z_][\w.-]*$/
+
+/**
+ * Looks up the media type of a file from its extension.
+ *
+ * @param {string} file - File path
+ * @returns {string} - Media type, or application/octet-stream when unknown
+ */
+export function mediaTypeOf(file) {
+	const ext = file.split('.').pop().toLowerCase()
+	return contentTypes[ext] ?? 'application/octet-stream'
+}
+
+/**
+ * Gives every asset a unique manifest id that is a valid XML name, keeping valid existing ids.
+ *
+ * @param {Array<Object>} assets - Assets with an optional `id`
+ * @returns {Array<string>} - One id per asset, in order
+ */
+export function assetIds(assets) {
+	const used = new Set()
+	return assets.map((asset, index) => {
+		const id =
+			XML_NAME.test(asset.id ?? '') && !used.has(asset.id) ? asset.id : `asset-${index + 1}`
+		used.add(id)
+		return id
+	})
+}
+
+/**
+ * Manifest id of a content item: `item-<order>`, falling back to its position.
+ *
+ * @param {Object} item - Content item
+ * @param {number} index - Position in the contents array
+ * @returns {string} - Manifest id
+ */
+function contentId(item, index) {
+	return `item-${item.order ?? index + 1}`
+}
+
 /**
  * Generates the manifest section of the OPF file.
  *
- * @param {Array<Object>} contents - An array of content objects with `file` and `order` properties.
- * @param {string} coverPath - The path to the cover image.
+ * @param {Array<Object>} contents - Content items with `file` and `order` properties.
+ * @param {Array<Object>} assets - Assets with `file` and optional `id` and `type`.
  * @returns {string} - The manifest section as a string.
  */
 export function getManifest(contents, assets) {
+	const ids = assetIds(assets)
 	const manifestArray = ['<manifest>']
 
-	assets.forEach((asset) => {
-		manifestArray.push(`<item id="${asset.id}" href="${asset.file}" media-type="${asset.type}"/>`)
+	assets.forEach((asset, index) => {
+		const type = asset.type ?? mediaTypeOf(asset.file)
+		manifestArray.push(
+			`<item id="${ids[index]}" href="${escapeXml(asset.file)}" media-type="${type}"/>`
+		)
 	})
 
-	contents.forEach((item) => {
+	contents.forEach((item, index) => {
 		manifestArray.push(
-			`<item id="item-${item.order}" href="${item.file}" media-type="application/xhtml+xml"/>`
+			`<item id="${contentId(item, index)}" href="${escapeXml(item.file)}" media-type="application/xhtml+xml"/>`
 		)
 	})
 
@@ -163,8 +210,8 @@ export function getManifest(contents, assets) {
 export function getSpine(contents) {
 	const spineArray = ['<spine>']
 
-	contents.forEach((item) => {
-		spineArray.push(`<itemref idref="item-${item.order}"/>`)
+	contents.forEach((item, index) => {
+		spineArray.push(`<itemref idref="${contentId(item, index)}"/>`)
 	})
 
 	spineArray.push('</spine>')

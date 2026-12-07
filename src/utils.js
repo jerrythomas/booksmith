@@ -83,3 +83,15 @@ export function asArray(item) {
 	if (item === null || item === undefined) return []
 	return Array.isArray(item) ? item : [item]
 }
+
+const XML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }
+
+/**
+ * Escapes a value for use in XML text or a double-quoted XML attribute.
+ *
+ * @param {unknown} value - Value to escape (converted to a string)
+ * @returns {string} - Escaped string
+ */
+export function escapeXml(value) {
+	return String(value).replace(/[&<>"']/g, (char) => XML_ENTITIES[char])
+}

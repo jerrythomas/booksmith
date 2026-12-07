@@ -82,6 +82,9 @@ export const contentTypes = {
 	jpg: 'image/jpeg',
 	jpeg: 'image/jpeg',
 	png: 'image/png',
+	gif: 'image/gif',
+	svg: 'image/svg+xml',
+	webp: 'image/webp',
 	opf: 'application/oebps-package+xml',
 	ncx: 'application/x-dtbncx+xml'
 }
