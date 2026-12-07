@@ -180,3 +180,7 @@ src/assets/viewer/
 
 # Playwright MCP screenshots and logs
 .playwright-mcp/
+
+# Playwright test output
+test-results/
+playwright-report/

@@ -23,7 +23,7 @@ Decided 2026-12-07 (roadmap §5.1).
 viewer/
   Shell.svelte          header, TOC, page outline, breadcrumb, prev/next, article
   Toc.svelte            Rokkit Tree over book.nav; every entry is an <a href>
-  Search.svelte         Rokkit CommandPalette fed by MiniSearch results
+  Search.svelte         search dialog over MiniSearch results; opened via Rokkit commands
   entry-server.js       render(props) via svelte/server -> { head, body }
   entry-client.js       hydrate(Shell, { target, props }) on page load
   vite.config.js        two builds: SSR (Svelte bundled in) and client
@@ -39,10 +39,13 @@ src/assets/viewer/      build output (gitignored): server.js, viewer.js, viewer.
 - **Article content** is the M1 renderer's site output, already sanitised, inserted with
   `{@html}`. Hydration data (nav, page meta) goes in a `<script type="application/json">` with
   `<` escaped, never as inline JS.
-- **Rokkit.** TOC: `Tree` (data-first items, built-in keyboard navigation and ARIA), customised
-  through snippets so entries render as real links. Search: `CommandPalette` with `mod+k` and `/`
-  shortcuts. Styling: UnoCSS with the `@rokkit/unocss` preset and semantic tokens; light/dark via
-  Rokkit skins. Exact component APIs are checked against the Rokkit docs as each task is built.
+- **Rokkit.** TOC: `Tree` (data-first items, built-in keyboard navigation and ARIA), with items
+  carrying `href` so entries render as real links. Search shortcuts: Rokkit's command registry and
+  `shortcuts` action (`mod+k` global, `/`), registering "Search the book" as a command. The search
+  UI itself is a native `<dialog>` with an ARIA combobox and listbox, not Rokkit's `CommandPalette`:
+  the palette only filters registered commands by label, so it cannot show MiniSearch-ranked
+  full-text hits with snippets (found while implementing 2.3). Styling: UnoCSS with the
+  `@rokkit/unocss` preset and semantic tokens; light/dark via Rokkit skins.
 - **Versions** (two-week rule at decision time): svelte 5.59.1, vite 8.3.8,
   @sveltejs/vite-plugin-svelte 7.3.1, unocss 66.13.0, @rokkit/* 1.16.2.
 - **Risk → resolved.** A probe showed Rokkit's `Tree` server-renders real `<a href>` links with

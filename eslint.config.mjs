@@ -53,7 +53,7 @@ export default [
     files: ['**/*.js']
   },
   {
-    files: ['**/*.spec.js', '**/spec/mocks/**'],
+    files: ['**/*.spec.js', '**/*.e2e.js', '**/spec/mocks/**'],
     rules: {
       'max-lines-per-function': 'off'
     }

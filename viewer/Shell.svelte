@@ -3,6 +3,10 @@
 	import Outline from './Outline.svelte'
 	import Breadcrumb from './Breadcrumb.svelte'
 	import Pager from './Pager.svelte'
+	import Search from './Search.svelte'
+	import { onMount } from 'svelte'
+	import { commands } from '@rokkit/states'
+	import { shortcuts } from '@rokkit/actions'
 
 	/**
 	 * Page shell shared by the static site build (server render) and the browser (hydration).
@@ -19,11 +23,38 @@
 		prev = null,
 		next = null
 	} = $props()
+
+	let searchOpen = $state(false)
+
+	onMount(() =>
+		commands.registerMany([
+			{
+				id: 'search.open',
+				label: 'Search the book',
+				shortcut: 'mod+k',
+				global: true,
+				group: 'navigation',
+				run: () => (searchOpen = true)
+			},
+			{
+				id: 'search.open-slash',
+				label: 'Search the book',
+				shortcut: '/',
+				group: 'navigation',
+				run: () => (searchOpen = true)
+			}
+		])
+	)
 </script>
 
-<div class="min-h-screen bg-paper text-ink" data-booksmith-shell>
-	<header class="px-4 py-3 border-b border-ink-soft">
+<div class="min-h-screen bg-paper text-ink" data-booksmith-shell use:shortcuts={commands}>
+	<header class="flex items-center justify-between gap-4 px-4 py-3 border-b border-ink-soft">
 		<a href={site.home} class="font-heading text-lg">{site.title}</a>
+		<button
+			type="button"
+			onclick={() => (searchOpen = true)}
+			class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Search</button
+		>
 	</header>
 	<div class="grid gap-8 px-4 py-6 lg:grid-cols-[16rem_minmax(0,1fr)_12rem]">
 		<aside>
@@ -39,3 +70,5 @@
 		</aside>
 	</div>
 </div>
+
+<Search bind:open={searchOpen} />

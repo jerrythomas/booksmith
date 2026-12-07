@@ -12,7 +12,8 @@
 
 - [x] 2.1 Spec + impl: section-level documents incl. inline-SVG text
 - [x] 2.2 Spec + impl: serialised MiniSearch index; seeded-query acceptance test (10 queries)
-- [ ] 2.3 Viewer: search in a Rokkit `CommandPalette`, `/` and `mod+k`, results jump to `route#heading`
+- [x] 2.3 Viewer: search dialog opened by `/` and `mod+k` (Rokkit commands + shortcuts), results jump
+      to `route#heading` (Rokkit `CommandPalette` cannot rank full text; see design.md)
 
 ## 3. Viewer
 

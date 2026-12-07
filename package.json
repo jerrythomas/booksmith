@@ -25,10 +25,12 @@
     "release": "bun publish --access public",
     "coverage:lcov": "vitest run --coverage",
     "build:viewer": "node scripts/build-viewer.js",
-    "prepublishOnly": "bun run build:viewer"
+    "prepublishOnly": "bun run build:viewer",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^9.27.0",
+    "@playwright/test": "1.65.1",
     "@rokkit/actions": "1.16.2",
     "@rokkit/core": "1.16.2",
     "@rokkit/states": "1.16.2",
