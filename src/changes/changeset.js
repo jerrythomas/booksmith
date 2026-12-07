@@ -10,6 +10,7 @@ import path from 'path'
 import { createHash } from 'crypto'
 import { ulid } from '../review/ulid.js'
 import { resolveInRoot } from '../utils/paths.js'
+import { checkSvg } from './svg.js'
 
 const ID = /^cs_[0-9A-Z]{26}$/
 
@@ -139,7 +140,9 @@ export function proposeEdit(
 ) {
 	resolveInRoot(root, file, { write: true })
 	checkStrings(search, replacement)
-	checkUnique(readVirtual(changeset, root, file), file, search)
+	const current = readVirtual(changeset, root, file)
+	checkUnique(current, file, search)
+	checkSvg(file, replaceOnce(current, search, replacement))
 	rememberBase(changeset, root, file)
 	const edit = {
 		id: nextId(changeset),
@@ -164,6 +167,7 @@ export function proposeEdit(
 export function proposeFile(changeset, root, { path: file, content }) {
 	resolveInRoot(root, file, { write: true })
 	if (typeof content !== 'string') throw new Error('content must be text')
+	checkSvg(file, content)
 	rememberBase(changeset, root, file)
 	const edit = { id: nextId(changeset), path: file, op: 'write', content, accepted: null }
 	changeset.edits.push(edit)

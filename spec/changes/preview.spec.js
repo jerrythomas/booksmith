@@ -39,19 +39,19 @@ describe('changeset preview', () => {
 		expect(fs.existsSync(path.join(root, '03-runbook.md'))).toBe(false)
 	})
 
-	it('re-renders pages that embed an edited diagram, through the sanitiser', async () => {
+	it('re-renders pages that embed an edited diagram', async () => {
+		// unsafe diagrams are refused when proposed (see svg.spec.js); the preview renders the rest
 		const changeset = createChangeset()
 		proposeFile(changeset, root, {
 			path: '02-architecture/diagram.svg',
 			content:
-				'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>alert(1)</script><text onclick="x()">Dead letters</text></svg>'
+				'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text>Dead letters</text></svg>'
 		})
 
 		const pages = await previewChangeset(changeset, root)
 
 		expect(Object.keys(pages)).toContain(FLOW)
 		expect(pages[FLOW].html).toContain('Dead letters')
-		expect(pages[FLOW].html).not.toMatch(/<script|onclick/)
 	})
 
 	it('renders nothing for a changeset whose edits are all rejected', async () => {

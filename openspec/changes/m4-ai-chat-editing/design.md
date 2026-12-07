@@ -75,7 +75,12 @@ The chat, changeset and save endpoints reuse M3's write guard (loopback Host, ma
 JSON only, size cap) and refuse writes on a non-loopback host: a chat turn spends the reader's
 API budget and a save writes files. Before the first chat in a book the panel shows a one-time
 notice that the book's content will be sent to Meta's API (acknowledged per book in
-`.booksmith/ai-notice`). SVGs written by the AI pass the M1 sanitiser before saving. The chat
+`.booksmith/ai-notice`). Unsafe SVG is refused rather than rewritten (found while implementing 2.6): re-serialising a
+diagram through the M1 sanitiser on every edit would silently drop features it does not keep
+(such as `<style>`, which browsers do render for SVG images). Proposals and saves are checked
+instead: scripts, `on*` handlers, `javascript:` and `data:text/html` links, `<foreignObject>`,
+`<iframe>`, `<object>` and `<embed>` are refused with a message the model acts on, so files
+change only by the edit itself (`src/changes/svg.js`). The chat
 UI is a lazy chunk, like the review tools.
 
 ## Cost and limits

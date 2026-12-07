@@ -9,6 +9,7 @@ import path from 'path'
 import { execFileSync } from 'child_process'
 import { draftFile, hashText, loadDraft, saveDraft } from './changeset.js'
 import { resolveInRoot } from '../utils/paths.js'
+import { checkSvg } from './svg.js'
 import { appendRecord, readAnnotations } from '../review/store.js'
 
 /**
@@ -38,6 +39,7 @@ function finalFiles(changeset, root) {
 				`Edit ${failed[0]} to ${file} no longer applies after an earlier edit was rejected; reject it too or revise the draft`
 			)
 		}
+		checkSvg(file, content)
 		return { file, full: resolveInRoot(root, file, { write: true }), content }
 	})
 }
