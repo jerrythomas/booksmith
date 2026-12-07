@@ -4,18 +4,24 @@ import os from 'os'
 import path from 'path'
 
 const VIEWER = path.resolve('src', 'assets', 'viewer')
+/** The client entry, named by its content hash. */
+const entry = () =>
+	path.join(
+		VIEWER,
+		fs.readdirSync(VIEWER).find((file) => /^viewer-[\w-]+\.js$/.test(file))
+	)
 
 describe('prebuilt viewer', () => {
 	it('ships a client bundle and stylesheet', () => {
-		expect(fs.statSync(path.join(VIEWER, 'viewer.js')).size).toBeGreaterThan(0)
+		expect(fs.statSync(entry()).size).toBeGreaterThan(0)
 		expect(fs.statSync(path.join(VIEWER, 'viewer.css')).size).toBeGreaterThan(0)
+		// budget for what every static-site reader downloads (the review tools load separately)
+		expect(fs.statSync(entry()).size).toBeLessThan(140 * 1024)
 	})
 
 	it('is a production build, whoever runs it (vitest sets NODE_ENV=test)', () => {
 		// development-only Svelte diagnostics are compiled out of production bundles
-		expect(fs.readFileSync(path.join(VIEWER, 'viewer.js'), 'utf8')).not.toContain(
-			'hydration_html_changed'
-		)
+		expect(fs.readFileSync(entry(), 'utf8')).not.toContain('hydration_html_changed')
 	})
 
 	it('server-renders a page shell around the article without needing Svelte installed', async () => {

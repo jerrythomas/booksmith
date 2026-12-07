@@ -1,6 +1,6 @@
 /**
  * Builds the reader viewer into src/assets/viewer/: server.js (server render, Svelte bundled in),
- * viewer.js and viewer.css (browser) and theme.js (pre-paint theme). Run with `bun run build:viewer`; the test suite runs it
+ * viewer-<hash>.js, chunks/ and viewer.css (browser) and theme.js (pre-paint theme). Run with `bun run build:viewer`; the test suite runs it
  * before every test run and prepublishOnly runs it before publishing.
  */
 import fs from 'fs'
@@ -37,7 +37,11 @@ function serverBuild() {
 			ssr: path.join(viewer, 'entry-server.js'),
 			outDir,
 			emptyOutDir: false,
-			rollupOptions: { treeshake, output: { entryFileNames: 'server.js', format: 'es' } }
+			rollupOptions: {
+				treeshake,
+				// one self-contained file: the review tools' dynamic import is inlined on the server
+				output: { entryFileNames: 'server.js', format: 'es', codeSplitting: false }
+			}
 		}
 	})
 }
@@ -54,7 +58,13 @@ function clientBuild() {
 			rollupOptions: {
 				treeshake,
 				input: path.join(viewer, 'entry-client.js'),
-				output: { entryFileNames: 'viewer.js', assetFileNames: 'viewer[extname]' }
+				// the review tools (live preview only) load on demand from chunks/
+				output: {
+					// named by content hash: chunks import the entry by this name (see site export)
+					entryFileNames: 'viewer-[hash].js',
+					chunkFileNames: 'chunks/[name]-[hash].js',
+					assetFileNames: 'viewer[extname]'
+				}
 			}
 		}
 	})

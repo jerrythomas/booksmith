@@ -3,8 +3,15 @@
 	 * Diagram lightbox: shows one article diagram in a modal dialog where it can be zoomed (wheel,
 	 * buttons, + and -) and panned (drag, arrow keys); 0 resets. `diagram` is
 	 * `{ element, label }` for the article element that opened it; closing returns focus there.
+	 * In the live preview `onannotate(element)` is given: an Annotate button then annotates an SVG
+	 * image as a whole, or lets the reader pick an element of an inline SVG (the article's element
+	 * is passed, not the lightbox copy's). It returns false when the element cannot be annotated.
 	 */
-	let { diagram = $bindable(null) } = $props()
+	let { diagram = $bindable(null), onannotate = null } = $props()
+
+	let picking = $state(false)
+	let pickHint = $state(false)
+	let pressed = null
 
 	const MIN = 0.25
 	const MAX = 8
@@ -19,8 +26,9 @@
 	const isImage = $derived(diagram?.element instanceof HTMLImageElement)
 
 	$effect(() => {
-		if (!diagram || !dialog) return
-		if (!dialog.open) dialog.showModal()
+		if (!dialog) return
+		if (diagram && !dialog.open) dialog.showModal()
+		if (!diagram && dialog.open) dialog.close()
 	})
 
 	/** Zooms by `factor`, keeping the screen point (clientX, clientY) where it is. */
@@ -64,6 +72,7 @@
 
 	function onpointerdown(event) {
 		if (event.button !== 0) return
+		pressed = { x: event.clientX, y: event.clientY }
 		drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
 		event.currentTarget.setPointerCapture(event.pointerId)
 	}
@@ -74,7 +83,40 @@
 		drag = { ...drag, x: event.clientX, y: event.clientY }
 	}
 
-	const onpointerup = () => (drag = null)
+	/** The article element matching an element of the lightbox's copy (same position in the tree). */
+	function originalOf(node) {
+		const copy = stage.querySelector('svg')
+		const path = []
+		for (let current = node; current && current !== copy; current = current.parentElement) {
+			path.unshift([...current.parentElement.children].indexOf(current))
+		}
+		return path.reduce((original, index) => original?.children[index], diagram.element)
+	}
+
+	/** In pick mode a click (not a drag) on the copy annotates that element. */
+	function pick(event) {
+		const moved = pressed && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 4
+		const clicked = document.elementFromPoint(event.clientX, event.clientY)
+		if (moved || !clicked || !stage.contains(clicked)) return
+		const element = originalOf(clicked)
+		pickHint = !(element && onannotate(element))
+		if (!pickHint) picking = false
+	}
+
+	function onpointerup(event) {
+		drag = null
+		if (picking && event?.type === 'pointerup') pick(event)
+		pressed = null
+	}
+
+	function startAnnotating() {
+		if (isImage) {
+			onannotate(diagram.element)
+			return
+		}
+		picking = !picking
+		pickHint = false
+	}
 
 	/** Wheel zoom needs a non-passive listener so the page does not scroll underneath. */
 	function wheelZoom(node) {
@@ -99,6 +141,8 @@
 		const opener = diagram?.element
 		diagram = null
 		drag = null
+		picking = false
+		pickHint = false
 		reset()
 		opener?.focus()
 	}
@@ -122,8 +166,18 @@
 			<button type="button" onclick={() => zoom(1 / STEP)} aria-label="Zoom out">−</button>
 			<button type="button" onclick={() => zoom(STEP)} aria-label="Zoom in">+</button>
 			<button type="button" onclick={reset} aria-label="Reset zoom">1:1</button>
+			{#if onannotate}
+				<button type="button" aria-pressed={isImage ? undefined : picking} onclick={startAnnotating}
+					>Annotate</button
+				>
+			{/if}
 			<button type="button" onclick={() => dialog.close()}>Close</button>
 		</div>
+		{#if picking}
+			<p class="lightbox-hint" role="status">
+				{pickHint ? 'That part has no label or id to annotate; pick a label.' : 'Click a part of the diagram to annotate it.'}
+			</p>
+		{/if}
 		<div
 			class="lightbox-viewport"
 			role="application"

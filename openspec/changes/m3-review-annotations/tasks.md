@@ -8,8 +8,9 @@
 - [x] 4 Spec + impl SVG targets (element id, else text content; SVG images as a whole, by source)
 - [x] 5 Spec + impl serve API: list/create/update; same-origin JSON writes only (403/415), body
       limit 64 KB (413), no writes on a non-loopback host
-- [ ] 6 Viewer (serve only): select → annotate popover; highlights; side panel with filters;
-      threads; resolve
+- [x] 6 Viewer (serve only): select → annotate popover; highlights; side panel with filters;
+      threads; resolve (CSS Custom Highlight API, no article DOM changes; review code is a lazy
+      chunk so static readers never download it; verify: e2e/annotations.e2e.js)
 - [x] 7 Spec + impl `review export` (md + json) and `review list`; JSON packet round-trip is
       byte-identical
 - [x] 8 Spec + impl author resolution (flag > env > git config > "anonymous")

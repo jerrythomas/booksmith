@@ -25,7 +25,8 @@
 		headings = [],
 		breadcrumb = [],
 		prev = null,
-		next = null
+		next = null,
+		live = false
 	} = $props()
 
 	let searchOpen = $state(false)
@@ -40,6 +41,19 @@
 	onMount(() => trackSections((id) => (activeSection = id)))
 	onMount(() => (mounted = true))
 	onMount(() => zoomableDiagrams(article))
+
+	// review (live preview only): loaded on demand, so static sites never download it
+	let reviewOpen = $state(false)
+	let headerHeight = $state(0)
+	let reviewer = $state()
+	const review = $derived(live && mounted)
+
+	/** A diagram element picked in the lightbox: close it and open the annotation form. */
+	function annotateDiagram(element) {
+		if (!reviewer?.annotateDiagram(element)) return false
+		diagram = null
+		return true
+	}
 
 	function openDiagram(event) {
 		if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return
@@ -70,11 +84,17 @@
 	)
 </script>
 
-<div class="min-h-screen bg-paper text-ink" data-booksmith-shell use:shortcuts={commands}>
+<div
+	class="min-h-screen bg-paper text-ink"
+	data-booksmith-shell
+	style:--booksmith-header="{headerHeight}px"
+	use:shortcuts={commands}
+>
 	<a href="#content" class="skip-link">Skip to content</a>
 	<header
 		class="flex items-center justify-between gap-4 px-4 py-3 border-b border-ink-soft"
 		data-chrome
+		bind:clientHeight={headerHeight}
 	>
 		<a href={site.home} class="font-heading text-lg min-w-0 truncate">{site.title}</a>
 		<div class="flex items-center gap-2 shrink-0">
@@ -83,6 +103,14 @@
 				onclick={() => (searchOpen = true)}
 				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Search</button
 			>
+			{#if live}
+				<button
+					type="button"
+					aria-expanded={reviewOpen}
+					onclick={() => (reviewOpen = !reviewOpen)}
+					class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Review</button
+				>
+			{/if}
 			<button
 				type="button"
 				aria-pressed={dark}
@@ -113,9 +141,14 @@
 			<Outline {headings} active={activeSection} />
 		</aside>
 	</div>
+	{#if review}
+		{#await import('./review/Review.svelte') then { default: Review }}
+			<Review bind:this={reviewer} bind:open={reviewOpen} {article} content={page.id} {nav} />
+		{/await}
+	{/if}
 </div>
 
 <svelte:body use:themable={{ theme: vibe }} />
 
 <Search bind:open={searchOpen} />
-<Lightbox bind:diagram />
+<Lightbox bind:diagram onannotate={review ? annotateDiagram : null} />

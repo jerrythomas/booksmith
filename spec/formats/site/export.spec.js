@@ -117,15 +117,39 @@ describe('static site export', () => {
 		it('ships the viewer bundle and links it from every page', () => {
 			const doc = page('01-overview/index.html')
 
-			expect(fs.existsSync(path.join(dist, '_booksmith/viewer.js'))).toBe(true)
+			const script = doc.querySelector('script[type="module"]').getAttribute('src')
+
+			// versioned by content so browsers never run a stale viewer after an upgrade: the
+			// script by its file name (chunks import it by that name), the stylesheet by a query
+			expect(script).toMatch(/^\/_booksmith\/viewer-[\w-]+\.js$/)
+			expect(fs.existsSync(path.join(dist, script))).toBe(true)
 			expect(fs.existsSync(path.join(dist, '_booksmith/viewer.css'))).toBe(true)
-			// versioned by content so browsers never run a stale viewer after an upgrade
 			expect(doc.querySelector('link[rel="stylesheet"]').getAttribute('href')).toMatch(
 				/^\/_booksmith\/viewer\.css\?v=[0-9a-f]{12}$/
 			)
-			expect(doc.querySelector('script[type="module"]').getAttribute('src')).toMatch(
-				/^\/_booksmith\/viewer\.js\?v=[0-9a-f]{12}$/
-			)
+		})
+
+		it('ships the review tools as a separate chunk, loaded only by the live preview', () => {
+			const entry = page('01-overview/index.html')
+				.querySelector('script[type="module"]')
+				.getAttribute('src')
+			const viewer = read(entry)
+			const chunks = [...viewer.matchAll(/["'`]\.\/(chunks\/[\w.-]+\.js)["'`]/g)].map((m) => m[1])
+
+			// static readers never download the review UI
+			expect(viewer).not.toContain('booksmith-annotations')
+			expect(chunks.length).toBeGreaterThan(0)
+			for (const chunk of chunks) {
+				expect(fs.existsSync(path.join(dist, '_booksmith', chunk)), chunk).toBe(true)
+			}
+			expect(
+				chunks.some((chunk) => read(`_booksmith/${chunk}`).includes('booksmith-annotations'))
+			).toBe(true)
+			// a chunk must import the viewer under the very URL the page loaded it from, or the
+			// browser runs a second copy of it (and of Svelte)
+			for (const chunk of chunks) {
+				expect(read(`_booksmith/${chunk}`)).toContain(`../${path.basename(entry)}`)
+			}
 		})
 
 		it("applies the reader's theme before the page paints", () => {
@@ -189,7 +213,11 @@ describe('static site export', () => {
 					[...doc.querySelectorAll('script')].map(
 						(script) => script.id || script.getAttribute('src').split('?')[0]
 					)
-				).toEqual(['/_booksmith/theme.js', 'booksmith-data', '/_booksmith/viewer.js'])
+				).toEqual([
+					'/_booksmith/theme.js',
+					'booksmith-data',
+					expect.stringMatching(/^\/_booksmith\/viewer-[\w-]+\.js$/)
+				])
 				expect(JSON.parse(doc.getElementById('booksmith-data').textContent).page.title).toBe(
 					'</script><script>alert(1)</script>'
 				)

@@ -140,14 +140,18 @@ function versioned(url, version) {
 	return version ? `${url}?v=${version}` : url
 }
 
+/** URL of the viewer entry: its hashed file name when known. */
+const viewerScript = (versions) => `/_booksmith/${versions.script ?? 'viewer.js'}`
+
 /**
  * A complete HTML document for one page. The hydration data omits the article, which the browser
  * reads back from the rendered page instead of downloading it twice.
  *
  * @param {Object} props - Shell props
  * @param {{ head: string, body: string }} shell - Server-rendered shell
- * @param {{ language?: string, versions?: { js?: string, css?: string, theme?: string } }} [options] - Document
- *   language, and content hashes appended to the viewer URLs so browsers never run a stale viewer
+ * @param {{ language?: string, versions?: { script?: string, css?: string, theme?: string } }}
+ *   [options] - Document language; the viewer entry's (hashed) file name, and content hashes
+ *   appended to the other viewer URLs, so browsers never run a stale viewer
  * @returns {string} - HTML document
  */
 export function pageDocument(props, shell, { language = 'en', versions = {} } = {}) {
@@ -169,7 +173,7 @@ ${shell.head}
 <body>
 <div id="booksmith">${shell.body}</div>
 <script type="application/json" id="booksmith-data">${scriptJson(data)}</script>
-<script type="module" src="${versioned('/_booksmith/viewer.js', versions.js)}"></script>
+<script type="module" src="${escapeHtml(viewerScript(versions))}"></script>
 </body>
 </html>
 `

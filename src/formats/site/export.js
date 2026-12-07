@@ -24,9 +24,33 @@ function viewerServer() {
 }
 
 /**
- * Short content hashes of the viewer bundle, used to version its URLs.
+ * The viewer's on-demand chunks (the live preview's review tools), as paths under the viewer.
+ * Their names carry content hashes, so they need no version query.
  *
- * @returns {{ js: string, css: string, theme: string }} - Hashes
+ * @returns {string[]} - Paths like `chunks/Review-1a2b3c.js`
+ */
+function viewerChunks() {
+	const folder = path.join(VIEWER, 'chunks')
+	return fs.existsSync(folder) ? fs.readdirSync(folder).map((file) => `chunks/${file}`) : []
+}
+
+/**
+ * The viewer's entry script. Its file name carries its content hash (rather than a `?v=` query),
+ * because on-demand chunks import it by name: a different URL would load a second copy.
+ *
+ * @returns {string} - File name like `viewer-1a2b3c.js`
+ */
+function viewerEntry() {
+	const entry = fs.readdirSync(VIEWER).find((file) => /^viewer-[\w-]+\.js$/.test(file))
+	if (!entry) throw new Error('The viewer is not built: run bun run build:viewer')
+	return entry
+}
+
+/**
+ * How the viewer's files are versioned: the entry by its hashed name, the stylesheet and theme
+ * script by short content hashes appended as `?v=`.
+ *
+ * @returns {{ script: string, css: string, theme: string }} - Entry name and hashes
  */
 function viewerVersions() {
 	const hash = (file) =>
@@ -34,7 +58,7 @@ function viewerVersions() {
 			.update(fs.readFileSync(path.join(VIEWER, file)))
 			.digest('hex')
 			.slice(0, 12)
-	return { js: hash('viewer.js'), css: hash('viewer.css'), theme: hash('theme.js') }
+	return { script: viewerEntry(), css: hash('viewer.css'), theme: hash('theme.js') }
 }
 
 /**
@@ -152,7 +176,7 @@ export async function exportSite(book, destination, options = {}) {
 	writeAssets(book, destination, generated)
 	write(destination, '_booksmith/nav.json', JSON.stringify(book.nav ?? []))
 	write(destination, '_booksmith/search-index.json', buildSearchIndex(book))
-	for (const file of ['viewer.js', 'viewer.css', 'theme.js']) {
+	for (const file of [viewerEntry(), 'viewer.css', 'theme.js', ...viewerChunks()]) {
 		write(destination, `_booksmith/${file}`, fs.readFileSync(path.join(VIEWER, file)))
 	}
 	return destination

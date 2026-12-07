@@ -93,3 +93,17 @@ describe('page shell (server-rendered, no JavaScript)', () => {
 		expect(doc.querySelector('header').textContent).toContain('Payments Platform')
 	})
 })
+
+describe('review controls', () => {
+	it('appear only in the live preview, never on a static site', async () => {
+		const { renderPage } = await import(path.join(VIEWER, 'server.js'))
+		const page = (props) => new JSDOM(renderPage(props).body).window.document
+		const reviewButton = (doc) =>
+			[...doc.querySelectorAll('header button')].find((button) =>
+				button.textContent.includes('Review')
+			)
+
+		expect(reviewButton(page(PROPS))).toBeUndefined()
+		expect(reviewButton(page({ ...PROPS, live: true }))).toBeDefined()
+	})
+})

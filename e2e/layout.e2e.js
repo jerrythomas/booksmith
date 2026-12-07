@@ -92,7 +92,7 @@ test.describe('theme', () => {
 		await page.getByRole('button', { name: 'Dark mode' }).click()
 
 		// without the viewer bundle, only the pre-paint script can set the theme
-		await page.route('**/_booksmith/viewer.js*', (route) => route.abort())
+		await page.route('**/_booksmith/viewer-*.js', (route) => route.abort())
 		await page.goto('/01-overview/')
 		await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
 	})

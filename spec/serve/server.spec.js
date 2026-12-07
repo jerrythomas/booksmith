@@ -45,11 +45,18 @@ describe('static file server', () => {
 		expect(response.headers.get('content-type')).toBe('image/svg+xml')
 	})
 
-	it('serves versioned viewer files', async () => {
-		const response = await get('/_booksmith/viewer.js?v=abc')
+	it('serves the viewer, its chunks and versioned files', async () => {
+		const files = fs.readdirSync(path.join(dist, '_booksmith'), { recursive: true })
+		const entry = files.find((file) => /^viewer-[\w-]+\.js$/.test(file))
+		const chunk = files.find((file) => file.startsWith(`chunks${path.sep}`))
 
-		expect(response.status).toBe(200)
-		expect(response.headers.get('content-type')).toBe('text/javascript; charset=utf-8')
+		for (const file of [entry, chunk.split(path.sep).join('/'), 'viewer.css?v=abc']) {
+			const response = await get(`/_booksmith/${file}`)
+			expect(response.status, file).toBe(200)
+		}
+		expect((await get(`/_booksmith/${entry}`)).headers.get('content-type')).toBe(
+			'text/javascript; charset=utf-8'
+		)
 	})
 
 	it.each([

@@ -63,6 +63,15 @@ base32) rather than a dependency.
 - Only `serve` has the API. Pages from `build --site` carry no `live` flag, and the viewer
   shows no annotation UI for them.
 
+## Viewer (task 6)
+
+Only under `serve` (pages carry `live`). Text highlights use the CSS Custom Highlight API and
+diagram elements get `data-annotated`, so the article's DOM and its section offsets never change.
+The server resolves anchors; the browser only maps `{ heading, start, end }` to a range
+(`src/review/dom.js`). Diagram elements are picked in the lightbox. The review tools are a lazy
+chunk; the viewer entry is named by its content hash (`viewer-<hash>.js`) so the chunk imports the
+very URL the page loaded, avoiding a second copy of the runtime.
+
 ## Review packet (md)
 
 One `##` per page (with its source file), `###` per section (with its `#anchor`), `####` per
