@@ -11,7 +11,8 @@ straight away. The AI must never silently rewrite files: a human reviews every c
 
 - **Chat panel** in `serve`: a conversation scoped to the current page, a selection, or
   the whole book. It can attach the M3 review packet ("fix these comments").
-- **Agent loop** (`src/ai/`): Claude Messages API with tool use. Read tools:
+- **Agent loop** (`src/ai/`): Muse, through Meta's Model API in the Anthropic Messages format
+  (`https://api.meta.ai`, `Authorization: Bearer $MUSE_API_KEY`), with tool use. Read tools:
   `list_pages`, `read_page`, `read_asset`, `search`, `list_annotations`. Write intent goes
   only through `propose_edit({ path, old_string, new_string })` and
   `propose_file({ path, content })` (for new pages or SVGs). These tools _record_ edits into a
@@ -32,9 +33,12 @@ straight away. The AI must never silently rewrite files: a human reviews every c
 ## Impact
 
 - Capabilities: `ai-editing` (ADDED), `change-pipeline` (ADDED)
-- New deps: `@anthropic-ai/sdk`, `diff`
-- Config: `ANTHROPIC_API_KEY` (required for AI features only), `booksmith.ai.model`
-  (default `claude-sonnet-5-5`), with a max tokens / cost guard per request
+- New deps: `@anthropic-ai/sdk` 1.12.0 (a Messages client; pointed at Meta's API), `diff` 9.0.0
+- Config: `MUSE_API_KEY` set before `booksmith serve` / `booksmith ai` (AI features only; chat
+  is disabled without it), model `muse-spark-1.3` by default (`--model` or `BOOKSMITH_MODEL`),
+  with a max tokens guard per turn
+- Alternative considered: WebLLM (in-browser, WebGPU). Not built now: multi-GB model downloads
+  and much weaker tool calling; the agent loop's client is one module, so it can be added later.
 
 ## Success measure
 

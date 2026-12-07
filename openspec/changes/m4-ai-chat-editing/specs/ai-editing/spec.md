@@ -24,6 +24,17 @@ the session's draft changeset. The panel SHALL show the changeset as soon as it 
 - **THEN** a draft changeset contains a `replace` on `01-data-flow.md` and a `write` (or `replace`) on `diagram.svg`
 - **AND** the preview shows the updated, sanitised SVG
 
+### Requirement: Chat is local and same-origin
+
+The chat, changeset and save endpoints SHALL accept requests only from the preview's own
+pages (as the annotation API) and SHALL refuse them on a non-loopback host. Before the first
+chat in a book the reader SHALL be told that its content will be sent to Meta's API.
+
+#### Scenario: Another site tries to start a chat
+
+- **WHEN** `POST /_booksmith/api/chat` arrives with `Origin: https://evil.example`
+- **THEN** it is refused with 403 and no request is made to Meta's API
+
 ### Requirement: Act on review comments
 
 Given a review packet, the agent SHALL propose edits that address the listed annotations
@@ -38,16 +49,27 @@ and set `resolves` to their ids.
 
 ### Requirement: Explicit configuration and failure
 
-AI features SHALL require `ANTHROPIC_API_KEY`. If it is missing, the panel and CLI SHALL
-show a single actionable message, and every non-AI feature SHALL keep working. Each
-turn SHALL respect the configured token budget.
+AI features SHALL use Muse through Meta's Model API, authenticated with `MUSE_API_KEY` from
+the environment of `booksmith serve` or `booksmith ai`. Without it chat SHALL be disabled
+with a single actionable message, no request SHALL be made, and every non-AI feature SHALL
+keep working. The key SHALL never be sent to the browser. Each turn SHALL respect the
+configured token budget.
 
 #### Scenario: No API key
 
-- **GIVEN** `ANTHROPIC_API_KEY` is unset
-- **WHEN** the user sends a chat message
-- **THEN** the panel shows "Set ANTHROPIC_API_KEY to enable AI editing" and no request is made
+- **GIVEN** `MUSE_API_KEY` is unset when `booksmith serve` starts
+- **WHEN** a page is opened
+- **THEN** the Chat button is disabled and explains "Set MUSE_API_KEY before running booksmith serve"
+- **AND** `POST /_booksmith/api/chat` answers 503 without calling Meta's API
 - **AND** reading, search and annotations keep working
+
+#### Scenario: Key configured
+
+- **GIVEN** `MUSE_API_KEY` is set
+- **WHEN** a chat message is sent
+- **THEN** the request goes to `https://api.meta.ai/v1/messages` with `Authorization: Bearer <key>`
+  and model `muse-spark-1.3` (or `--model`)
+- **AND** no page or API response contains the key
 
 #### Scenario: Budget exceeded
 
