@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /* eslint-disable no-console */
 
 import sade from 'sade'
@@ -9,136 +8,180 @@ import { createBook, validateBook, cleanBook } from './core/book.js'
 import { saveBook, loadBook } from './core/io.js'
 import { importBook, exportBook, getSupportedFormats } from './formats/index.js'
 
-const prog = sade('booksmith')
+/**
+ * Initializes a new book project.
+ *
+ * @param {{ folder: string }} opts - CLI options
+ */
+async function init(opts) {
+	// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- CLI argument: the user picks their own folder
+	const fullPath = path.resolve(opts.folder)
+	await saveBook(createBook(), fullPath)
+	console.log(`Initialized new book project in ${fullPath}`)
+}
 
-prog.version(pkg.version)
+/**
+ * Imports a book from a supported format into a book folder.
+ *
+ * @param {{ source: string, output: string, format?: string }} opts - CLI options
+ */
+async function importCommand(opts) {
+	console.log(`Importing ${opts.source}...`)
+	const book = await importBook(opts.source, { format: opts.format })
+	await saveBook(book, opts.output)
+	console.log(`Book imported to ${opts.output}`)
+}
 
-prog
-	.command('init')
-	.option('-f, --folder', 'Folder to initialize the project in', '.')
-	.describe('Initialize a new book project')
-	.action(async (opts) => {
-		try {
-			const fullPath = path.resolve(opts.folder)
-			const book = createBook()
-			await saveBook(book, fullPath)
-			console.log(`Initialized new book project in ${fullPath}`)
-		} catch (error) {
-			console.error(`Error: ${error.message}`)
-			// process.exit(1)
-		}
-	})
+/**
+ * Exports a book folder to a supported format.
+ *
+ * @param {{ source: string, output?: string, format?: string }} opts - CLI options
+ */
+async function exportCommand(opts) {
+	if (!opts.output && !opts.format) {
+		throw new Error('Either output file or format must be specified')
+	}
 
-prog
-	.command('import')
-	.option('-s, --source', 'Source file to import')
-	.option('-o, --output', 'Output directory', './book')
-	.option('-f, --format', 'Source format (auto-detected if not specified)')
-	.describe('Import a book from a supported format')
-	.example('import -s mybook.epub -o ./my-book')
-	.action(async (opts) => {
-		try {
-			console.log(`Importing ${opts.source}...`)
-			const book = await importBook(opts.source, {
-				format: opts.format
-			})
-			await saveBook(book, opts.output)
-			console.log(`Book imported to ${opts.output}`)
-		} catch (error) {
-			console.error(`Error: ${error.message}`)
-			// process.exit(1)
-		}
-	})
+	const format = opts.format || path.extname(opts.output).substring(1)
+	// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- CLI argument: the user picks their own folder
+	const outputPath = opts.output || `${path.basename(path.resolve(opts.source))}.${format}`
 
-prog
-	.command('export')
-	.option('-s, --source', 'Source directory', '.')
-	.option('-o, --output', 'Output file')
-	.option('-f, --format', 'Output format')
-	.describe('Export a book to a supported format')
-	.example('export -s ./my-book -o mybook.epub')
-	.action(async (opts) => {
-		try {
-			if (!opts.output && !opts.format) {
-				throw new Error('Either output file or format must be specified')
-			}
+	console.log(`Exporting book to ${outputPath}...`)
+	const book = await loadBook(opts.source)
+	await exportBook(book, outputPath, { format })
+	console.log(`Book exported to ${outputPath}`)
+}
 
-			const format = opts.format || path.extname(opts.output).substring(1)
-			const outputPath = opts.output || `${path.basename(opts.source)}.${format}`
+/**
+ * Prints a list of validation messages under a heading.
+ *
+ * @param {string} heading - Heading line
+ * @param {Array<{ message: string }>} items - Issues or warnings
+ */
+function printList(heading, items) {
+	console.log(heading)
+	items.forEach((item) => console.log(`- ${item.message}`))
+}
 
-			console.log(`Exporting book to ${outputPath}...`)
-			const book = await loadBook(opts.source)
-			await exportBook(book, outputPath, { format })
-			console.log(`Book exported to ${outputPath}`)
-		} catch (error) {
-			console.error(`Error: ${error.message}`)
-			// process.exit(1)
-		}
-	})
+/**
+ * Validates a book folder and reports issues. Exits non-zero when the book is invalid.
+ *
+ * @param {{ source: string }} opts - CLI options
+ */
+async function validate(opts) {
+	const results = validateBook(await loadBook(opts.source))
 
-prog
-	.command('validate')
-	.option('-s, --source', 'Source directory', '.')
-	.describe('Validate a book')
-	.action(async (opts) => {
-		try {
-			const book = await loadBook(opts.source)
-			const results = validateBook(book)
+	if (results.warnings.length > 0) printList('Warnings:', results.warnings)
+	if (!results.isValid) {
+		printList('Book validation failed:', results.issues)
+		throw new Error(`${results.issues.length} validation issue(s) found`)
+	}
+	console.log('Book is valid!')
+}
 
-			if (results.isValid) {
-				console.log('Book is valid!')
-			} else {
-				console.log('Book validation failed:')
-				results.issues.forEach((issue) => {
-					console.log(`- ${issue.message}`)
-				})
-			}
+/**
+ * Cleans a book folder, in place or into a new folder.
+ *
+ * @param {{ source: string, output?: string }} opts - CLI options
+ */
+async function clean(opts) {
+	const target = opts.output ?? opts.source
+	await saveBook(cleanBook(await loadBook(opts.source)), target)
+	console.log(
+		opts.output ? `Cleaned book saved to ${target}` : `Book cleaned in place at ${target}`
+	)
+}
 
-			if (results.warnings.length > 0) {
-				console.log('\nWarnings:')
-				results.warnings.forEach((warning) => {
-					console.log(`- ${warning.message}`)
-				})
-			}
-		} catch (error) {
-			console.error(`Error: ${error.message}`)
-			// process.exit(1)
-		}
-	})
+/**
+ * Lists the formats available for import and export.
+ */
+function formats() {
+	console.log('Supported formats:')
+	console.log('  Import:', getSupportedFormats('import').join(', '))
+	console.log('  Export:', getSupportedFormats('export').join(', '))
+}
 
-prog
-	.command('clean')
-	.option('-s, --source', 'Source directory', '.')
-	.option('-o, --output', 'Output directory')
-	.describe('Clean a book')
-	.action(async (opts) => {
-		try {
-			const book = await loadBook(opts.source)
-			const cleanedBook = cleanBook(book)
+/**
+ * Registers the commands that create or convert books.
+ *
+ * @param {import('sade').Sade} prog - Program to extend
+ */
+function registerConversionCommands(prog) {
+	prog
+		.command('init')
+		.option('-f, --folder', 'Folder to initialize the project in', '.')
+		.describe('Initialize a new book project')
+		.action(init)
 
-			if (opts.output) {
-				await saveBook(cleanedBook, opts.output)
-				console.log(`Cleaned book saved to ${opts.output}`)
-			} else {
-				await saveBook(cleanedBook, opts.source)
-				console.log(`Book cleaned in place at ${opts.source}`)
-			}
-		} catch (error) {
-			console.error(`Error: ${error.message}`)
-			// process.exit(1)
-		}
-	})
+	prog
+		.command('import')
+		.option('-s, --source', 'Source file to import')
+		.option('-o, --output', 'Output directory', './book')
+		.option('-f, --format', 'Source format (auto-detected if not specified)')
+		.describe('Import a book from a supported format')
+		.example('import -s mybook.epub -o ./my-book')
+		.action(importCommand)
 
-prog
-	.command('formats')
-	.describe('List supported formats')
-	.action(() => {
-		const importFormats = getSupportedFormats('import')
-		const exportFormats = getSupportedFormats('export')
+	prog
+		.command('export')
+		.option('-s, --source', 'Source directory', '.')
+		.option('-o, --output', 'Output file')
+		.option('-f, --format', 'Output format')
+		.describe('Export a book to a supported format')
+		.example('export -s ./my-book -o mybook.epub')
+		.action(exportCommand)
+}
 
-		console.log('Supported formats:')
-		console.log('  Import:', importFormats.join(', '))
-		console.log('  Export:', exportFormats.join(', '))
-	})
+/**
+ * Registers the commands that inspect or tidy an existing book.
+ *
+ * @param {import('sade').Sade} prog - Program to extend
+ */
+function registerMaintenanceCommands(prog) {
+	prog
+		.command('validate')
+		.option('-s, --source', 'Source directory', '.')
+		.describe('Validate a book')
+		.action(validate)
 
-prog.parse(process.argv)
+	prog
+		.command('clean')
+		.option('-s, --source', 'Source directory', '.')
+		.option('-o, --output', 'Output directory')
+		.describe('Clean a book')
+		.action(clean)
+
+	prog.command('formats').describe('List supported formats').action(formats)
+}
+
+/**
+ * Builds the command-line program.
+ *
+ * @returns {import('sade').Sade} - Configured sade program
+ */
+function createProgram() {
+	const prog = sade('booksmith').version(pkg.version)
+	registerConversionCommands(prog)
+	registerMaintenanceCommands(prog)
+	return prog
+}
+
+/**
+ * Runs the booksmith CLI in-process.
+ *
+ * @param {string[]} argv - Arguments in process.argv form (`['node', 'booksmith', ...]`)
+ * @returns {Promise<number>} - Exit code: 0 on success, 1 on failure (also set on process.exitCode)
+ */
+export async function runCLI(argv) {
+	const command = createProgram().parse(argv, { lazy: true })
+	if (!command) return 0 // --help or --version was printed
+
+	try {
+		await command.handler(...command.args)
+		return 0
+	} catch (error) {
+		console.error(`Error: ${error.message}`)
+		process.exitCode = 1
+		return 1
+	}
+}

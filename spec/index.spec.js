@@ -1,11 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import * as bookCore from '../src/core/book.js'
 import * as io from '../src/core/io.js'
 import * as formats from '../src/formats/index.js'
 
 import * as indexModule from '../src/index.js'
+import * as cli from '../src/cli.js'
 
 // This needs to be mocked before importing index.js
 vi.mock('../src/core/book.js', () => ({
@@ -114,5 +113,9 @@ describe('Library API', () => {
 		const result = await exportBook(testBook, 'output.epub', { format: 'epub' })
 		expect(formats.exportBook).toHaveBeenCalledWith(testBook, 'output.epub', { format: 'epub' })
 		expect(result).toBe('/path/to/output.epub')
+	})
+
+	it('should expose the CLI runner', () => {
+		expect(indexModule.runCLI).toBe(cli.runCLI)
 	})
 })

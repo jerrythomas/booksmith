@@ -1,17 +1,10 @@
-#!/usr/bin/env node
-
-import path from 'path'
-import { fileURLToPath } from 'url'
-
 import { createBook, validateBook, cleanBook } from './core/book.js'
 import { saveBook, loadBook } from './core/io.js'
 import { importBook, exportBook } from './formats/index.js'
-
-const __filename = fileURLToPath(import.meta.url)
-// const __dirname = path.dirname(__filename)
+import { runCLI } from './cli.js'
 
 /**
- * Main API for Booksmith
+ * Main API for Booksmith. The `booksmith` command lives in ./bin.js.
  */
 export {
 	// Core functionality
@@ -23,11 +16,8 @@ export {
 
 	// Format conversion
 	importBook,
-	exportBook
-}
+	exportBook,
 
-// If this script is run directly, execute CLI
-if (import.meta.url === `file://${process.argv[1]}`) {
-	const { runCLI } = await import('./cli.js')
-	runCLI(process.argv)
+	// Command line
+	runCLI
 }

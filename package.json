@@ -4,7 +4,10 @@
   "description": "A simple bookdown generator",
   "author": "Jerry Thomas<me@jerrythomas.name>",
   "license": "MIT",
-  "bin": "./src/index.js",
+  "bin": {
+    "booksmith": "./src/bin.js"
+  },
+  "exports": "./src/index.js",
   "type": "module",
   "publishConfig": {
     "access": "public"

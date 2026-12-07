@@ -77,7 +77,9 @@ describe('CLI Module', () => {
 			// Directly invoke the CLI handler that would be called for the init command
 			process.argv = ['node', 'src/cli.js', 'init', '--folder', './my-book']
 
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
+			expect(exitCode).toBe(0)
 			const folder = path.resolve('./my-book')
 			// Check that the appropriate functions were called
 			expect(bookCore.createBook).toHaveBeenCalled()
@@ -106,7 +108,9 @@ describe('CLI Module', () => {
 				'./output'
 			]
 
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
+			expect(exitCode).toBe(0)
 
 			expect(formats.importBook).toHaveBeenCalledWith('book.epub', expect.any(Object))
 			expect(io.saveBook).toHaveBeenCalledWith(
@@ -127,10 +131,11 @@ describe('CLI Module', () => {
 
 			process.argv = ['node', 'src/cli.js', 'import', '--source', 'invalid.epub']
 
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
 
-			expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Error'))
-			// Not checking process.exit since we commented it out in the CLI code
+			expect(console.error).toHaveBeenCalledWith('Error: Import failed')
+			expect(exitCode).toBe(1)
 
 			processExitSpy.mockRestore()
 		})
@@ -150,7 +155,9 @@ describe('CLI Module', () => {
 				'epub'
 			]
 
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
+			expect(exitCode).toBe(0)
 
 			expect(io.loadBook).toHaveBeenCalledWith('./my-book')
 			expect(formats.exportBook).toHaveBeenCalledWith(
@@ -172,7 +179,9 @@ describe('CLI Module', () => {
 				'output.epub'
 			]
 
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
+			expect(exitCode).toBe(0)
 
 			expect(formats.exportBook).toHaveBeenCalledWith(
 				expect.any(Object),
@@ -190,10 +199,14 @@ describe('CLI Module', () => {
 			// Set up CLI with insufficient options
 			process.argv = ['node', 'src/cli.js', 'export', '--source', './my-book']
 
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
 
 			// Verify error handling
-			expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Error'))
+			expect(console.error).toHaveBeenCalledWith(
+				'Error: Either output file or format must be specified'
+			)
+			expect(exitCode).toBe(1)
 
 			processExitSpy.mockRestore()
 		})
@@ -208,7 +221,9 @@ describe('CLI Module', () => {
 			// Set up CLI command
 			process.argv = ['node', 'src/cli.js', 'validate', '--source', './my-book']
 
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
+			expect(exitCode).toBe(0)
 
 			// Verify command execution
 			expect(io.loadBook).toHaveBeenCalledWith('./my-book')
@@ -229,11 +244,14 @@ describe('CLI Module', () => {
 			// Set up CLI command
 			process.argv = ['node', 'src/cli.js', 'validate', '--source', './my-book']
 
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
 
 			// Verify issues are displayed
 			expect(console.log).toHaveBeenCalledWith(expect.stringContaining('failed'))
 			expect(console.log).toHaveBeenCalledWith(expect.stringContaining('Warnings'))
+			expect(console.log).toHaveBeenCalledWith('- Missing title')
+			expect(exitCode).toBe(1)
 		})
 	})
 
@@ -256,7 +274,9 @@ describe('CLI Module', () => {
 				'./cleaned-book'
 			]
 
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
+			expect(exitCode).toBe(0)
 
 			// Verify command execution
 			expect(io.loadBook).toHaveBeenCalledWith('./my-book')
@@ -275,7 +295,9 @@ describe('CLI Module', () => {
 			// Set up CLI command
 			process.argv = ['node', 'src/cli.js', 'clean', '--source', './my-book']
 
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
+			expect(exitCode).toBe(0)
 
 			// Verify command execution for in-place cleaning
 			expect(io.saveBook).toHaveBeenCalledWith(cleanedBook, './my-book')
@@ -294,7 +316,9 @@ describe('CLI Module', () => {
 
 			// Set up CLI command
 			process.argv = ['node', 'src/cli.js', 'formats']
-			await import('../src/cli.js')
+			const { runCLI } = await import('../src/cli.js')
+			const exitCode = await runCLI(process.argv)
+			expect(exitCode).toBe(0)
 
 			// Verify command execution
 			expect(formats.getSupportedFormats).toHaveBeenCalledWith('import')

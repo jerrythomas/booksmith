@@ -30,11 +30,14 @@
 
 ## 3. CLI
 
-- [ ] 3.1 Spec: `runCLI(['node','booksmith','export','-s','missing'])` sets exit code 1 and
+- [x] 3.1 Spec: `runCLI(['node','booksmith','export','-s','missing'])` sets exit code 1 and
       prints `Error:` to stderr
-- [ ] 3.2 Export `runCLI` from `cli.js`; `index.js` and `bin` use it; `cli.spec.js` runs it
-      in-process
-- [ ] 3.3 Spec + implement: `export` passes the source folder through
+- [x] 3.2 Export `runCLI` from `cli.js`; `index.js` and `bin` use it; `cli.spec.js` runs it
+      in-process (done: `bin` now points at a new `src/bin.js`, because the old `index.js` self-run
+      check never matched through the installed symlink; `exports` added so `import 'booksmith'`
+      resolves; verified with a packed install)
+- [x] 3.3 Spec + implement: `export` passes the source folder through (via `book.source` from
+      `loadBook`, task 2.4; covered end to end in `spec/cli.e2e.spec.js`)
 
 ## 4. One codebase
 
