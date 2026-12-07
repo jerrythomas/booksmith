@@ -8,6 +8,7 @@ import rehypeStringify from 'rehype-stringify'
 import { toString } from 'hast-util-to-string'
 import { visit } from 'unist-util-visit'
 import { indexBook, rehypeLinks } from './links.js'
+import { rehypeImages } from './images.js'
 
 const HEADING = /^h([1-6])$/
 
@@ -41,32 +42,36 @@ function headingsOf(tree) {
  *
  * @param {{ target: 'site'|'epub', book?: Object }} options - Output target, and the book whose
  *   pages and assets links may point at
- * @returns {{ render: Function }} - `render(item)` → `{ html, hast, headings, brokenLinks }`
+ * @returns {{ render: Function }} - `render(item)` → `{ html, hast, headings, brokenLinks, assets }`
  */
 export function createRenderer({ target, book = {} }) {
 	if (!STRINGIFY[target]) throw new Error(`Unknown render target: ${target}`)
 
 	// Rendering is synchronous, so per-call state can be shared with the plugins safely.
-	const context = { item: {}, broken: [] }
+	const index = indexBook(book)
+	const context = { item: {}, broken: [], assets: new Set() }
 	const toHast = unified()
 		.use(remarkParse)
 		.use(remarkFrontmatter)
 		.use(remarkGfm)
 		.use(remarkRehype)
 		.use(rehypeSlug)
-		.use(rehypeLinks, { target, index: indexBook(book), context })
+		.use(rehypeLinks, { target, index, context })
+		.use(rehypeImages, { target, index, book, context })
 	const toHtml = unified().use(rehypeStringify, STRINGIFY[target])
 
 	return {
 		render(item) {
 			context.item = item
 			context.broken = []
+			context.assets = new Set()
 			const hast = toHast.runSync(toHast.parse(item.content ?? ''))
 			return {
 				html: toHtml.stringify(hast),
 				hast,
 				headings: headingsOf(hast),
-				brokenLinks: context.broken
+				brokenLinks: context.broken,
+				assets: [...context.assets]
 			}
 		}
 	}

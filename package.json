@@ -50,6 +50,7 @@
     "adm-zip": "^0.6.1",
     "front-matter": "^4.0.2",
     "github-slugger": "^2.0.0",
+    "hast-util-from-html": "^2.1.0",
     "hast-util-to-string": "^3.0.1",
     "ignore": "^7.0.16",
     "jsdom": "^26.1.0",

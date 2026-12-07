@@ -58,7 +58,7 @@ function safeDecode(value) {
  * @param {string} from - File of the page containing the link
  * @returns {string|null} - Normalised `/`-separated path
  */
-function targetFile(rawPath, from) {
+export function targetFile(rawPath, from) {
 	if (!rawPath) return from
 	const joined = path.posix.join(path.posix.dirname(from), safeDecode(rawPath.split('?')[0]))
 	const target = path.posix.normalize(joined)
@@ -128,7 +128,7 @@ function rewrite(target, href, resolved) {
  * @param {unknown} href - href property value
  * @returns {boolean} - True for links the plugin should resolve
  */
-function isRelative(href) {
+export function isRelative(href) {
 	return typeof href === 'string' && href !== '' && !SCHEME.test(href) && !href.startsWith('/')
 }
 
