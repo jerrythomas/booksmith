@@ -9,6 +9,7 @@
   },
   "exports": "./src/index.js",
   "type": "module",
+  "packageManager": "pnpm@10.17.0",
   "publishConfig": {
     "access": "public"
   },
