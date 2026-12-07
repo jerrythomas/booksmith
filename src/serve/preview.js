@@ -7,6 +7,8 @@ import { exportSite } from '../formats/site/export.js'
 import { siteRoute } from '../render/links.js'
 import { createStaticServer } from './server.js'
 import { annotationsApi, ANNOTATIONS_PATH } from './annotations.js'
+import { chatApi, CHAT_PATH, CHANGESETS_PATH } from './chat.js'
+import { DEFAULT_MODEL } from '../ai/client.js'
 
 const DEBOUNCE_MS = 100
 const IGNORED_SEGMENT = /^(\..+|node_modules|dist)$/
@@ -147,13 +149,27 @@ function rebuilder(state) {
 }
 
 /** Live-reload events and the annotation API (writable only on a loopback interface). */
-function previewRoutes({ channel, folder, author, host, onError }) {
-	const api = annotationsApi({ folder, author, writable: LOOPBACK.has(host), onError })
+function previewRoutes({ channel, folder, author, host, onError, ai, createClient }) {
+	const writable = LOOPBACK.has(host)
+	const api = annotationsApi({ folder, author, writable, onError })
+	const { chat, changesets } = chatApi({ folder, ai, author, writable, createClient, onError })
 	return {
 		'/_booksmith/events': channel.handler,
 		[ANNOTATIONS_PATH]: api,
-		[`${ANNOTATIONS_PATH}/*`]: api
+		[`${ANNOTATIONS_PATH}/*`]: api,
+		[CHAT_PATH]: chat,
+		[`${CHAT_PATH}/*`]: chat,
+		[`${CHANGESETS_PATH}/*`]: changesets
 	}
+}
+
+/** Builds the site once into a temporary folder. */
+async function firstBuild(folder, mermaid) {
+	const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-preview-'))
+	const build = { live: true, mermaid }
+	const book = await loadBook(folder)
+	await exportSite(book, dist, build)
+	return { dist, build, book }
 }
 
 /**
@@ -162,7 +178,9 @@ function previewRoutes({ channel, folder, author, host, onError }) {
  *
  * @param {{ folder: string, port?: number, host?: string, mermaid?: Object, poll?: boolean,
  *   author?: string }} options - `poll` watches by polling instead of native file events;
- *   `author` signs annotations made in the preview; `onError` hears about unexpected failures
+ *   `author` signs annotations made in the preview; `onError` hears about unexpected failures;
+ *   `ai` holds the Muse settings (chat is disabled without `apiKey`); `createClient` replaces the
+ *   Muse client in tests
  * @returns {Promise<{ url: string, close: () => Promise<void> }>} - Running preview
  */
 export async function startPreview({
@@ -172,15 +190,13 @@ export async function startPreview({
 	mermaid,
 	poll = false,
 	author = 'anonymous',
-	onError
+	onError,
+	ai = { apiKey: null, model: DEFAULT_MODEL },
+	createClient
 }) {
-	const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-preview-'))
-	const build = { live: true, mermaid }
-	const book = await loadBook(folder)
-	await exportSite(book, dist, build)
-
+	const { dist, build, book } = await firstBuild(folder, mermaid)
 	const channel = eventChannel()
-	const routes = previewRoutes({ channel, folder, author, host, onError })
+	const routes = previewRoutes({ channel, folder, author, host, onError, ai, createClient })
 	const server = await createStaticServer({ root: dist, port, host, routes })
 	const queue = rebuilder({ folder, dist, build, channel, book })
 	const watcher = await watchBook(folder, poll, queue.enqueue)

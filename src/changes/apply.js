@@ -9,7 +9,17 @@ import path from 'path'
 import { execFileSync } from 'child_process'
 import { draftFile, hashText, loadDraft, saveDraft } from './changeset.js'
 import { resolveInRoot } from '../utils/paths.js'
-import { checkSvg } from './svg.js'
+import { checkSvg, UnsafeSvgError } from './svg.js'
+
+/** A save or undo refused for a reason the person can act on (conflict, stale edit, unsafe SVG). */
+export class SaveRefused extends Error {
+	constructor(message) {
+		super(message)
+		this.name = 'SaveRefused'
+	}
+}
+
+export { UnsafeSvgError }
 import { appendRecord, readAnnotations } from '../review/store.js'
 
 /**
@@ -35,7 +45,7 @@ function finalFiles(changeset, root) {
 	return [...touched].map((file) => {
 		const { content, failed } = draftFile(changeset, root, file)
 		if (failed.length) {
-			throw new Error(
+			throw new SaveRefused(
 				`Edit ${failed[0]} to ${file} no longer applies after an earlier edit was rejected; reject it too or revise the draft`
 			)
 		}
@@ -52,7 +62,7 @@ function checkConflicts(changeset, files) {
 	const changed = files.filter(({ file, full }) => currentHash(full) !== changeset.base[file])
 	if (changed.length) {
 		const names = changed.map(({ file }) => file).join(', ')
-		throw new Error(
+		throw new SaveRefused(
 			`These files changed since the draft: ${names}. Revise the draft against the current text.`
 		)
 	}
@@ -145,7 +155,7 @@ function markSaved(changeset, files, now, commit) {
 /** Throws unless the changeset is a draft and, for a git save, the book is in a repository. */
 function checkSavable(changeset, root, options) {
 	if (changeset.status !== 'draft')
-		throw new Error(`${changeset.id} is already ${changeset.status}`)
+		throw new SaveRefused(`${changeset.id} is already ${changeset.status}`)
 	if (options.git) checkGit(root)
 }
 
@@ -178,7 +188,9 @@ function checkUnchangedSinceSave(changeset, root) {
 		.filter(([file, hash]) => currentHash(resolveInRoot(root, file, { write: true })) !== hash)
 		.map(([file]) => file)
 	if (changed.length) {
-		throw new Error(`These files changed since the save: ${changed.join(', ')}. Undo them by hand.`)
+		throw new SaveRefused(
+			`These files changed since the save: ${changed.join(', ')}. Undo them by hand.`
+		)
 	}
 }
 
@@ -205,7 +217,7 @@ function restore(root, history, file, existed) {
 export function undoChangeset(root, id, options = {}) {
 	const who = actor(options)
 	const changeset = loadDraft(root, id)
-	if (changeset.status !== 'saved') throw new Error(`${id} is ${changeset.status}, not saved`)
+	if (changeset.status !== 'saved') throw new SaveRefused(`${id} is ${changeset.status}, not saved`)
 	checkUnchangedSinceSave(changeset, root)
 	const history = path.join(root, '.booksmith', 'history', id)
 	const manifest = JSON.parse(fs.readFileSync(path.join(history, 'manifest.json'), 'utf8'))

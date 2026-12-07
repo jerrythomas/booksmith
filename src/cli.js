@@ -13,6 +13,8 @@ import { resolveAuthor, gitUserName } from './review/author.js'
 import { exportPacket, listAnnotations } from './review/commands.js'
 import { listChanges, showChange, undoChange } from './changes/commands.js'
 import { runAiCommand } from './ai/command.js'
+import { aiConfig } from './ai/config.js'
+import { MISSING_KEY } from './ai/client.js'
 
 /**
  * Initializes a new book project.
@@ -66,21 +68,25 @@ async function build(folder, opts) {
  * Serves a live preview of a book folder until interrupted.
  *
  * @param {string} folder - Book folder
- * @param {{ port: number, host: string, poll?: boolean, author?: string }} opts - CLI options
+ * @param {{ port: number, host: string, poll?: boolean, author?: string, model?: string }} opts -
+ *   CLI options; chat uses MUSE_API_KEY (environment or .env)
  */
 async function serve(folder, opts) {
 	const book = await loadBook(folder)
+	const ai = aiConfig({ model: opts.model })
 	const preview = await startPreview({
 		folder,
 		port: Number(opts.port),
 		host: opts.host,
 		poll: Boolean(opts.poll),
 		author: resolveAuthor({ flag: opts.author, git: () => gitUserName(folder) }),
+		ai,
 		onError: (error) => console.error(`Error: annotation request failed: ${error.message}`)
 	})
 	const warning = remoteHostWarning(opts.host)
 	if (warning) console.warn(warning)
 	console.log(`Serving ${book.metadata.title} at ${preview.url} (Ctrl-C to stop)`)
+	console.log(ai.apiKey ? `Chat: Muse (${ai.model})` : `Chat is off: ${MISSING_KEY}`)
 
 	process.once('SIGINT', async () => {
 		await preview.close()
@@ -208,6 +214,7 @@ function registerPreviewCommands(prog) {
 		.option('--host', 'Interface to bind (loopback by default)', '127.0.0.1')
 		.option('--poll', 'Watch by polling (network drives, containers)')
 		.option('--author', 'Name on annotations (default: BOOKSMITH_AUTHOR, then git user.name)')
+		.option('--model', 'Muse model for chat (default muse-spark-1.3, or BOOKSMITH_MODEL)')
 		.describe('Preview a book in the browser, rebuilding as files change')
 		.example('serve ./docs --port 4321')
 		.action(serve)

@@ -13,4 +13,9 @@ const port = process.argv[2] ?? '4373'
 
 fs.rmSync(E2E_BOOK, { recursive: true, force: true })
 fs.cpSync(path.join(root, 'spec', 'fixtures', 'design-docs'), E2E_BOOK, { recursive: true })
+// browser tests never use a developer's real Muse key: none in the environment, and the book
+// copy (the working folder from here on) has no .env
+process.env.MUSE_API_KEY = ''
+process.env.META_API_KEY = ''
+process.chdir(E2E_BOOK)
 await runCLI(['node', 'booksmith', 'serve', E2E_BOOK, '--port', port, '--poll', '--author', E2E_AUTHOR])

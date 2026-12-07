@@ -142,8 +142,11 @@ describe('booksmith CLI (end to end)', () => {
 	describe('serve', () => {
 		/** Starts `booksmith serve` and resolves once it prints its URL. */
 		function serve(args) {
+			// a temp folder and blank keys: the result must not depend on a developer's .env
 			const child = spawn('node', [path.resolve('src', 'bin.js'), 'serve', ...args], {
-				stdio: ['ignore', 'pipe', 'pipe']
+				stdio: ['ignore', 'pipe', 'pipe'],
+				cwd: tmp,
+				env: { ...process.env, MUSE_API_KEY: '', META_API_KEY: '' }
 			})
 			let output = ''
 			const started = new Promise((resolve, reject) => {
@@ -161,7 +164,7 @@ describe('booksmith CLI (end to end)', () => {
 
 		it('serves a live preview until interrupted', async () => {
 			const { child, started } = serve([
-				path.join('spec', 'fixtures', 'design-docs'),
+				path.resolve('spec', 'fixtures', 'design-docs'),
 				'--port',
 				'0',
 				'--poll'
@@ -169,6 +172,7 @@ describe('booksmith CLI (end to end)', () => {
 			const { url, output } = await started
 
 			expect(output()).toContain('Serving Payments Platform at http://127.0.0.1:')
+			await expect.poll(output).toContain('Chat is off: Set MUSE_API_KEY before running booksmith serve')
 			const page = await fetch(new URL('/01-overview/', url))
 			expect(page.status).toBe(200)
 

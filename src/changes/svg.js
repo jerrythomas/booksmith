@@ -54,6 +54,14 @@ export function unsafeSvg(markup) {
 	return [...new Set(reasons)]
 }
 
+/** An SVG that would be unsafe to write. */
+export class UnsafeSvgError extends Error {
+	constructor(message) {
+		super(message)
+		this.name = 'UnsafeSvgError'
+	}
+}
+
 /**
  * Throws, with what to fix, when an SVG file's new text would be unsafe.
  *
@@ -64,7 +72,7 @@ export function checkSvg(file, text) {
 	if (!/\.svg$/i.test(file) || text === null) return
 	const reasons = unsafeSvg(text)
 	if (reasons.length) {
-		throw new Error(
+		throw new UnsafeSvgError(
 			`${file} would contain ${reasons.join(', ')}; SVG diagrams may not have scripts, event handlers or embedded documents`
 		)
 	}
