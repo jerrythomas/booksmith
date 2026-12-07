@@ -16,7 +16,9 @@
   publisher-markup pre-pass), links to heading slugs, assets at their paths, full metadata,
   `--force` for non-empty folders. Round trip passes epubcheck. ~5 MB EPUB imports in ~3.5 s.
   Old OPF/nav readers and `xml2js` removed; repo lint now 0 errors (8 old warnings).
-- Tests: 645 unit, 41 Playwright.
+- Tests: 646 unit, 41 Playwright. CI fix: fuzzy re-anchoring now needs each side's whole
+  context within 30% edits (a deleted list item had re-attached to its sibling via a shared
+  `porters: ` ending); un-awaited `rejects` in `spec/core/folder.spec.js` fixed.
 - Before archive: the design asks for one real EPUB checked by hand (user to choose).
 - Then: M5 emaki (last milestone).
 
