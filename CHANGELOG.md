@@ -1,0 +1,61 @@
+# Changelog
+
+## 1.0.0-next.5
+
+Booksmith now turns any folder of Markdown and SVG into an EPUB and a browsable reading site,
+with review notes, AI-assisted editing and a much more faithful EPUB import.
+
+### Breaking
+
+- `booksmith export` writes the EPUB to the `--output` path itself, not `<output>/<title>.epub`.
+- The CLI exits non-zero on failure.
+- `booksmith import` refuses a non-empty output folder unless `--force` is given.
+
+### Books from any folder
+
+- Load any folder of Markdown as a book. Titles come from front matter, the first heading or the
+  file name; `SUMMARY.md` can define the navigation.
+- `booksmith build <folder> --epub <file> --site <folder>`, through one shared renderer:
+  internal links rewritten per target, images and inline SVG resolved, raw HTML and SVG
+  sanitised, Mermaid diagrams rendered when the Mermaid CLI is installed.
+- EPUB export produces valid EPUB 3 (checked with epubcheck).
+- `validate` reports broken links and missing images. A cover must be inside the book folder.
+
+### Reading site
+
+- Static site built with Svelte 5 and Rokkit: table of contents, page outline marking the section
+  being read, breadcrumb, previous/next, full-text search, diagram lightbox with zoom and pan,
+  light/dark theme, print styles, narrow layout and a skip link.
+- `booksmith serve`: live preview with incremental rebuilds and page reload, warning when bound
+  beyond this machine.
+
+### Review notes
+
+- Annotate text, diagram elements and SVG images in the live preview; comments are stored
+  append-only in the book folder and re-anchored after edits (or reported as orphaned).
+- `booksmith review export` writes a packet for an AI or human reviewer (Markdown or JSON);
+  `review list` shows annotations and their status. Sign with `--author`, `BOOKSMITH_AUTHOR` or
+  git `user.name`.
+
+### AI editing with Muse
+
+- Chat in the live preview, or `booksmith ai "<instruction>"`, to have Muse (Meta's Model API)
+  read the book and draft edits to Markdown and SVG. Needs `MUSE_API_KEY` (or `META_API_KEY`);
+  chat is off without it, and content is sent only after you acknowledge the notice.
+- Edits arrive as a changeset: preview the rendered pages, accept or reject each edit, then save
+  atomically (optionally committing with `--git`). `booksmith changes list|show|undo`.
+- Unsafe SVG (scripts, event handlers, `javascript:` links, `foreignObject` and the like) is
+  refused, not rewritten. AI reads and writes are confined to the book folder.
+
+### EPUB import
+
+- Rebuilt as a pipeline: defensive archive reading (size caps, no escaping paths), table of
+  contents from nav, NCX or spine, pages split along the contents, GitHub-flavoured Markdown with
+  figures, footnotes and sanitised kept HTML, working links and assets, and the full metadata.
+  An imported book exported again passes epubcheck.
+
+### Fixes
+
+- The published package includes the reading site's stylesheet.
+- Comments on deleted text are no longer re-attached to similar neighbouring text.
+- Books save losslessly; `adm-zip` upgraded to 0.6.1.
