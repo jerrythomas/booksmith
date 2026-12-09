@@ -7,10 +7,9 @@ import {
 	createFile,
 	toEpubDateFormat,
 	excludeFile,
-	itemSorter,
+	compareReadingOrder,
 	asArray
 } from '../src/utils.js'
-import { MAX_FILES } from '../src/constants.js'
 
 const testDir = path.join(process.cwd(), 'test-utils')
 
@@ -124,16 +123,44 @@ describe('utils', () => {
 		})
 	})
 
-	describe('itemSorter', () => {
-		it('should sort by orders if available', () => {
-			expect(itemSorter({ order: 1 }, { order: 2 })).toBe(-1)
-			expect(itemSorter({}, { order: 2 })).toBe(MAX_FILES - 2)
-			expect(itemSorter({ file: 'a' }, { file: 'a' })).toBe(0)
+	describe('compareReadingOrder', () => {
+		const sorted = (files) =>
+			files
+				.map((file) => ({ file }))
+				.sort(compareReadingOrder)
+				.map((item) => item.file)
+
+		it('puts the landing page of each folder first', () => {
+			expect(sorted(['a.md', 'index.md'])).toEqual(['index.md', 'a.md'])
+			expect(sorted(['sub/a.md', 'sub/README.md'])).toEqual(['sub/README.md', 'sub/a.md'])
 		})
-		it('should sort by file ', () => {
-			expect(itemSorter({ file: 'a' }, { file: 'a' })).toBe(0)
-			expect(itemSorter({ file: 'a' }, { file: 'b' })).toBe(-1)
-			expect(itemSorter({ file: 'b' }, { file: 'a' })).toBe(1)
+
+		it('orders numeric prefixes numerically, before unprefixed names', () => {
+			expect(sorted(['10-ten.md', 'notes.md', '2-two.md'])).toEqual([
+				'2-two.md',
+				'10-ten.md',
+				'notes.md'
+			])
+		})
+
+		it('uses natural order for names', () => {
+			expect(sorted(['part10.md', 'part2.md'])).toEqual(['part2.md', 'part10.md'])
+		})
+
+		it('orders folders by their own prefix and keeps their files together', () => {
+			expect(sorted(['04-end.md', '03-ch/02-b.md', '03-ch/01-a.md', '01-start.md'])).toEqual([
+				'01-start.md',
+				'03-ch/01-a.md',
+				'03-ch/02-b.md',
+				'04-end.md'
+			])
+		})
+
+		it('places a file before the folder that shares its name', () => {
+			expect(sorted(['03-chapters/01-one.md', '03-chapters.md'])).toEqual([
+				'03-chapters.md',
+				'03-chapters/01-one.md'
+			])
 		})
 	})
 

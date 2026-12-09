@@ -1,0 +1,67 @@
+# render-pipeline Specification
+
+## Purpose
+
+The single Markdown renderer shared by every output (site and EPUB): GitHub-flavoured Markdown, heading anchors, link and image resolution, inline SVG, optional Mermaid diagrams, and sanitised output.
+
+## Requirements
+
+### Requirement: Single renderer for all targets
+
+Markdown SHALL be rendered by one pipeline, parameterised by target (`epub` | `site`).
+The targets SHALL differ only in link and asset URL mapping and in document wrapping.
+
+#### Scenario: Same structure for both targets
+
+- **GIVEN** a page with headings, a table, a code block and an image
+- **WHEN** it is rendered for `epub` and for `site`
+- **THEN** the HAST trees are equal once link/asset URLs are normalised
+
+### Requirement: Heading anchors
+
+Every heading SHALL get a unique, stable, slugified `id`. Duplicate headings on the
+same page get `-1`, `-2` suffixes.
+
+#### Scenario: Deep link
+
+- **GIVEN** `## Data Flow` in `01-overview.md`
+- **THEN** the rendered heading has `id="data-flow"` and appears in `headings[]`
+
+### Requirement: Internal link rewriting
+
+Relative links to `.md` files SHALL be rewritten to the target's route and keep their
+fragment. Links to missing files or missing fragments SHALL be reported as broken.
+
+#### Scenario: Cross-document link on the site
+
+- **GIVEN** `[see](02-architecture/01-data-flow.md#queues)`, where the target has `## Queues`
+- **WHEN** rendered for `site`
+- **THEN** the href is `/02-architecture/01-data-flow/#queues`
+
+#### Scenario: Broken link reported
+
+- **GIVEN** `[x](missing.md)`
+- **THEN** the render result lists `{ from: '01-overview', href: 'missing.md', reason: 'file-not-found' }`
+
+### Requirement: SVG support
+
+SVG images SHALL be rendered by reference (`<img>`) by default, and inline when
+`{inline}` is set on the image or `svg: inline` is set in front matter. Referenced SVGs
+SHALL be included as assets.
+
+#### Scenario: Inline SVG is searchable and styleable
+
+- **GIVEN** `![Flow](diagram.svg){inline}`
+- **THEN** the output contains the `<svg>` element with its `<text>` nodes and `role="img"`
+  plus `aria-label="Flow"`
+
+### Requirement: Sanitised output
+
+Rendered HTML and inline SVG SHALL be free of script execution vectors: `<script>`,
+`on*` attributes, `javascript:` URLs, `<foreignObject>`, and external `<use>` references.
+
+#### Scenario: Malicious SVG
+
+- **GIVEN** an SVG containing `<script>` and `onload="alert(1)"`
+- **WHEN** it is rendered inline
+- **THEN** neither the script element nor the onload attribute is in the output

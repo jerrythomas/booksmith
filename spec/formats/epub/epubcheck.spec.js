@@ -1,0 +1,47 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import { loadBook } from '../../../src/core/io.js'
+import { validateBook } from '../../../src/core/book.js'
+import { exportEpub } from '../../../src/formats/epub/export.js'
+import { ensureEpubcheck, runEpubcheck } from '../../../scripts/epubcheck.js'
+
+const MINIMAL = path.join('spec', 'fixtures', 'minimal')
+const DESIGN_DOCS = path.join('spec', 'fixtures', 'design-docs')
+
+describe('exported EPUBs pass epubcheck', () => {
+	let tmp
+
+	beforeAll(async () => {
+		tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-epubcheck-'))
+		await ensureEpubcheck()
+	}, 120_000)
+
+	afterAll(() => {
+		fs.rmSync(tmp, { recursive: true, force: true })
+	})
+
+	it('reports no errors for the minimal fixture', async () => {
+		const book = await loadBook(MINIMAL)
+		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'minimal.epub')))
+
+		expect(report.errors).toEqual([])
+	}, 60_000)
+
+	it('reports no errors for a nested design-docs folder with inline SVG and a broken link', async () => {
+		const book = await loadBook(DESIGN_DOCS)
+		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'design-docs.epub')))
+
+		expect(report.errors).toEqual([])
+	}, 60_000)
+
+	it("builds this repository's own docs/ folder: no broken links, no epubcheck errors", async () => {
+		const book = await loadBook('docs')
+		const links = validateBook(book).warnings.filter((warning) => warning.type === 'link')
+		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'docs.epub')))
+
+		expect(links).toEqual([])
+		expect(report.errors).toEqual([])
+	}, 60_000)
+})

@@ -15,16 +15,6 @@ const metadata = {
 	genres: []
 }
 
-export const starter = {
-	'metadata.json': JSON.stringify(metadata, null, 2),
-	'config.json': JSON.stringify(config, null, 2),
-	'content/01-preface.md': '# Preface\n\nWrite your preface here.',
-	'content/02-introduction.md': '# Introduction\n\nWrite your introduction here.',
-	'content/03-chapters/01-chapter1.md': '# Write your first chapter here.\n\n',
-	'content/03-chapters/02-chapter2.md': '# Write your second chapter here.\n\n',
-	'content/03-chapters/03-chapter3.md': '# Write your third chapter here.\n\n'
-}
-
 export const DEFAULTS = {
 	config,
 	metadata
@@ -73,7 +63,6 @@ export const EPUB_FILES = [
 
 export const EXCLUDED_FILE_TYPES = ['epub']
 export const EXCLUDED_FILES = [RegExp(/^\..+/), RegExp(/^Thumbs\.db$/, 'i'), RegExp(/^_build/, 'i')]
-export const MAX_FILES = 10000
 export const contentTypes = {
 	html: 'text/html',
 	htm: 'text/html',
@@ -82,6 +71,9 @@ export const contentTypes = {
 	jpg: 'image/jpeg',
 	jpeg: 'image/jpeg',
 	png: 'image/png',
+	gif: 'image/gif',
+	svg: 'image/svg+xml',
+	webp: 'image/webp',
 	opf: 'application/oebps-package+xml',
 	ncx: 'application/x-dtbncx+xml'
 }

@@ -1,80 +1,121 @@
-/* eslint-disable no-console */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import path from 'path'
-import process from 'process'
-import { initialize } from '../src/init.js'
-import { compile } from '../src/converter.js'
-import { scanBookFolder } from '../src/book.js'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import * as bookCore from '../src/core/book.js'
+import * as io from '../src/core/io.js'
+import * as formats from '../src/formats/index.js'
 
-vi.mock('../src/init.js', () => ({
-	initialize: vi.fn()
+import * as indexModule from '../src/index.js'
+import * as cli from '../src/cli.js'
+
+// This needs to be mocked before importing index.js
+vi.mock('../src/core/book.js', () => ({
+	createBook: vi.fn().mockReturnValue({
+		metadata: { title: 'A Book' },
+		contents: [],
+		assets: [],
+		id: '123'
+	}),
+	validateBook: vi.fn().mockReturnValue({ isValid: true, issues: [], warnings: [] }),
+	cleanBook: vi.fn((book) => book)
 }))
-vi.mock('../src/book.js', () => ({
-	scanBookFolder: vi.fn().mockReturnValue(Promise.resolve({ title: 'A Book' }))
+
+vi.mock('../src/core/io.js', () => ({
+	saveBook: vi.fn().mockResolvedValue('/path/to/book'),
+	loadBook: vi.fn().mockResolvedValue({
+		metadata: { title: 'A Book' },
+		contents: [],
+		assets: [],
+		id: '123'
+	})
 }))
 
-vi.mock('../src/converter.js', () => ({
-	compile: vi.fn()
+vi.mock('../src/formats/index.js', () => ({
+	importBook: vi.fn().mockResolvedValue({
+		metadata: { title: 'Imported Book' },
+		contents: [],
+		assets: []
+	}),
+	exportBook: vi.fn().mockResolvedValue('/path/to/output.epub')
 }))
 
-const originalArgv = process.argv
-const originalConsoleLog = console.log
-const originalConsoleError = console.error
+vi.mock('../src/cli.js', () => ({
+	runCLI: vi.fn()
+}))
 
-describe('CLI', () => {
+// Capture the actual exports of index.js
+const { createBook, saveBook, loadBook, validateBook, cleanBook, importBook, exportBook } =
+	indexModule
+
+describe('Library API', () => {
 	beforeEach(() => {
-		console.log = vi.fn()
-		console.error = vi.fn()
-	})
-
-	afterEach(() => {
-		console.log = originalConsoleLog
-		console.error = originalConsoleError
-		process.argv = [...originalArgv]
 		vi.clearAllMocks()
-		vi.resetModules() // Reset all modules imported by vitest
 	})
 
-	it('should initialize a new book project in the current folder by default', async () => {
-		process.argv = ['node', 'index.js', 'init']
-		await import('../src/index.js')
-
-		expect(initialize).toHaveBeenCalledWith(path.resolve('.'))
-		expect(console.log).toHaveBeenCalledWith(`Initialized new book project at ${path.resolve('.')}`)
+	it('should create a new book', () => {
+		const result = createBook({ title: 'Test Book' })
+		expect(bookCore.createBook).toHaveBeenCalledWith({ title: 'Test Book' })
+		expect(result).toHaveProperty('metadata')
+		expect(result).toHaveProperty('contents')
+		expect(result).toHaveProperty('assets')
 	})
 
-	it('should initialize a new book project in the specified folder', async () => {
-		const testFolder = 'test-folder'
-		process.argv = ['node', 'index.js', 'init', '--folder', testFolder]
-
-		await import('../src/index.js')
-		expect(initialize).toHaveBeenCalledWith(path.resolve(testFolder))
-
-		expect(console.log).toHaveBeenCalledWith(
-			`Initialized new book project at ${path.resolve(testFolder)}`
-		)
+	it('should save a book', async () => {
+		const testBook = {
+			metadata: { title: 'Test Book' },
+			contents: [],
+			assets: []
+		}
+		const result = await saveBook(testBook, 'test-folder')
+		expect(io.saveBook).toHaveBeenCalledWith(testBook, 'test-folder')
+		expect(result).toBe('/path/to/book')
 	})
 
-	it('should compile a new book ', async () => {
-		const testFolder = 'test-folder'
-		process.argv = ['node', 'index.js', 'compile', '--folder', testFolder]
-
-		await import('../src/index.js')
-		expect(console.log).toHaveBeenCalledWith(`Compiling book to epub`)
-		expect(scanBookFolder).toHaveBeenCalledWith('.')
-		expect(compile).toHaveBeenCalledWith({ title: 'A Book' }, '.', path.resolve('./build'))
+	it('should load a book', async () => {
+		const result = await loadBook('test-folder')
+		expect(io.loadBook).toHaveBeenCalledWith('test-folder')
+		expect(result).toHaveProperty('metadata.title', 'A Book')
 	})
-	// it('should handle errors during initialization', async () => {
-	//   const testFolder = 'test-folder'
-	//   const errorMessage = 'Initialization error'
-	//   initialize.mockRejectedValueOnce(new Error(errorMessage))
 
-	//   process.argv = ['node', 'index.js', 'init', '--folder', testFolder]
-	//   await import('../src/index.js')
+	it('should validate a book', () => {
+		const testBook = {
+			metadata: { title: 'Test Book' },
+			contents: [{ title: 'Chapter 1', file: 'ch1.md' }],
+			assets: []
+		}
+		const result = validateBook(testBook)
+		expect(bookCore.validateBook).toHaveBeenCalledWith(testBook)
+		expect(result).toHaveProperty('isValid', true)
+	})
 
-	//   expect(initialize).toHaveBeenCalledWith(path.resolve(testFolder))
-	//   expect(console.error).toHaveBeenCalledWith(
-	//     expect.stringContaining(errorMessage)
-	//   )
-	// })
+	it('should clean a book', () => {
+		const testBook = {
+			metadata: { title: 'Test Book' },
+			contents: [],
+			assets: []
+		}
+		const options = { reorder: false }
+		const result = cleanBook(testBook, options)
+		expect(bookCore.cleanBook).toHaveBeenCalledWith(testBook, options)
+		expect(result).toBe(testBook)
+	})
+
+	it('should import a book', async () => {
+		const result = await importBook('test.epub', { format: 'epub' })
+		expect(formats.importBook).toHaveBeenCalledWith('test.epub', { format: 'epub' })
+		expect(result).toHaveProperty('metadata.title', 'Imported Book')
+	})
+
+	it('should export a book', async () => {
+		const testBook = {
+			metadata: { title: 'Test Book' },
+			contents: [],
+			assets: []
+		}
+		const result = await exportBook(testBook, 'output.epub', { format: 'epub' })
+		expect(formats.exportBook).toHaveBeenCalledWith(testBook, 'output.epub', { format: 'epub' })
+		expect(result).toBe('/path/to/output.epub')
+	})
+
+	it('should expose the CLI runner', () => {
+		expect(indexModule.runCLI).toBe(cli.runCLI)
+	})
 })

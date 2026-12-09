@@ -1,0 +1,82 @@
+# reader-site — delta
+
+## ADDED Requirements
+
+### Requirement: Static site build
+
+`booksmith build <folder> --site <dir>` SHALL write one prerendered HTML page per content
+item, at its site route, plus copied assets, `nav.json`, the search index and the viewer bundle.
+
+#### Scenario: Design docs to site
+
+- **GIVEN** the `design-docs` fixture
+- **WHEN** `build --site dist` runs
+- **THEN** `dist/02-architecture/01-data-flow/index.html` exists and contains the rendered article
+- **AND** `dist/02-architecture/diagram.svg` exists
+
+### Requirement: Navigable table of contents
+
+Every page SHALL show the full nav tree with the current page expanded and marked
+`aria-current="page"`, an outline of the page's headings, and prev/next links that follow
+nav order.
+
+#### Scenario: Prev/next follow reading order
+
+- **GIVEN** nav order Overview → Architecture → Data Flow
+- **WHEN** viewing Architecture
+- **THEN** "Previous" links to Overview and "Next" links to Data Flow
+
+### Requirement: Deep links
+
+A URL `<route>#<headingId>` SHALL open the page scrolled to that heading and highlight
+it in the outline.
+
+#### Scenario: Open a heading by URL
+
+- **WHEN** the reader opens `/02-architecture/01-data-flow/#queues`
+- **THEN** the `Queues` heading is scrolled into view
+- **AND** the outline entry for `Queues` is marked current
+
+### Requirement: Works without JavaScript
+
+Article content, TOC and prev/next SHALL be present in the static HTML. JavaScript only
+enhances them.
+
+#### Scenario: JavaScript disabled
+
+- **GIVEN** a built page loaded with scripts disabled
+- **THEN** the article body, the TOC links and the prev/next links are present and navigable
+
+### Requirement: Diagram lightbox
+
+Diagrams in an article (inline SVG and SVG images) SHALL open in a lightbox where the reader can
+zoom and pan, by pointer and by keyboard. Closing it SHALL return focus to the diagram.
+
+#### Scenario: Zoom and pan a diagram
+
+- **GIVEN** the Data Flow page with its service diagram
+- **WHEN** the reader clicks the diagram, or focuses it and presses Enter
+- **THEN** a dialog named after the diagram shows it
+- **AND** the wheel or `+`/`-` zoom it, dragging or the arrow keys pan it, and `0` resets it
+
+#### Scenario: Close returns to the page
+
+- **GIVEN** a diagram open in the lightbox
+- **WHEN** the reader presses Escape
+- **THEN** the dialog closes and focus is back on the diagram
+
+### Requirement: Live preview server
+
+`booksmith serve <folder>` SHALL serve the site at `http://127.0.0.1:<port>`, rebuild the
+affected pages when files change, and notify open pages to reload over SSE.
+
+#### Scenario: Edit triggers reload
+
+- **GIVEN** `serve` is running and a browser has `01-overview` open
+- **WHEN** `01-overview.md` is saved with a new paragraph
+- **THEN** within 1 s the page shows the new paragraph without a manual refresh
+
+#### Scenario: Path traversal is refused
+
+- **WHEN** `GET /../../etc/passwd` is requested
+- **THEN** the response is 404

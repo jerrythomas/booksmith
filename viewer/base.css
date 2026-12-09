@@ -1,0 +1,625 @@
+/*
+ * Viewer base styles: the page layout, the skip link and print rules.
+ * Colours come from Rokkit's named tokens (--paper, --ink, ...), which follow data-mode.
+ */
+
+/* the Tailwind reset (imported before this file) handles box-sizing, margins and list styles */
+
+html {
+  color-scheme: light;
+}
+
+html[data-mode='dark'] {
+  color-scheme: dark;
+}
+
+/* article typography in the theme's colours, so it follows light and dark */
+.prose {
+  --un-prose-body: var(--ink-mute);
+  --un-prose-headings: var(--ink);
+  --un-prose-lead: var(--ink-soft);
+  --un-prose-links: var(--primary);
+  --un-prose-bold: var(--ink);
+  --un-prose-counters: var(--ink-faint);
+  --un-prose-bullets: var(--ink-faint);
+  --un-prose-hr: var(--paper-mute);
+  --un-prose-quotes: var(--ink);
+  --un-prose-quote-borders: var(--paper-mute);
+  --un-prose-captions: var(--ink-faint);
+  --un-prose-code: var(--ink);
+  --un-prose-pre-code: var(--ink);
+  --un-prose-pre-bg: var(--paper-soft);
+  --un-prose-th-borders: var(--paper-edge);
+  --un-prose-td-borders: var(--paper-mute);
+}
+
+/* --- layout: article first on narrow screens, three columns on wide ones --- */
+
+.layout {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 90rem;
+  margin-inline: auto;
+}
+
+.layout-main {
+  order: 1;
+}
+
+.layout-contents {
+  order: 2;
+}
+
+.layout-outline {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .layout {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+
+  .layout-contents {
+    order: 0;
+  }
+}
+
+@media (min-width: 80rem) {
+  .layout {
+    grid-template-columns: 16rem minmax(0, 1fr) 12rem;
+  }
+
+  .layout-outline {
+    display: block;
+    order: 2;
+  }
+
+  .layout-outline > nav {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+.layout-main:focus {
+  outline: none;
+}
+
+/* --- wide content scrolls inside the article instead of widening the page --- */
+
+article :where(pre, table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+article :where(img, svg, video) {
+  max-width: 100%;
+  height: auto;
+}
+
+article {
+  overflow-wrap: break-word;
+}
+
+/* --- skip link: off-screen until focused --- */
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -10rem;
+  z-index: 50;
+  padding: 0.5rem 1rem;
+  border-radius: 0.25rem;
+  background: var(--paper);
+  color: var(--ink);
+  outline: 2px solid currentColor;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* --- print: the article only --- */
+
+@media print {
+  html {
+    color-scheme: light;
+  }
+
+  .skip-link,
+  [data-chrome],
+  [data-booksmith-shell] nav,
+  dialog {
+    display: none !important;
+  }
+
+  .layout {
+    display: block;
+    padding: 0;
+  }
+
+  article :where(pre, table) {
+    overflow: visible;
+  }
+
+  article :where(h1, h2, h3) {
+    break-after: avoid;
+  }
+
+  article :where(pre, figure, img, svg, table) {
+    break-inside: avoid;
+  }
+}
+
+/* --- diagram lightbox --- */
+
+[data-zoomable] {
+  cursor: zoom-in;
+}
+
+.lightbox {
+  width: 95vw;
+  height: 90vh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.lightbox::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.lightbox-toolbar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.lightbox-toolbar button {
+  min-width: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  background: var(--paper);
+}
+
+.lightbox-viewport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.lightbox-viewport:active {
+  cursor: grabbing;
+}
+
+[data-lightbox-stage] {
+  transform-origin: 0 0;
+}
+
+[data-lightbox-stage] :where(svg, img) {
+  display: block;
+  width: min(56rem, 85vw);
+  height: auto;
+  max-height: 75vh;
+  background: white;
+}
+
+/* --- review (live preview only) --- */
+
+::highlight(booksmith-annotations) {
+  background-color: color-mix(in oklab, var(--primary) 28%, transparent);
+}
+
+article [data-annotated] {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.annotate-button {
+  position: fixed;
+  z-index: 40;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
+
+.annotation-form {
+  position: fixed;
+  z-index: 45;
+  top: min(5rem, 10vh);
+  right: 1rem;
+  width: min(24rem, calc(100vw - 2rem));
+  /* short screens: the form scrolls rather than hiding its buttons below the window */
+  max-height: calc(100vh - 2 * min(5rem, 10vh));
+  overflow-y: auto;
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+}
+
+.annotation-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.annotation-form :where(select, textarea, input),
+.review-panel :where(select, textarea) {
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.annotation-actions,
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.annotation-actions {
+  justify-content: flex-end;
+}
+
+.annotation-form button,
+.review-panel button,
+.review-actions a {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.annotation-quote,
+.review-thread blockquote {
+  margin: 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--primary);
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.annotation-error {
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+.review-panel {
+  position: fixed;
+  z-index: 30;
+  /* below the header, so its buttons (Review among them) stay reachable */
+  top: var(--booksmith-header, 0);
+  right: 0;
+  bottom: 0;
+  width: min(26rem, 100vw);
+  overflow-y: auto;
+  padding: 1rem;
+  border-left: 1px solid var(--paper-edge);
+  box-shadow: -8px 0 24px rgb(0 0 0 / 0.12);
+}
+
+.review-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.review-panel h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.review-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.review-thread {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--paper-mute);
+}
+
+.review-thread[data-status='resolved'],
+.review-thread[data-status='wontfix'] {
+  opacity: 0.7;
+}
+
+.review-meta,
+.review-empty {
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+.review-orphaned {
+  margin-left: 0.5rem;
+  color: var(--warning);
+}
+
+.review-body,
+.review-reply {
+  white-space: pre-wrap;
+  font-size: 0.875rem;
+}
+
+.review-reply span {
+  font-weight: 600;
+}
+
+.review-reply-form {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.review-reply-form button {
+  justify-self: end;
+}
+
+.lightbox-hint {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.25rem;
+  background: var(--paper);
+  font-size: 0.875rem;
+}
+
+@media print {
+  .annotate-button,
+  .annotation-form,
+  .review-panel {
+    display: none !important;
+  }
+}
+
+/* --- chat (live preview with MUSE_API_KEY) --- */
+
+header button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.chat-panel[hidden] {
+  display: none;
+}
+
+.chat-model {
+  margin-left: 0.5rem;
+  color: var(--ink-faint);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.chat-notice {
+  display: grid;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.chat-notice button,
+.chat-form button[type='submit'],
+.chat-review {
+  justify-self: start;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--primary);
+  border-radius: 0.25rem;
+  color: var(--primary);
+}
+
+.chat-log {
+  flex: 1;
+  min-height: 8rem;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.chat-entry {
+  white-space: pre-wrap;
+  font-size: 0.875rem;
+}
+
+.chat-entry[data-role='user'] {
+  justify-self: end;
+  max-width: 85%;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--paper-soft);
+}
+
+.chat-entry[data-role='tool']::before {
+  content: '· ';
+}
+
+.chat-entry[data-role='tool'],
+.chat-entry[data-role='note'] {
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+.chat-entry[data-error] {
+  color: var(--danger);
+}
+
+.chat-form {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.chat-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.chat-scope legend {
+  float: left;
+  margin-right: 0.25rem;
+  color: var(--ink-faint);
+}
+
+.chat-form textarea {
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.changeset-review {
+  width: min(56rem, 95vw);
+  max-height: 90vh;
+  padding: 1rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.5rem;
+  overflow-y: auto;
+}
+
+.changeset-review::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.changeset-header h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.changeset-header p,
+.changeset-edit-head {
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+.changeset-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.75rem 0;
+  border-bottom: 1px solid var(--paper-mute);
+}
+
+.changeset-tabs button {
+  padding: 0.375rem 0.75rem;
+  border-bottom: 2px solid transparent;
+}
+
+.changeset-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+}
+
+.changeset-edit,
+.changeset-page {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--paper-mute);
+}
+
+.changeset-edit-head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.changeset-edit[data-decision='rejected'] .changeset-diff {
+  opacity: 0.5;
+}
+
+.changeset-diff {
+  margin: 0;
+  padding: 0.5rem;
+  overflow-x: auto;
+  border-radius: 0.25rem;
+  background: var(--paper-soft);
+  font-size: 0.8125rem;
+}
+
+.changeset-diff span {
+  display: block;
+}
+
+.changeset-diff .removed {
+  color: var(--danger);
+}
+
+.changeset-diff .added {
+  color: var(--success);
+}
+
+.changeset-actions,
+.changeset-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.changeset-footer {
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.changeset-review button {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.changeset-review button[aria-pressed='true'] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.changeset-review button:disabled {
+  opacity: 0.5;
+}
+
+.changeset-save {
+  border-color: var(--primary) !important;
+  color: var(--primary);
+}
+
+@media print {
+  .chat-panel,
+  .changeset-review {
+    display: none !important;
+  }
+}

@@ -1,0 +1,190 @@
+<script>
+	import Toc from './Toc.svelte'
+	import Outline from './Outline.svelte'
+	import Breadcrumb from './Breadcrumb.svelte'
+	import Pager from './Pager.svelte'
+	import Search from './Search.svelte'
+	import Lightbox from './Lightbox.svelte'
+	import { zoomableDiagrams, diagramFor } from './diagrams.js'
+	import { trackSections } from './sections.js'
+	import { onMount } from 'svelte'
+	import { commands, vibe } from '@rokkit/states'
+	import { shortcuts, themable } from '@rokkit/actions'
+	import { chooseMode } from './mode.js'
+
+	/**
+	 * Page shell shared by the static site build (server render) and the browser (hydration).
+	 * Presentational only: the site builder computes every prop. `html` is the article rendered
+	 * and sanitised by the booksmith render pipeline, and is the only input inserted as HTML.
+	 */
+	let {
+		site = { title: '', home: '/' },
+		page = { id: null, title: '', route: '/' },
+		html = '',
+		nav = [],
+		headings = [],
+		breadcrumb = [],
+		prev = null,
+		next = null,
+		live = false
+	} = $props()
+
+	let searchOpen = $state(false)
+	let activeSection = $state(null)
+	let mounted = $state(false)
+	let diagram = $state(null)
+	let article = $state()
+	// the server cannot know the reader's theme (the pre-paint theme.js applies it), so the
+	// toggle's state is only claimed once running in the browser
+	const dark = $derived(mounted && vibe.mode === 'dark')
+
+	onMount(() => trackSections((id) => (activeSection = id)))
+	onMount(() => (mounted = true))
+	onMount(() => zoomableDiagrams(article))
+
+	// review and chat (live preview only): loaded on demand, so static sites never download them
+	let reviewOpen = $state(false)
+	let chatOpen = $state(false)
+	let chatLoaded = $state(false)
+	let chat = $state(null)
+	let headerHeight = $state(0)
+	let reviewer = $state()
+	const review = $derived(live && mounted)
+
+	onMount(() => {
+		if (!live) return
+		import('./chat/client.js')
+			.then(({ chatStatus }) => chatStatus())
+			.then((status) => (chat = status))
+			.catch(() => (chat = { enabled: false, message: 'Chat is unavailable in this preview' }))
+	})
+
+	/** Opens one side panel, closing the other. */
+	function toggle(panel) {
+		if (panel === 'chat') {
+			chatLoaded = true
+			chatOpen = !chatOpen
+			if (chatOpen) reviewOpen = false
+		} else {
+			reviewOpen = !reviewOpen
+			if (reviewOpen) chatOpen = false
+		}
+	}
+
+	/** A diagram element picked in the lightbox: close it and open the annotation form. */
+	function annotateDiagram(element) {
+		if (!reviewer?.annotateDiagram(element)) return false
+		diagram = null
+		return true
+	}
+
+	function openDiagram(event) {
+		if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return
+		const found = diagramFor(event.target)
+		if (!found) return
+		event.preventDefault()
+		diagram = found
+	}
+
+	onMount(() =>
+		commands.registerMany([
+			{
+				id: 'search.open',
+				label: 'Search the book',
+				shortcut: 'mod+k',
+				global: true,
+				group: 'navigation',
+				run: () => (searchOpen = true)
+			},
+			{
+				id: 'search.open-slash',
+				label: 'Search the book',
+				shortcut: '/',
+				group: 'navigation',
+				run: () => (searchOpen = true)
+			}
+		])
+	)
+</script>
+
+<div
+	class="min-h-screen bg-paper text-ink"
+	data-booksmith-shell
+	style:--booksmith-header="{headerHeight}px"
+	use:shortcuts={commands}
+>
+	<a href="#content" class="skip-link">Skip to content</a>
+	<header
+		class="flex items-center justify-between gap-4 px-4 py-3 border-b border-ink-soft"
+		data-chrome
+		bind:clientHeight={headerHeight}
+	>
+		<a href={site.home} class="font-heading text-lg min-w-0 truncate">{site.title}</a>
+		<div class="flex items-center gap-2 shrink-0">
+			<button
+				type="button"
+				onclick={() => (searchOpen = true)}
+				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Search</button
+			>
+			{#if live}
+				<button
+					type="button"
+					aria-expanded={reviewOpen}
+					onclick={() => toggle('review')}
+					class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Review</button
+				>
+				<button
+					type="button"
+					aria-expanded={chatOpen}
+					disabled={!chat?.enabled}
+					title={chat && !chat.enabled ? chat.message : undefined}
+					onclick={() => toggle('chat')}
+					class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Chat</button
+				>
+			{/if}
+			<button
+				type="button"
+				aria-pressed={dark}
+				onclick={() => chooseMode(!dark)}
+				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Dark mode</button
+			>
+		</div>
+	</header>
+	<div class="layout grid gap-8 px-4 py-6">
+		<aside class="layout-contents" data-chrome>
+			<Toc items={nav} current={page.id} />
+		</aside>
+		<main id="content" tabindex="-1" class="layout-main min-w-0">
+			<Breadcrumb crumbs={breadcrumb} />
+			<!-- diagrams in the article are made focusable after hydration (see diagrams.js) -->
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+			<article
+				bind:this={article}
+				class="prose max-w-none mt-4"
+				onclick={openDiagram}
+				onkeydown={openDiagram}
+			>
+				{@html html}
+			</article>
+			<Pager {prev} {next} />
+		</main>
+		<aside class="layout-outline" data-chrome>
+			<Outline {headings} active={activeSection} />
+		</aside>
+	</div>
+	{#if review}
+		{#await import('./review/Review.svelte') then { default: Review }}
+			<Review bind:this={reviewer} bind:open={reviewOpen} {article} content={page.id} {nav} />
+		{/await}
+	{/if}
+	{#if live && chatLoaded && chat?.enabled}
+		{#await import('./chat/Chat.svelte') then { default: Chat }}
+			<Chat bind:open={chatOpen} status={chat} {page} {article} />
+		{/await}
+	{/if}
+</div>
+
+<svelte:body use:themable={{ theme: vibe }} />
+
+<Search bind:open={searchOpen} />
+<Lightbox bind:diagram onannotate={review ? annotateDiagram : null} />

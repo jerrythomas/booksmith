@@ -1,0 +1,133 @@
+import { unified } from 'unified'
+import remarkParse from 'remark-parse'
+import remarkGfm from 'remark-gfm'
+import remarkFrontmatter from 'remark-frontmatter'
+import remarkRehype from 'remark-rehype'
+import rehypeRaw from 'rehype-raw'
+import rehypeSanitize from 'rehype-sanitize'
+import rehypeSlug from 'rehype-slug'
+import rehypeStringify from 'rehype-stringify'
+import { toString } from 'hast-util-to-string'
+import { visit } from 'unist-util-visit'
+import { indexBook, rehypeLinks } from './links.js'
+import { rehypeImages } from './images.js'
+import { SANITIZE_SCHEMA } from './sanitize.js'
+import { mermaidCommand, rehypeMermaid } from './mermaid.js'
+
+const HEADING = /^h([1-6])$/
+
+/**
+ * Serialisation per target. EPUB content documents are XML, so void elements are self-closed.
+ */
+const STRINGIFY = {
+	site: {},
+	epub: { closeSelfClosing: true, closeEmptyElements: false }
+}
+
+/**
+ * Lists the headings of a rendered tree with the ids rehype-slug gave them.
+ *
+ * @param {Object} tree - hast root
+ * @returns {Array<{ depth: number, id: string, text: string }>} - Headings in document order
+ */
+function headingsOf(tree) {
+	const headings = []
+	visit(tree, 'element', (node) => {
+		const match = node.tagName.match(HEADING)
+		if (match)
+			headings.push({ depth: Number(match[1]), id: node.properties.id, text: toString(node) })
+	})
+	return headings
+}
+
+/**
+ * Rehype plugin: gives every <svg> its namespace, which XHTML (EPUB) needs and HTML ignores.
+ *
+ * @returns {Function} - Transformer
+ */
+function rehypeSvgNamespace() {
+	return (tree) => {
+		visit(tree, 'element', (node) => {
+			if (node.tagName === 'svg') node.properties.xmlns = 'http://www.w3.org/2000/svg'
+		})
+	}
+}
+
+/**
+ * The Markdown → hast processor: parse, sanitise user HTML, then add heading ids, links and
+ * images for the target.
+ *
+ * @param {{ target: string, book: Object, context: Object, mermaid?: Object }} options - Target,
+ *   book, the per-render context shared with the plugins, and Mermaid options
+ * @returns {import('unified').Processor} - Processor
+ */
+function markdownToHast({ target, book, context, mermaid }) {
+	const index = indexBook(book)
+	return (
+		unified()
+			.use(remarkParse)
+			.use(remarkFrontmatter)
+			.use(remarkGfm)
+			// footnote ids stay unprefixed here; the sanitiser applies the single user-content- prefix
+			.use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: '' })
+			.use(rehypeRaw)
+			// sanitise user input before adding our own ids, links and inline SVG (sanitised separately)
+			.use(rehypeSanitize, SANITIZE_SCHEMA)
+			.use(rehypeSvgNamespace)
+			.use(rehypeSlug)
+			.use(rehypeLinks, { target, index, context })
+			.use(rehypeImages, { target, index, book, context })
+			.use(rehypeMermaid, { target, context, command: mermaidCommand(mermaid?.command) })
+	)
+}
+
+/**
+ * Per-render state shared with the plugins.
+ *
+ * @returns {Object} - Empty render context
+ */
+function freshContext() {
+	return {
+		item: {},
+		broken: [],
+		assets: new Set(),
+		svgCount: 0,
+		warnings: [],
+		generated: new Map()
+	}
+}
+
+/**
+ * Creates the Markdown renderer shared by every output. Targets differ only in how links and
+ * assets are mapped and how the result is serialised.
+ *
+ * @param {{ target: 'site'|'epub', book?: Object, mermaid?: { command?: string[]|null } }} options -
+ *   Output target, the book whose pages and assets links may point at, and the Mermaid CLI
+ *   (default: `mmdc` on the PATH; `null` disables)
+ * @returns {{ render: Function }} - `render(item)` → `{ html, hast, headings, brokenLinks, assets,
+ *   generated, warnings }`
+ */
+export function createRenderer({ target, book = {}, mermaid }) {
+	if (!STRINGIFY[target]) throw new Error(`Unknown render target: ${target}`)
+
+	// Rendering is synchronous, so per-call state can be shared with the plugins safely.
+	const context = freshContext()
+	const toHast = markdownToHast({ target, book, context, mermaid })
+	const toHtml = unified().use(rehypeStringify, STRINGIFY[target])
+
+	return {
+		render(item) {
+			Object.assign(context, freshContext(), { item })
+			const hast = toHast.runSync(toHast.parse(item.content ?? ''))
+			return {
+				html: toHtml.stringify(hast),
+				hast,
+				headings: headingsOf(hast),
+				brokenLinks: context.broken,
+				assets: [...context.assets],
+				generated: [...context.generated.values()],
+				warnings: context.warnings
+			}
+		}
+	}
+}

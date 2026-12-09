@@ -1,7 +1,7 @@
 import fs from 'fs/promises'
 import path, { dirname } from 'path'
 
-import { EXCLUDED_FILE_TYPES, EXCLUDED_FILES, MAX_FILES } from './constants.js'
+import { EXCLUDED_FILE_TYPES, EXCLUDED_FILES } from './constants.js'
 /**
  * Creates a folder if it doesn't exist.
  * @param {string} folderPath - The path of the folder to create.
@@ -48,18 +48,61 @@ export function toEpubDateFormat(date) {
 	}
 }
 
+const LANDING_PAGE = /^(readme|index)\.(md|markdown)$/i
+const NUMERIC_PREFIX = /^(\d+)-/
+const NATURAL = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+
 /**
- * Sorts the content according to order or file name.
+ * Sort key of one path segment.
  *
- * @param {Array<Object>} content - The content to sort.
- * @returns {Array<Object>} The sorted content.
+ * @param {string} segment - Path segment
+ * @param {boolean} isFile - Whether this is the last (file) segment
+ * @returns {{ landing: boolean, prefix: number, name: string }} - Sort key
  */
-export function itemSorter(a, b) {
-	const order = (a.order ?? MAX_FILES) - (b.order ?? MAX_FILES)
-	if (order === 0) {
-		return a.file.localeCompare(b.file)
+function segmentKey(segment, isFile) {
+	const stem = isFile ? segment.replace(/\.[^.]+$/, '') : segment
+	const match = stem.match(NUMERIC_PREFIX)
+	return {
+		landing: isFile && LANDING_PAGE.test(segment),
+		prefix: match ? Number(match[1]) : Number.MAX_SAFE_INTEGER,
+		name: match ? stem.slice(match[0].length) : stem
 	}
-	return order
+}
+
+/**
+ * Compares two segment keys: landing page first, then numeric prefix, then natural name.
+ *
+ * @param {Object} a - Segment key
+ * @param {Object} b - Segment key
+ * @returns {number} - Sort order
+ */
+function compareKeys(a, b) {
+	if (a.landing !== b.landing) return a.landing ? -1 : 1
+	return a.prefix - b.prefix || NATURAL.compare(a.name, b.name)
+}
+
+/**
+ * Orders book files the way they are read: folder by folder, with each folder's landing page
+ * (README.md / index.md) first, then entries by numeric prefix, then by natural name order.
+ * A file comes before the folder that shares its name (`03-chapters.md`, `03-chapters/…`).
+ *
+ * @param {{ file: string }} a - Item with a `/`-separated relative path
+ * @param {{ file: string }} b - Item with a `/`-separated relative path
+ * @returns {number} - Sort order
+ */
+export function compareReadingOrder(a, b) {
+	const left = a.file.split('/')
+	const right = b.file.split('/')
+	const depth = Math.min(left.length, right.length)
+
+	for (let i = 0; i < depth; i++) {
+		const order = compareKeys(
+			segmentKey(left[i], i === left.length - 1),
+			segmentKey(right[i], i === right.length - 1)
+		)
+		if (order !== 0) return order
+	}
+	return left.length - right.length || a.file.localeCompare(b.file)
 }
 
 /**
@@ -82,4 +125,28 @@ export function excludeFile(item) {
 export function asArray(item) {
 	if (item === null || item === undefined) return []
 	return Array.isArray(item) ? item : [item]
+}
+
+const XML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }
+
+/**
+ * Escapes a value for use in XML text or a double-quoted XML attribute.
+ *
+ * @param {unknown} value - Value to escape (converted to a string)
+ * @returns {string} - Escaped string
+ */
+export function escapeXml(value) {
+	return String(value).replace(/[&<>"']/g, (char) => XML_ENTITIES[char])
+}
+
+/**
+ * Turns a file name stem into a readable title: separators become spaces and the first letter
+ * is capitalised (`chapter-one` → `Chapter one`).
+ *
+ * @param {string} stem - File name without numeric prefix and extension
+ * @returns {string} - Title
+ */
+export function humanise(stem) {
+	const words = stem.replace(/[-_]+/g, ' ').trim()
+	return words.charAt(0).toUpperCase() + words.slice(1)
 }

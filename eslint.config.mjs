@@ -2,13 +2,13 @@ import globals from 'globals'
 import pluginJs from '@eslint/js'
 
 export default [
-  { languageOptions: { globals: globals.browser } },
   pluginJs.configs.recommended,
   {
     ignores: [
       '**/dist/**',
       '**/node_modules/**',
       '**/coverage/**',
+      'src/assets/viewer/**',
       '**/.svelte-kit/',
       '**/build/**',
       'packages/archive',
@@ -23,9 +23,9 @@ export default [
         sourceType: 'module'
       },
       globals: {
-        browser: true,
-        es6: true,
-        node: true
+        ...globals.browser,
+        ...globals.es6,
+        ...globals.node
       }
     },
     rules: {
@@ -53,7 +53,7 @@ export default [
     files: ['**/*.js']
   },
   {
-    files: ['**/*.spec.js', '**/spec/mocks/**'],
+    files: ['**/*.spec.js', '**/*.e2e.js', '**/spec/mocks/**'],
     rules: {
       'max-lines-per-function': 'off'
     }

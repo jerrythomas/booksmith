@@ -101,6 +101,9 @@ web_modules/
 # dotenv environment variable files
 
 .env
+# any .env variant holds secrets (MUSE_API_KEY); only an example file may be committed
+.env.*
+!.env.example
 .env.development.local
 .env.test.local
 .env.production.local
@@ -174,3 +177,13 @@ dist
 # Finder (MacOS) folder config
 .DS_Store
 _books
+
+# Prebuilt reader viewer (bun run build:viewer)
+src/assets/viewer/
+
+# Playwright MCP screenshots and logs
+.playwright-mcp/
+
+# Playwright test output
+test-results/
+playwright-report/
