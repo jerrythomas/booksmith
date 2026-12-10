@@ -22,7 +22,7 @@
 - Before archive: the design asks for one real EPUB checked by hand (user to choose).
 - Released 1.0.0-next.5 via `.github/workflows/publish.yml` (trusted publishing, provenance);
   verified by installing from npm and building docs/ to a styled site + EPUB. Packaging fix:
-  `viewer.css` now ships (spec/package.spec.js). `next` dist-tag still at 1.0.0-next.0.
+  `viewer.css` now ships (spec/package.spec.js). `latest` and `next` both 1.0.0-next.5.
 - Then: M5 emaki (last milestone).
 
 ## Next command
@@ -31,7 +31,6 @@
 
 ## Open questions
 
-- `npm dist-tag add booksmith@1.0.0-next.5 next` needs the user's npm login (2FA)
 - CI: `actions/checkout@v3` / `setup-node@v3` are mutable tags on EOL Node 20
 - Real Mermaid render needs `mmdc`'s headless Chrome; only the failure path is verified
 
