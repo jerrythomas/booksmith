@@ -1,7 +1,7 @@
 # Checkpoint
 
 **Slice:** M6 EPUB import fidelity — 17/17 tasks; awaiting a real-EPUB check, then archive
-**Branch:** `feature/restructure` (draft PR #4 → develop) · updated 2026-12-07
+**Branch:** `develop` (PR #4 and #5 merged); **released `1.0.0-next.5`** to npm (`latest`) · updated 2026-12-07
 
 ## Done
 
@@ -20,6 +20,9 @@
   context within 30% edits (a deleted list item had re-attached to its sibling via a shared
   `porters: ` ending); un-awaited `rejects` in `spec/core/folder.spec.js` fixed.
 - Before archive: the design asks for one real EPUB checked by hand (user to choose).
+- Released 1.0.0-next.5 via `.github/workflows/publish.yml` (trusted publishing, provenance);
+  verified by installing from npm and building docs/ to a styled site + EPUB. Packaging fix:
+  `viewer.css` now ships (spec/package.spec.js). `next` dist-tag still at 1.0.0-next.0.
 - Then: M5 emaki (last milestone).
 
 ## Next command
@@ -28,6 +31,7 @@
 
 ## Open questions
 
+- `npm dist-tag add booksmith@1.0.0-next.5 next` needs the user's npm login (2FA)
 - CI: `actions/checkout@v3` / `setup-node@v3` are mutable tags on EOL Node 20
 - Real Mermaid render needs `mmdc`'s headless Chrome; only the failure path is verified
 
