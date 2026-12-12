@@ -67,6 +67,13 @@ describe('emaki pages', () => {
 		])
 	})
 
+	it('keep every id on the page unique when a heading matches its scene', () => {
+		const ids = [...dom(render('story').html).querySelectorAll('[id]')].map((node) => node.id)
+
+		expect(ids).toContain('dawn')
+		expect(new Set(ids).size).toBe(ids.length)
+	})
+
 	it('list the scenes with a title and the background as thumbnail', () => {
 		expect(render('story').scenes).toEqual([
 			{ id: 'dawn', title: 'Dawn', thumb: '/art/dawn.svg' },
