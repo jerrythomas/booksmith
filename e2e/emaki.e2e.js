@@ -3,16 +3,20 @@ import { STORY_URL } from './book.js'
 
 const track = (page) => page.locator('article.emaki-track')
 
-/** Horizontal distance between a scene's centre and the track's centre, in pixels. */
+/**
+ * How far a scene is from where stepping puts it, in pixels: centred in the track, or, when it
+ * is wider than the track, its start at the track's left edge.
+ */
 async function offCentre(page, id) {
 	return page.evaluate((sceneId) => {
 		const scene = document.getElementById(sceneId).getBoundingClientRect()
 		const box = document.querySelector('article.emaki-track').getBoundingClientRect()
+		if (scene.width > box.width) return Math.abs(scene.left - box.left)
 		return Math.abs(scene.left + scene.width / 2 - (box.left + box.width / 2))
 	}, id)
 }
 
-/** Waits until the scene is centred in the track (within a few pixels) and in the hash. */
+/** Waits until the scene is in place in the track (within a few pixels) and in the hash. */
 async function expectCurrent(page, id) {
 	await expect.poll(() => new URL(page.url()).hash).toBe(`#${id}`)
 	await expect.poll(() => offCentre(page, id)).toBeLessThan(4)
