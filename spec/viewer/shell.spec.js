@@ -107,3 +107,35 @@ describe('review controls', () => {
 		expect(reviewButton(page({ ...PROPS, live: true }))).toBeDefined()
 	})
 })
+
+describe('page title heading', () => {
+	const render = async (props) => {
+		const { renderPage } = await import(path.join(VIEWER, 'server.js'))
+		return new JSDOM(renderPage(props).body).window.document
+	}
+
+	it('shows the page title as the heading of a page that has no h1, outside the article', async () => {
+		const doc = await render({
+			...PROPS,
+			page: { ...PROPS.page, title: 'Chapter One' },
+			html: '<p><img src="title.png" alt=""></p><h2 id="later">Later</h2><p>Text.</p>',
+			headings: [{ depth: 2, id: 'later', text: 'Later' }]
+		})
+		const headings = [...doc.querySelectorAll('main h1')]
+
+		expect(headings.map((h1) => h1.textContent.trim())).toEqual(['Chapter One'])
+		expect(headings[0].closest('article')).toBeNull()
+		expect(
+			headings[0].compareDocumentPosition(doc.querySelector('main article')) &
+				doc.defaultView.Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy()
+	})
+
+	it('adds no heading to a page that has its own h1', async () => {
+		const doc = await render(PROPS)
+
+		expect([...doc.querySelectorAll('main h1')].map((h1) => h1.textContent)).toEqual([
+			'Architecture'
+		])
+	})
+})

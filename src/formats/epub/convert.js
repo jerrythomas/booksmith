@@ -1,8 +1,9 @@
 /**
- * Converting the split pages into the imported book: Markdown pages with front matter, assets at
- * their own relative paths, and links rewritten to the imported files and to the heading slugs the
- * reader generates (extractHeadings, the renderer's own rule). Links are resolved in two passes:
- * first to placeholders, then, once every page is Markdown, to `relative/path.md#slug`.
+ * Converting the split pages into the imported book: Markdown pages with front matter, assets
+ * under `assets/` at their own relative paths, and links rewritten to the imported files and to
+ * the heading slugs the reader generates (extractHeadings, the renderer's own rule). Links are
+ * resolved in two passes: first to placeholders, then, once every page is Markdown, to
+ * `relative/path.md#slug`.
  */
 import path from 'path'
 import { htmlToMarkdown } from './html-to-md.js'
@@ -14,9 +15,13 @@ const EXTERNAL = /^([a-z][a-z0-9+.-]*:|\/\/)/i
 /** A link placeholder, in Markdown (`](…)`) or in kept HTML (`href="…"`). */
 const PLACEHOLDER = /(\]\(|href=")booksmith-link-(\d+)(\)|")/g
 
+/** The book folder that holds every imported asset. */
+const ASSETS = 'assets'
+
 /**
- * Where an asset goes in the imported book: its path relative to the package document, or its
- * archive path when it lies outside the package folder (never above the book folder).
+ * Where an asset goes in the imported book: under `assets/`, at its path relative to the package
+ * document, or at its archive path when it lies outside the package folder (never above the book
+ * folder).
  *
  * @param {string} archivePath - Asset's path in the archive
  * @param {string} opfDir - Package document's folder in the archive
@@ -24,7 +29,7 @@ const PLACEHOLDER = /(\]\(|href=")booksmith-link-(\d+)(\)|")/g
  */
 export function assetPath(archivePath, opfDir) {
 	const relative = opfDir ? path.posix.relative(opfDir, archivePath) : archivePath
-	return relative.startsWith('..') ? archivePath : relative
+	return `${ASSETS}/${relative.startsWith('..') ? archivePath : relative}`
 }
 
 /** The book's assets: manifest files that are not pages or navigation, at their book paths. */

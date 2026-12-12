@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { readPackage } from '../../../src/formats/epub/package.js'
 import { parseOpf } from '../../../src/formats/epub/manifest.js'
 import { extractTocFromEpub } from '../../../src/formats/epub/navigation.js'
@@ -170,4 +170,21 @@ describe('splitting content along the table of contents', () => {
 			expect(normalise(result.texts.map(([, text]) => text).join(' '))).toBe(spineText(result))
 		}
 	)
+})
+
+describe('parsing a page', () => {
+	it('ignores styles it cannot parse without printing errors', () => {
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+		const xhtml =
+			'<html xmlns="http://www.w3.org/1999/xhtml"><head><style>/*<![CDATA[*/ @page {margin:0pt} /*]]>*/ } {</style></head><body><p>Text.</p></body></html>'
+		try {
+			expect(parsePage(xhtml).body.textContent).toBe('Text.')
+			expect(
+				parsePage(xhtml.replace(' xmlns="http://www.w3.org/1999/xhtml"', '')).body.textContent
+			).toBe('Text.')
+			expect(errors).not.toHaveBeenCalled()
+		} finally {
+			errors.mockRestore()
+		}
+	})
 })

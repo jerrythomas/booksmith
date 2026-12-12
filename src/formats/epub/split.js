@@ -7,7 +7,7 @@
  * Content before the first anchor, and pages the TOC never mentions, go to the entry before
  * them, so no text is lost or duplicated.
  */
-import { JSDOM } from 'jsdom'
+import { JSDOM, VirtualConsole } from 'jsdom'
 
 const BLOCKS = new Set([
 	'p',
@@ -42,13 +42,17 @@ const BLOCKS = new Set([
  * @returns {Document} - Document (with a body)
  */
 export function parsePage(text) {
+	// a console that forwards nothing: jsdom would print a stack trace for every stylesheet it
+	// cannot parse, and the import never reads the book's styles
+	const virtualConsole = new VirtualConsole()
 	try {
-		const document = new JSDOM(text, { contentType: 'application/xhtml+xml' }).window.document
+		const document = new JSDOM(text, { contentType: 'application/xhtml+xml', virtualConsole })
+			.window.document
 		if (document.body) return document
 	} catch {
 		// not well-formed XML: read it as HTML instead
 	}
-	return new JSDOM(text).window.document
+	return new JSDOM(text, { virtualConsole }).window.document
 }
 
 /** The block an anchor's section starts at: the anchor if it is a block, else its enclosing one. */
