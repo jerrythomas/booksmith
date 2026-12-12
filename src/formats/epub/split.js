@@ -62,7 +62,8 @@ function startsIn(document, entries) {
 	const { body } = document
 	const nodeOf = ({ fragment }) => {
 		const anchor = fragment ? document.getElementById(fragment) : null
-		return anchor && body.contains(anchor) ? blockStart(anchor, body) : null
+		// an anchor on <body> itself (as Calibre writes) is the page start, like no fragment
+		return anchor && anchor !== body && body.contains(anchor) ? blockStart(anchor, body) : null
 	}
 	const position = (node) => (node ? [...body.querySelectorAll('*')].indexOf(node) + 1 : 0)
 	return entries
@@ -89,7 +90,8 @@ function append(segment, fragment, source) {
 	if (!fragment.childNodes.length) return
 	const wrapper = segment.ownerDocument.createElement('div')
 	wrapper.setAttribute('data-epub-source', source)
-	for (const node of fragment.childNodes) wrapper.append(segment.ownerDocument.importNode(node, true))
+	for (const node of fragment.childNodes)
+		wrapper.append(segment.ownerDocument.importNode(node, true))
 	segment.append(wrapper)
 }
 

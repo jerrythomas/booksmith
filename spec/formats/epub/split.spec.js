@@ -73,6 +73,27 @@ describe('splitting content along the table of contents', () => {
 		])
 	})
 
+	it('reads an anchor on the body itself as the page start (Calibre conversions)', () => {
+		const withBodyId = (id, body) =>
+			page('X', body).replace('<body>', `<body id="${id}" class="calibre">`)
+		const file = buildEpub({
+			files: {
+				'part0001.html': withBodyId('UGI0-abc', '<h1>One</h1><p>First.</p>'),
+				'part0002.html': withBodyId('1T140-abc', '<h1>Two</h1><p>Second.</p>')
+			},
+			spine: ['part0001.html', 'part0002.html'],
+			toc: [
+				['One', 'part0001.html#UGI0-abc'],
+				['Two', 'part0002.html#1T140-abc']
+			]
+		})
+
+		expect(split(file).texts).toEqual([
+			['01-one.md', 'One First.'],
+			['02-two.md', 'Two Second.']
+		])
+	})
+
 	it('gives pages the TOC never mentions to the entry before them', () => {
 		const file = buildEpub({
 			files: {
