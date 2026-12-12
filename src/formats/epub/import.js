@@ -6,7 +6,7 @@
  *   parseOpf      manifest, spine and navigation sources
  *   extractTocFromEpub → planOutput   numbered files and folders from the table of contents
  *   splitContent  each entry's slice of the pages, cut at TOC anchors
- *   convertBook   Markdown pages, assets at their own paths, links to files and heading slugs
+ *   convertBook   Markdown pages, assets under assets/, links to files and heading slugs
  *   readMetadata  book.json metadata
  */
 import fs from 'fs'
