@@ -140,6 +140,13 @@ function versioned(url, version) {
 	return version ? `${url}?v=${version}` : url
 }
 
+/** The viewer's stylesheet, then the book's own (see styles.js) when it has one. */
+function stylesheets(versions) {
+	const link = (url, version) => `<link rel="stylesheet" href="${versioned(url, version)}">`
+	const book = versions.book ? [link('/_booksmith/book.css', versions.book)] : []
+	return [link('/_booksmith/viewer.css', versions.css), ...book].join('\n')
+}
+
 /** URL of the viewer entry: its hashed file name when known. */
 const viewerScript = (versions) => `/_booksmith/${versions.script ?? 'viewer.js'}`
 
@@ -149,9 +156,10 @@ const viewerScript = (versions) => `/_booksmith/${versions.script ?? 'viewer.js'
  *
  * @param {Object} props - Shell props
  * @param {{ head: string, body: string }} shell - Server-rendered shell
- * @param {{ language?: string, versions?: { script?: string, css?: string, theme?: string } }}
- *   [options] - Document language; the viewer entry's (hashed) file name, and content hashes
- *   appended to the other viewer URLs, so browsers never run a stale viewer
+ * @param {{ language?: string, versions?: { script?: string, css?: string, theme?: string,
+ *   book?: string } }} [options] - Document language; the viewer entry's (hashed) file name, and
+ *   content hashes appended to the other viewer URLs, so browsers never run a stale viewer;
+ *   `book` links the book's own stylesheet (see styles.js) after the viewer's
  * @returns {string} - HTML document
  */
 export function pageDocument(props, shell, { language = 'en', versions = {} } = {}) {
@@ -167,7 +175,7 @@ export function pageDocument(props, shell, { language = 'en', versions = {} } = 
 <link rel="icon" href="data:,">
 <title>${escapeHtml(title)}</title>
 <script src="${versioned('/_booksmith/theme.js', versions.theme)}"></script>
-<link rel="stylesheet" href="${versioned('/_booksmith/viewer.css', versions.css)}">
+${stylesheets(versions)}
 ${shell.head}
 </head>
 <body>

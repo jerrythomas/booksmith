@@ -38,7 +38,7 @@ booksmith changes undo <id> [dir]                  # restore the files a saved c
 booksmith init --folder <dir>                      # new book project with book.json
 booksmith export --source <dir> --output <file>    # older form of build (format from extension or --format)
 booksmith clean --source <dir> [--output <dir>]    # trim metadata, tidy blank lines (unchanged files untouched)
-booksmith import --source <file.epub> --output <dir> [--force]  # EPUB 2/3 to a Markdown folder
+booksmith import --source <file.epub> --output <dir> [--force] [--styles]  # EPUB 2/3 to a Markdown folder
 booksmith formats                                  # list import and export formats
 ```
 
@@ -71,6 +71,23 @@ Each folder's `README.md` or `index.md` comes first. Dotfiles, `node_modules`, `
 pattern in a `.booksmithignore` file (gitignore syntax) are skipped.
 A GitBook-style `SUMMARY.md` at the root, if present, sets the order and nesting instead; files
 it does not list are added under "Other" and reported by `booksmith validate`.
+
+### Using the book's own stylesheets
+
+List stylesheets in `book.json` to style the book with them; by default only Booksmith's styles
+are used:
+
+```json
+{ "metadata": { "title": "..." }, "config": { "styles": ["assets/Styles/main.css"] } }
+```
+
+The EPUB links them from every page. The reading site applies them to the page text only: rules
+for `body` style the text, never the header or side panels, font and image urls are pointed at
+the book's files, and anything loaded from another website (and `@import`) is dropped.
+`booksmith import --styles` fills the list with the EPUB's own stylesheets. Imported pages are
+Markdown, so rules that target publisher classes (`.calibre3`) match nothing; rules for elements
+(`p`, `h1`, `blockquote`) and `@font-face` fonts carry over. `booksmith validate` and `build`
+warn about listed files that are not stylesheets in the book, or that cannot be parsed.
 
 SVG images can be inlined with `![Caption](diagram.svg){inline}` (or `svg: inline` in front matter).
 Fenced ` ```mermaid ` blocks are rendered to SVG when the Mermaid CLI (`mmdc`, with its headless

@@ -227,6 +227,48 @@ This is the content.`
 			expect(bookModule.validateBook(book).warnings).toEqual([])
 		})
 
+		describe('book stylesheets', () => {
+			const book = (styles) => ({
+				metadata: { title: 'Styled' },
+				config: { styles },
+				contents: [{ file: 'one.md', title: 'One' }],
+				assets: [{ file: 'assets/main.css' }, { file: 'assets/logo.png' }]
+			})
+
+			it('keeps the listed stylesheets that are CSS assets of the book, in order', () => {
+				expect(
+					bookModule.bookStyles(book(['assets/main.css', 'assets/logo.png', 'gone.css']))
+				).toEqual(['assets/main.css'])
+				expect(bookModule.bookStyles({ assets: [] })).toEqual([])
+			})
+
+			it('warns about each entry that is not one', () => {
+				const { warnings } = bookModule.validateBook(
+					book(['assets/main.css', 'assets/logo.png', '../outside.css'])
+				)
+
+				expect(warnings).toEqual([
+					{
+						type: 'config',
+						file: 'assets/logo.png',
+						message: 'config.styles lists assets/logo.png, which is not a stylesheet in the book'
+					},
+					{
+						type: 'config',
+						file: '../outside.css',
+						message: 'config.styles lists ../outside.css, which is not a stylesheet in the book'
+					}
+				])
+			})
+
+			it('warns when config.styles is not a list', () => {
+				expect(bookModule.validateBook(book('assets/main.css')).warnings).toEqual([
+					{ type: 'config', message: 'config.styles must be a list of stylesheet paths' }
+				])
+				expect(bookModule.bookStyles(book('assets/main.css'))).toEqual([])
+			})
+		})
+
 		it('should validate a valid book', () => {
 			const validBook = {
 				metadata: {

@@ -84,6 +84,33 @@ describe('importing an EPUB', () => {
 		)
 	})
 
+	describe('publisher stylesheets', () => {
+		const styledBook = () =>
+			buildEpub({
+				files: {
+					'ch1.xhtml': page('One', '<h1>One</h1>'),
+					'Styles/main.css': 'p { text-indent: 1em }',
+					'Styles/extra.css': 'h1 { color: navy }'
+				},
+				spine: ['ch1.xhtml'],
+				toc: [['One', 'ch1.xhtml']]
+			})
+		const config = () => JSON.parse(fs.readFileSync(path.join(out, 'book.json'), 'utf8')).config
+
+		it('are listed in config.styles, in manifest order, when asked for', async () => {
+			await writeImportedBook(await importEpub(styledBook(), { styles: true }), out)
+
+			expect(config()).toEqual({ styles: ['assets/Styles/main.css', 'assets/Styles/extra.css'] })
+		})
+
+		it('are kept but not listed otherwise', async () => {
+			await writeImportedBook(await importEpub(styledBook()), out)
+
+			expect(files(out)).toContain('assets/Styles/main.css')
+			expect(config()).toBeUndefined()
+		})
+	})
+
 	it('refuses to write into a folder that already has files, unless forced', async () => {
 		fs.mkdirSync(out, { recursive: true })
 		fs.writeFileSync(path.join(out, 'notes.md'), '# My notes\n')

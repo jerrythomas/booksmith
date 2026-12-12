@@ -162,11 +162,12 @@
 			{#if untitled && page.title}
 				<div class="prose max-w-none mt-4"><h1>{page.title}</h1></div>
 			{/if}
-			<!-- diagrams in the article are made focusable after hydration (see diagrams.js) -->
+			<!-- diagrams in the article are made focusable after hydration (see diagrams.js); the
+			     book's own stylesheets are confined to booksmith-book (src/formats/site/styles.js) -->
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 			<article
 				bind:this={article}
-				class="prose max-w-none mt-4"
+				class="booksmith-book prose max-w-none mt-4"
 				onclick={openDiagram}
 				onkeydown={openDiagram}
 			>

@@ -123,6 +123,18 @@ describe('CLI Module', () => {
 			expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Imported .* to \.\/output$/))
 		})
 
+		it('passes --styles to the importer', async () => {
+			process.argv = ['node', 'src/cli.js', 'import', '--source', 'book.epub', '--styles']
+
+			const { runCLI } = await import('../src/cli.js')
+			expect(await runCLI(process.argv)).toBe(0)
+
+			expect(formats.importBook).toHaveBeenCalledWith(
+				'book.epub',
+				expect.objectContaining({ styles: true })
+			)
+		})
+
 		it('should handle import errors', async () => {
 			// Make importBook throw an error for this test
 			formats.importBook.mockRejectedValueOnce(new Error('Import failed'))

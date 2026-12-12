@@ -98,6 +98,29 @@ describe('live preview', () => {
 	})
 })
 
+describe('live preview of a styled book', () => {
+	it('reports a book stylesheet it cannot use', async () => {
+		const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-preview-styled-'))
+		fs.writeFileSync(path.join(folder, 'one.md'), '# One\n')
+		fs.writeFileSync(path.join(folder, 'main.css'), 'p { color: red')
+		fs.writeFileSync(
+			path.join(folder, 'book.json'),
+			JSON.stringify({ metadata: { title: 'Styled' }, config: { styles: ['main.css'] } })
+		)
+		const warnings = []
+		const preview = await startPreview({
+			folder,
+			port: 0,
+			poll: true,
+			onWarning: (message) => warnings.push(message)
+		})
+		await preview.close()
+		fs.rmSync(folder, { recursive: true, force: true })
+
+		expect(warnings).toEqual([expect.stringMatching(/^skipped main\.css: /)])
+	})
+})
+
 describe('preview host', () => {
 	it('warns when the preview is reachable from other machines', () => {
 		expect(remoteHostWarning('127.0.0.1')).toBeNull()

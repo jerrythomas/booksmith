@@ -21,6 +21,13 @@ import { readMetadata } from './metadata.js'
 import { saveBook } from '../../core/io.js'
 import { resolveInRoot } from '../../utils/paths.js'
 
+/** The imported paths of the package's stylesheets, in manifest order. */
+function stylesheets(opf, assetFiles) {
+	return [...opf.items.values()]
+		.filter((item) => item.type === 'text/css' && assetFiles.has(item.href))
+		.map((item) => assetFiles.get(item.href))
+}
+
 /** The import pipeline (see the module comment). */
 function buildBook(source, options) {
 	const pkg = readPackage(source, { limits: options.limits })
@@ -34,14 +41,16 @@ function buildBook(source, options) {
 		language: 'en',
 		...readMetadata(opf, assetFiles)
 	}
-	return { metadata, contents, assets, warnings }
+	const book = { metadata, contents, assets, warnings }
+	return options.styles ? { ...book, config: { styles: stylesheets(opf, assetFiles) } } : book
 }
 
 /**
  * Imports an EPUB file as a book (nothing is written; see writeImportedBook).
  *
  * @param {string} source - Path of the .epub
- * @param {{ limits?: Object }} [options] - Archive size limits (see package.js LIMITS)
+ * @param {{ limits?: Object, styles?: boolean }} [options] - Archive size limits (see package.js
+ *   LIMITS); `styles` lists the book's stylesheets in `config.styles`, so the exports use them
  * @returns {Promise<Object>} - Book: metadata, contents (Markdown pages with front matter),
  *   assets, and warnings about links and images that could not be resolved
  */
@@ -78,9 +87,7 @@ export function writeImportedBook(book, directory, { force = false } = {}) {
 		checkTarget(directory, force)
 		fs.mkdirSync(directory, { recursive: true })
 		checkPaths(book, directory)
-		return saveBook(
-			{ metadata: book.metadata, contents: book.contents, assets: book.assets },
-			directory
-		)
+		const { metadata, config, contents, assets } = book
+		return saveBook({ metadata, config, contents, assets }, directory)
 	})
 }

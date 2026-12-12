@@ -31,11 +31,12 @@ async function init(opts) {
 /**
  * Imports a book from a supported format into a book folder.
  *
- * @param {{ source: string, output: string, format?: string, force?: boolean }} opts - CLI options;
- *   `force` imports into a folder that already has files
+ * @param {{ source: string, output: string, format?: string, force?: boolean, styles?: boolean }}
+ *   opts - CLI options; `force` imports into a folder that already has files, `styles` lists the
+ *   book's stylesheets in config.styles
  */
 async function importCommand(opts) {
-	const book = await importBook(opts.source, { format: opts.format })
+	const book = await importBook(opts.source, { format: opts.format, styles: Boolean(opts.styles) })
 	await writeImportedBook(book, opts.output, { force: Boolean(opts.force) })
 	for (const warning of book.warnings ?? []) console.warn(`Warning: ${warning}`)
 	console.log(`Imported ${book.metadata.title} (${book.contents.length} pages) to ${opts.output}`)
@@ -60,7 +61,8 @@ async function build(folder, opts) {
 		console.log(`Built ${opts.epub}`)
 	}
 	if (opts.site) {
-		await exportBook(book, opts.site, { format: 'site' })
+		const onWarning = (message) => console.warn(`Warning: ${message}`)
+		await exportBook(book, opts.site, { format: 'site', onWarning })
 		console.log(`Built site in ${opts.site}`)
 	}
 }
@@ -82,7 +84,8 @@ async function serve(folder, opts) {
 		poll: Boolean(opts.poll),
 		author: resolveAuthor({ flag: opts.author, git: () => gitUserName(folder) }),
 		ai,
-		onError: (error) => console.error(`Error: annotation request failed: ${error.message}`)
+		onError: (error) => console.error(`Error: annotation request failed: ${error.message}`),
+		onWarning: (message) => console.warn(`Warning: ${message}`)
 	})
 	const warning = remoteHostWarning(opts.host)
 	if (warning) console.warn(warning)
@@ -176,6 +179,7 @@ function registerImportCommand(prog) {
 		.option('-o, --output', 'Output directory', './book')
 		.option('-f, --format', 'Source format (auto-detected if not specified)')
 		.option('--force', 'Import into a folder that already has files')
+		.option('--styles', "Use the book's own stylesheets in the EPUB and site (config.styles)")
 		.describe('Import a book from a supported format (EPUB 2 or 3)')
 		.example('import -s mybook.epub -o ./my-book')
 		.action(importCommand)

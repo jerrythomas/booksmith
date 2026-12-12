@@ -102,6 +102,31 @@ describe('booksmith CLI (end to end)', () => {
 			)
 		})
 
+		it('reports a book stylesheet the site cannot use, without failing', async () => {
+			const book = path.join(tmp, 'styled')
+			fs.mkdirSync(path.join(book, 'assets'), { recursive: true })
+			fs.writeFileSync(path.join(book, 'one.md'), '# One\n')
+			fs.writeFileSync(path.join(book, 'assets', 'main.css'), 'p { color: red')
+			fs.writeFileSync(
+				path.join(book, 'book.json'),
+				JSON.stringify({ metadata: { title: 'Styled' }, config: { styles: ['assets/main.css'] } })
+			)
+
+			const code = await runCLI([
+				'node',
+				'booksmith',
+				'build',
+				book,
+				'--site',
+				path.join(tmp, 'out')
+			])
+
+			expect(code).toBe(0)
+			expect(warn).toHaveBeenCalledWith(
+				expect.stringMatching(/^Warning: skipped assets\/main\.css: .*Unclosed block/)
+			)
+		})
+
 		it('fails when there is nothing to build', async () => {
 			const code = await runCLI([
 				'node',

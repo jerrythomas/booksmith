@@ -8,8 +8,16 @@
   folders the EPUB used below it (`Images/map.png` → `assets/Images/map.png`). The cover in
   `book.json` and image references follow. Books imported earlier are not moved.
 
+### Features
+
+- A book can use its own stylesheets: list them in `book.json` as `config.styles`. The EPUB links
+  them from every page; the reading site applies them to the page text only, rewriting font and
+  image urls and dropping remote loads. `booksmith import --styles` lists the EPUB's stylesheets.
+
 ### Fixes and improvements
 
+- Saving a book whose metadata changed (a chat edit, `clean`) no longer drops the other keys of
+  `book.json`, such as `config`.
 - The reading site shows a page's title as its heading when the page has no top-level heading
   of its own (imported chapters often title themselves with an image or a smaller heading).
 - `booksmith import` no longer prints a stack trace for every stylesheet in the book it cannot

@@ -1,6 +1,6 @@
 import fs from 'fs/promises'
 import path from 'path'
-import { equals } from 'ramda'
+import { equals, pick } from 'ramda'
 import YAML from 'yaml'
 import { CONFIG_FILE } from '../constants.js'
 import { makeDir, writeFile, fileExists } from '../utils/file.js'
@@ -41,6 +41,17 @@ function markdownFileText(item) {
 }
 
 /**
+ * The book.json keys a save keeps besides metadata: a loaded book keeps every key of the file it
+ * was read from (its config, say); one built in memory (an import) brings its own config, if any.
+ *
+ * @param {Object} book - Book
+ * @returns {Object} - Keys to keep
+ */
+function keptConfig(book) {
+	return book.loaded ? JSON.parse(book.loaded.config ?? '{}') : pick(['config'], book)
+}
+
+/**
  * The book.json text to write, or null to leave it alone: unchanged metadata keeps the file it
  * was loaded from (or its absence).
  *
@@ -49,7 +60,9 @@ function markdownFileText(item) {
  */
 function configText(book) {
 	if (book.loaded && equals(book.metadata, book.loaded.metadata)) return book.loaded.config
-	const config = book.id ? { metadata: book.metadata, id: book.id } : { metadata: book.metadata }
+	const config = { metadata: book.metadata, ...keptConfig(book) }
+	config.metadata = book.metadata
+	if (book.id) config.id = book.id
 	return JSON.stringify(config, null, 2)
 }
 

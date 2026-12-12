@@ -250,4 +250,59 @@ describe('static site export', () => {
 			fs.rmSync(tmp, { recursive: true, force: true })
 		}
 	})
+	describe('book stylesheets', () => {
+		let tmp
+		const styled = (config, css = 'body { font-family: "Book Serif" } p { text-indent: 1em }') => ({
+			metadata: { title: 'Styled' },
+			config,
+			contents: [{ id: '01-start', file: '01-start.md', title: 'Start', content: '# Start' }],
+			nav: [{ id: '01-start', title: 'Start', path: '01-start.md', headings: [], children: [] }],
+			assets: [{ file: 'assets/Styles/main.css', content: css }]
+		})
+		const built = (file) => new JSDOM(fs.readFileSync(path.join(tmp, file), 'utf8')).window.document
+		const stylesheets = (doc) =>
+			Array.from(doc.querySelectorAll('link[rel="stylesheet"]')).map((link) =>
+				link.getAttribute('href').replace(/\?v=[0-9a-f]{12}$/, '?v=')
+			)
+
+		beforeAll(() => {
+			tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-site-styles-'))
+		})
+		afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }))
+
+		it('are confined to the article and linked after the viewer styles', async () => {
+			await exportBook(styled({ styles: ['assets/Styles/main.css'] }), tmp, { format: 'site' })
+			const doc = built('01-start/index.html')
+
+			expect(stylesheets(doc)).toEqual(['/_booksmith/viewer.css?v=', '/_booksmith/book.css?v='])
+			expect(fs.readFileSync(path.join(tmp, '_booksmith/book.css'), 'utf8')).toMatch(
+				/\.booksmith-book \{ font-family: "Book Serif" \}\s*\.booksmith-book p \{ text-indent: 1em \}/
+			)
+			expect(doc.querySelector('main article').classList.contains('booksmith-book')).toBe(true)
+		})
+
+		it('are left out when none are listed', async () => {
+			const plain = path.join(tmp, 'plain')
+			await exportBook(styled(undefined), plain, { format: 'site' })
+
+			expect(
+				stylesheets(new JSDOM(fs.readFileSync(path.join(plain, 'index.html'))).window.document)
+			).toEqual(['/_booksmith/viewer.css?v='])
+			expect(fs.existsSync(path.join(plain, '_booksmith/book.css'))).toBe(false)
+		})
+
+		it('skip a stylesheet that cannot be parsed, with a warning', async () => {
+			const broken = path.join(tmp, 'broken')
+			const warnings = []
+			await exportBook(styled({ styles: ['assets/Styles/main.css'] }, 'p { color: red'), broken, {
+				format: 'site',
+				onWarning: (message) => warnings.push(message)
+			})
+
+			expect(warnings).toEqual([
+				expect.stringMatching(/^skipped assets\/Styles\/main\.css: .*Unclosed block/)
+			])
+			expect(fs.existsSync(path.join(broken, '_booksmith/book.css'))).toBe(false)
+		})
+	})
 })

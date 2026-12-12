@@ -8,6 +8,7 @@ import { xhtmlDocument, toXhtmlPath } from './xhtml.js'
 import { createRenderer } from '../../render/pipeline.js'
 import { EPUB_FILES } from '../../constants.js'
 import { resolveInside } from '../../utils/paths.js'
+import { bookStyles } from '../../core/book.js'
 
 /**
  * Renders every content item to its packaged XHTML document with the shared renderer.
@@ -21,6 +22,7 @@ import { resolveInside } from '../../utils/paths.js'
 function renderContents(book, options) {
 	const renderer = createRenderer({ target: 'epub', book, mermaid: options.mermaid })
 	const generated = new Map()
+	const styles = bookStyles(book)
 	const contents = (book.contents ?? []).map((item) => {
 		const result = renderer.render(item)
 		result.generated.forEach((asset) => generated.set(asset.file, asset))
@@ -31,7 +33,8 @@ function renderContents(book, options) {
 			content: xhtmlDocument({
 				title: item.title,
 				language: book.metadata?.language,
-				body: result.html
+				body: result.html,
+				styles: styles.map((file) => path.posix.relative(path.posix.dirname(item.file), file))
 			})
 		}
 	})

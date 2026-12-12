@@ -93,4 +93,38 @@ describe('lossless save', () => {
 		)
 		expect(fs.existsSync(path.join(target, 'book.json'))).toBe(false)
 	})
+	it('keeps the rest of book.json when the metadata changes', async () => {
+		const folder = copyFixture('book_with_cover')
+		const file = path.join(folder, 'book.json')
+		const original = JSON.parse(fs.readFileSync(file, 'utf8'))
+		fs.writeFileSync(
+			file,
+			JSON.stringify({ ...original, config: { styles: ['assets/main.css'] } }, null, 2)
+		)
+		const book = await loadBook(folder)
+		book.metadata.title = 'Renamed'
+
+		await saveBook(book, folder)
+
+		const saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+		expect(saved.metadata.title).toBe('Renamed')
+		expect(saved.config).toEqual({ styles: ['assets/main.css'] })
+	})
+
+	it('writes the config of a book that was not loaded from a folder', async () => {
+		const target = path.join(tmp, 'imported')
+		const book = {
+			metadata: { title: 'Imported' },
+			config: { styles: ['assets/main.css'] },
+			contents: [{ file: 'one.md', content: '# One\n' }],
+			assets: []
+		}
+
+		await saveBook(book, target)
+
+		expect(JSON.parse(fs.readFileSync(path.join(target, 'book.json'), 'utf8'))).toEqual({
+			metadata: { title: 'Imported' },
+			config: { styles: ['assets/main.css'] }
+		})
+	})
 })
