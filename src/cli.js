@@ -61,7 +61,8 @@ async function build(folder, opts) {
 		console.log(`Built ${opts.epub}`)
 	}
 	if (opts.site) {
-		await exportBook(book, opts.site, { format: 'site' })
+		const onWarning = (message) => console.warn(`Warning: ${message}`)
+		await exportBook(book, opts.site, { format: 'site', onWarning })
 		console.log(`Built site in ${opts.site}`)
 	}
 }

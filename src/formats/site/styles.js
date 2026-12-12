@@ -113,18 +113,19 @@ export function confineStyles(css, file) {
 
 /**
  * The book's listed stylesheets (see bookStyles), confined and joined into one stylesheet for
- * the site. A stylesheet that cannot be parsed is skipped with a warning.
+ * the site. A stylesheet that cannot be parsed is skipped and reported.
  *
  * @param {Object} book - Book
  * @param {(file: string) => string} read - Reads a book file's text
+ * @param {(message: string) => void} [onWarning] - Hears about skipped stylesheets
  * @returns {string|null} - CSS, or null when there is none
  */
-export function siteStylesheet(book, read) {
+export function siteStylesheet(book, read, onWarning = () => {}) {
 	const sheets = bookStyles(book).flatMap((file) => {
 		try {
 			return [`/* ${file.replace(/\*\//g, '* /')} */\n${confineStyles(read(file), file)}`]
 		} catch (error) {
-			console.warn(`Warning: skipped ${file}: ${error.message}`)
+			onWarning(`skipped ${file}: ${error.message}`)
 			return []
 		}
 	})

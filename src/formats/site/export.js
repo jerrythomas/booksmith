@@ -47,6 +47,9 @@ function viewerEntry() {
 	return entry
 }
 
+/** A short content hash, used as a `?v=` version. */
+const contentHash = (content) => createHash('sha256').update(content).digest('hex').slice(0, 12)
+
 /**
  * How the viewer's files are versioned: the entry by its hashed name, the stylesheet and theme
  * script by short content hashes appended as `?v=`.
@@ -57,9 +60,6 @@ function viewerVersions() {
 	const hash = (file) => contentHash(fs.readFileSync(path.join(VIEWER, file)))
 	return { script: viewerEntry(), css: hash('viewer.css'), theme: hash('theme.js') }
 }
-
-/** A short content hash, used as a `?v=` version. */
-const contentHash = (content) => createHash('sha256').update(content).digest('hex').slice(0, 12)
 
 /**
  * Output file of a page: a folder's README/index becomes the folder's index.html, any other page
@@ -149,6 +149,18 @@ async function writePages(book, dist, options, bookCss) {
 }
 
 /**
+ * Reads an asset of the book: its in-memory content, or the file in the source folder.
+ *
+ * @param {Object} book - Book
+ * @param {string} file - Book-relative asset path
+ * @returns {string|Buffer} - Content
+ */
+function bookFile(book, file) {
+	const asset = (book.assets ?? []).find((candidate) => candidate.file === file)
+	return asset?.content ?? fs.readFileSync(resolveInside(book.source, file))
+}
+
+/**
  * Copies the book's assets (from memory or the source folder) and the generated ones.
  *
  * @param {Object} book - Book
@@ -162,29 +174,19 @@ function writeAssets(book, dist, generated) {
 }
 
 /**
- * Reads an asset of the book: its in-memory content, or the file in the source folder.
- *
- * @param {Object} book - Book
- * @param {string} file - Book-relative asset path
- * @returns {string|Buffer} - Content
- */
-function bookFile(book, file) {
-	const asset = (book.assets ?? []).find((candidate) => candidate.file === file)
-	return asset?.content ?? fs.readFileSync(resolveInside(book.source, file))
-}
-
-/**
  * Exports a book as a static reading site: one server-rendered page per content item, the
  * book's assets, the navigation data, the search index and the viewer bundle.
  *
  * @param {Object} book - Book (as loaded by loadBook)
  * @param {string} destination - Output folder
- * @param {Object} [options] - `{ mermaid?: Object, live?: boolean, pages?: Set<string> }`: `live`
- *   makes pages connect to the preview's reload events; `pages` rewrites only those content ids
+ * @param {Object} [options] - `{ mermaid?: Object, live?: boolean, pages?: Set<string>,
+ *   onWarning?: Function }`: `live` makes pages connect to the preview's reload events; `pages`
+ *   rewrites only those content ids; `onWarning` hears about book stylesheets that were skipped
  * @returns {Promise<string>} - `destination`
  */
 export async function exportSite(book, destination, options = {}) {
-	const bookCss = siteStylesheet(book, (file) => bookFile(book, file).toString())
+	const read = (file) => bookFile(book, file).toString()
+	const bookCss = siteStylesheet(book, read, options.onWarning)
 	const generated = await writePages(book, destination, options, bookCss)
 	if (bookCss) write(destination, '_booksmith/book.css', bookCss)
 	writeAssets(book, destination, generated)
