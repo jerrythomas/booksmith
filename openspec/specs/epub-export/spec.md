@@ -94,3 +94,14 @@ alt text, so the package stays valid; both remain reported by validation.
 - **GIVEN** `01-overview.md` links to the missing `archive.md`
 - **WHEN** the book is exported
 - **THEN** `01-overview.xhtml` contains the link text and no `href` to `archive`, and epubcheck reports 0 errors
+
+### Requirement: Book stylesheets are linked
+
+When `config.styles` lists stylesheets, every XHTML page SHALL link each of them, in order, by a
+path relative to that page. Without `config.styles` pages SHALL link no stylesheet.
+
+#### Scenario: Page in a folder
+
+- **GIVEN** `config.styles` is `["assets/Styles/main.css"]` and a page `02-part/01-one.md`
+- **WHEN** the EPUB is built
+- **THEN** that page's head links `../assets/Styles/main.css`
