@@ -1,31 +1,33 @@
 # Checkpoint
 
-**Slice:** M6 EPUB import fidelity — 17/17 tasks; awaiting a real-EPUB check, then archive
-**Branch:** `develop` (PR #4 and #5 merged); **released `1.0.0-next.5`** to npm (`latest`) · updated 2026-12-07
+**Slice:** `imported-pages-polish` — 7/7 tasks; PR open, then archive
+**Branch:** `feat/imported-pages-polish` · updated 2026-12-12
 
 ## Done
 
-- M0–M3 archived; main specs `cli`, `epub-export`, `book-loading`, `render-pipeline`,
-  `reader-site`, `search`, `review-annotations`. Suite 494 unit, 34 Playwright.
+- M0–M4 and M6 archived (PR #9); main specs include `epub-import`. Released `1.0.0-next.5`.
+- PR #8 merged: real-library EPUB fixes (Calibre anchors, speed, encoded links, kept-HTML links,
+  accented fragments).
+- This slice: imported assets live under `assets/` (cover and image refs follow); the site shows
+  the page title as h1 when a page has none (outside the article, so annotation offsets hold);
+  import no longer prints jsdom stylesheet stack traces.
+- Real-library re-check (30 EPUBs): all import, every page has an h1, all images load; 27/30
+  clean, the other 3 are source-book faults (missing anchors, cover outside spine) or an
+  external image blocked by the CSP by design.
+- Tests: 662 unit, 41 Playwright; lint 0 errors (8 old warnings).
 
 ## Remaining
 
-- Released 1.0.0-next.5 (npm `latest` + `next`) via `.github/workflows/publish.yml`.
-- Real-library check (30 EPUBs, 2026-12-12) found and fixed on PR #8 (`fix/epub-real-books`):
-  Calibre `<body id>` anchors crashed import (3 books); Range slicing was quadratic (94 s → 2 s);
-  `%2C`/`%26` links; links to `<body id>`; links inside kept HTML (footnotes, tables) never
-  rewritten; non-ASCII link fragments broken on the site. Now 30/30 import, no words lost,
-  26/30 pass the browser check; the other 4 are faults in the source books.
-- Tests: 658 unit, 41 Playwright.
-- Open: many imported pages have no h1 (titles as images/h2); site shows no page title then.
-- Then: archive M6, M5 emaki (last milestone).
+- Merge the PR, archive `imported-pages-polish` (syncs `epub-import`, `reader-site`).
+- M5 emaki stories (last milestone).
 
 ## Next command
 
-Merge PR #8, then `openspec-archive-change m6-epub-import-fidelity`.
+`gh pr merge <pr> --merge`, then `openspec-archive-change imported-pages-polish`.
 
 ## Open questions
 
+- Imported stylesheets and fonts are kept under `assets/` though nothing uses them; drop them?
 - CI: `actions/checkout@v3` / `setup-node@v3` are mutable tags on EOL Node 20
 - Real Mermaid render needs `mmdc`'s headless Chrome; only the failure path is verified
 
