@@ -82,6 +82,8 @@ const SVG_ATTRIBUTES = [
 	'vectorEffect',
 	'xmlns',
 	'xmlnsXLink',
+	// emaki: marks an element to animate in as its scene scrolls into view
+	['dataReveal', 'fade', 'rise', 'zoom', ''],
 	'className',
 	'role',
 	'ariaLabel',
@@ -91,6 +93,31 @@ const SVG_ATTRIBUTES = [
 		LOCAL_URLS_ONLY
 	])
 ]
+
+const NUMBER = /^\d+(\.\d+)?$/
+
+/**
+ * The markup emaki directives render to (see emaki.js): fixed classes and validated data-*
+ * values. Raw HTML may use the same vocabulary, which is harmless.
+ */
+const EMAKI_ATTRIBUTES = {
+	section: [
+		['className', 'emaki-scene'],
+		['dataSceneId', /^[a-z0-9][\w-]*$/i],
+		['dataBg', /^[^\s"'<>]+$/],
+		'dataBgAlt',
+		['dataWidth', NUMBER],
+		['dataTransition', 'fade', 'parallax', 'none']
+	],
+	div: [
+		...(defaultSchema.attributes.div ?? []),
+		['className', 'emaki-layer', 'emaki-choice'],
+		['dataX', NUMBER],
+		['dataY', NUMBER],
+		['dataDepth', NUMBER]
+	],
+	p: [...(defaultSchema.attributes.p ?? []), ['className', 'emaki-choice-prompt']]
+}
 
 /**
  * GitHub's sanitisation schema plus a safe SVG subset: drawing elements and presentational
@@ -102,6 +129,7 @@ export const SANITIZE_SCHEMA = {
 	tagNames: [...defaultSchema.tagNames, ...SVG_TAGS],
 	attributes: {
 		...defaultSchema.attributes,
+		...EMAKI_ATTRIBUTES,
 		...Object.fromEntries(SVG_TAGS.map((tag) => [tag, SVG_ATTRIBUTES])),
 		use: [...SVG_ATTRIBUTES, ['href', /^#/], ['xLinkHref', /^#/]]
 	},

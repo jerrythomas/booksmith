@@ -1,6 +1,7 @@
 import path from 'path'
 import { visit } from 'unist-util-visit'
 import { extractHeadings } from './headings.js'
+import { isEmaki, sceneIds } from './emaki.js'
 
 const SCHEME = /^[a-z][a-z\d+.-]*:/i
 const MARKDOWN = /\.(md|markdown)$/i
@@ -21,7 +22,8 @@ export function siteRoute(file) {
 }
 
 /**
- * Indexes what links can point at: each page with its heading ids, and each asset.
+ * Indexes what links can point at: each page with its heading ids (and scene ids on emaki
+ * pages), and each asset.
  *
  * @param {{ contents?: Array<Object>, assets?: Array<Object> }} book - Book
  * @returns {{ pages: Map<string, Set<string>>, assets: Set<string> }} - Link targets
@@ -31,7 +33,10 @@ export function indexBook(book) {
 		pages: new Map(
 			(book.contents ?? []).map((item) => [
 				item.file,
-				new Set(extractHeadings(item.content ?? '').map((heading) => heading.id))
+				new Set([
+					...extractHeadings(item.content ?? '').map((heading) => heading.id),
+					...(isEmaki(item) ? sceneIds(item.content ?? '') : [])
+				])
 			])
 		),
 		assets: new Set((book.assets ?? []).map((asset) => asset.file))
