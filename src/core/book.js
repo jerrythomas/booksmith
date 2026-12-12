@@ -137,6 +137,45 @@ function missingCoverWarnings(book) {
 	return [{ type: 'asset', file: cover, message: `Cover image ${cover} not found` }]
 }
 
+const STYLESHEET = /\.css$/i
+
+/**
+ * The entries of `config.styles` that are stylesheets of the book (CSS files among its assets),
+ * in order. Anything else is skipped; validateBook reports it.
+ *
+ * @param {Object} book - Book
+ * @returns {string[]} - Book-relative stylesheet paths
+ */
+export function bookStyles(book) {
+	const styles = book.config?.styles
+	if (!Array.isArray(styles)) return []
+	const assets = new Set((book.assets ?? []).map((asset) => asset.file))
+	return styles.filter((file) => STYLESHEET.test(file) && assets.has(file))
+}
+
+/**
+ * Warns about a `config.styles` that is not a list, and each entry that is not a stylesheet of
+ * the book.
+ *
+ * @param {Object} book - The book to check
+ * @returns {Array<Object>} - Warnings
+ */
+function styleWarnings(book) {
+	const styles = book.config?.styles
+	if (styles === undefined) return []
+	if (!Array.isArray(styles)) {
+		return [{ type: 'config', message: 'config.styles must be a list of stylesheet paths' }]
+	}
+	const valid = new Set(bookStyles(book))
+	return styles
+		.filter((file) => !valid.has(file))
+		.map((file) => ({
+			type: 'config',
+			file,
+			message: `config.styles lists ${file}, which is not a stylesheet in the book`
+		}))
+}
+
 const BROKEN_LINK_MESSAGES = {
 	'file-not-found': 'which does not exist',
 	'fragment-not-found': 'but that heading does not exist',
@@ -217,6 +256,7 @@ export function validateBook(book) {
 
 	results.warnings.push(
 		...missingCoverWarnings(book),
+		...styleWarnings(book),
 		...(book.warnings ?? []),
 		...brokenLinkWarnings(book)
 	)

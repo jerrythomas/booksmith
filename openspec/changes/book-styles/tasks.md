@@ -10,8 +10,8 @@
 
 ## 3. EPUB export
 
-- [ ] 3.1 Test: with `config.styles`, every XHTML page links each stylesheet relative to its folder; without, none
-- [ ] 3.2 Implement
+- [x] 3.1 Test: with `config.styles`, every XHTML page links each stylesheet relative to its folder; without, none
+- [x] 3.2 Implement
 
 ## 4. Site
 
