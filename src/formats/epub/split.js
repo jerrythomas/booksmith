@@ -119,11 +119,15 @@ function slice({ document, order }, start, end) {
 	return copyBetween(document.body, document.createDocumentFragment(), order, [from, to])
 }
 
-/** Adds a slice to a segment inside a wrapper naming its source page (for resolving links). */
-function append(segment, fragment, source) {
+/**
+ * Adds a slice to a segment inside a wrapper naming its source page and that page's body id (for
+ * resolving links, including Calibre's links to a page's <body id>).
+ */
+function append(segment, fragment, { source, bodyId }) {
 	if (!fragment.childNodes.length) return
 	const wrapper = segment.ownerDocument.createElement('div')
 	wrapper.setAttribute('data-epub-source', source)
+	if (bodyId) wrapper.setAttribute('data-epub-body-id', bodyId)
 	for (const node of fragment.childNodes)
 		wrapper.append(segment.ownerDocument.importNode(node, true))
 	segment.append(wrapper)
@@ -142,16 +146,16 @@ function pageOrder(opf, plan) {
  * @param {Object} state - Segments, the pending holder and the current entry
  * @param {{ document: Document, order: Object }} page - The page and its document order
  * @param {Array<Object>} starts - The page's entries in document order (from startsIn)
- * @param {string} source - The page's archive path
+ * @param {{ source: string, bodyId: string }} labels - The page's archive path and body id
  * @returns {number|null} - The current entry after this page
  */
-function splitPage({ segments, pending, current }, page, starts, source) {
+function splitPage({ segments, pending, current }, page, starts, labels) {
 	// before the first anchor (all of the page when the TOC never mentions it)
 	const before = slice(page, null, starts.length ? starts[0].node : undefined)
-	append(current === null ? pending : segments[current], before, source)
+	append(current === null ? pending : segments[current], before, labels)
 	starts.forEach((start, i) => {
 		const end = i + 1 < starts.length ? starts[i + 1].node : undefined
-		append(segments[start.index], slice(page, start.node, end), source)
+		append(segments[start.index], slice(page, start.node, end), labels)
 	})
 	return starts.length ? starts.at(-1).index : current
 }
@@ -181,7 +185,7 @@ export function splitContent({ pkg, opf, plan }) {
 			page,
 			indexed.filter((entry) => entry.href === href)
 		)
-		state.current = splitPage(state, page, starts, href)
+		state.current = splitPage(state, page, starts, { source: href, bodyId: document.body.id })
 	}
 	if (state.segments.length) state.segments[0].prepend(...state.pending.childNodes)
 	return state.segments

@@ -70,6 +70,12 @@ function anchorMap(segments, plan) {
 		.map((entry, index) => ({ entry, index }))
 		.filter(({ entry }) => !entry.fragment)
 	for (const { entry, index } of starts.reverse()) targets.set(entry.href, { index, heading: -1 })
+	// a link to a page's <body id> (as Calibre writes) means the page itself
+	for (const wrapper of segments.flatMap((s) => [...s.querySelectorAll('[data-epub-body-id]')])) {
+		const page = wrapper.getAttribute('data-epub-source')
+		const anchor = `${page}#${wrapper.getAttribute('data-epub-body-id')}`
+		if (!targets.has(anchor) && targets.has(page)) targets.set(anchor, targets.get(page))
+	}
 	return targets
 }
 
