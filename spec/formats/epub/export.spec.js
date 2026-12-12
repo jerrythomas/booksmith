@@ -165,6 +165,45 @@ describe('EPUB export', () => {
 		expect(fs.existsSync(path.join(tmp, 'escape.epub'))).toBe(false)
 	})
 
+	describe('book stylesheets', () => {
+		const styled = (config) => ({
+			metadata: { title: 'Styled' },
+			config,
+			contents: [
+				{ file: 'one.md', title: 'One', order: 1, content: '# One' },
+				{ file: '02-part/01-two.md', title: 'Two', order: 2, content: '# Two' }
+			],
+			assets: [{ file: 'assets/Styles/main.css', content: 'p { text-indent: 1em }' }]
+		})
+		const links = async (zip, file) =>
+			Array.from(parseXml(await zip.file(file).async('string')).querySelectorAll('head link')).map(
+				(link) => [link.getAttribute('rel'), link.getAttribute('href')]
+			)
+
+		it('are linked from every page, relative to it', async () => {
+			const book = styled({ styles: ['assets/Styles/main.css'] })
+			const zip = await readEpub(await exportEpub(book, path.join(tmp, 'styled.epub')))
+
+			expect(await links(zip, 'one.xhtml')).toEqual([['stylesheet', 'assets/Styles/main.css']])
+			expect(await links(zip, '02-part/01-two.xhtml')).toEqual([
+				['stylesheet', '../assets/Styles/main.css']
+			])
+		})
+
+		it('skip entries that are not stylesheets of the book', async () => {
+			const book = styled({ styles: ['missing.css', '../outside.css', 'one.md'] })
+			const zip = await readEpub(await exportEpub(book, path.join(tmp, 'skipped.epub')))
+
+			expect(await links(zip, 'one.xhtml')).toEqual([])
+		})
+
+		it('are not linked when none are listed', async () => {
+			const zip = await readEpub(await exportEpub(styled(), path.join(tmp, 'plain.epub')))
+
+			expect(await links(zip, 'one.xhtml')).toEqual([])
+		})
+	})
+
 	it('packages in-memory binary assets byte-for-byte', async () => {
 		const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff])
 		const book = {
