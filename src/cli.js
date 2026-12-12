@@ -31,11 +31,12 @@ async function init(opts) {
 /**
  * Imports a book from a supported format into a book folder.
  *
- * @param {{ source: string, output: string, format?: string, force?: boolean }} opts - CLI options;
- *   `force` imports into a folder that already has files
+ * @param {{ source: string, output: string, format?: string, force?: boolean, styles?: boolean }}
+ *   opts - CLI options; `force` imports into a folder that already has files, `styles` lists the
+ *   book's stylesheets in config.styles
  */
 async function importCommand(opts) {
-	const book = await importBook(opts.source, { format: opts.format })
+	const book = await importBook(opts.source, { format: opts.format, styles: Boolean(opts.styles) })
 	await writeImportedBook(book, opts.output, { force: Boolean(opts.force) })
 	for (const warning of book.warnings ?? []) console.warn(`Warning: ${warning}`)
 	console.log(`Imported ${book.metadata.title} (${book.contents.length} pages) to ${opts.output}`)
@@ -176,6 +177,7 @@ function registerImportCommand(prog) {
 		.option('-o, --output', 'Output directory', './book')
 		.option('-f, --format', 'Source format (auto-detected if not specified)')
 		.option('--force', 'Import into a folder that already has files')
+		.option('--styles', "Use the book's own stylesheets in the EPUB and site (config.styles)")
 		.describe('Import a book from a supported format (EPUB 2 or 3)')
 		.example('import -s mybook.epub -o ./my-book')
 		.action(importCommand)

@@ -5,8 +5,8 @@
 
 ## 2. Import
 
-- [ ] 2.1 Test: `importEpub(file, { styles: true })` sets `config.styles` to the stylesheets under `assets/`, manifest order; without it there is no `config`
-- [ ] 2.2 Implement, and add `booksmith import --styles`
+- [x] 2.1 Test: `importEpub(file, { styles: true })` sets `config.styles` to the stylesheets under `assets/`, manifest order; without it there is no `config`
+- [x] 2.2 Implement, and add `booksmith import --styles`
 
 ## 3. EPUB export
 
