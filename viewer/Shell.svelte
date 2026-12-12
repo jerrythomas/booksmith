@@ -4,7 +4,6 @@
 	import Breadcrumb from './Breadcrumb.svelte'
 	import Pager from './Pager.svelte'
 	import Search from './Search.svelte'
-	import Lightbox from './Lightbox.svelte'
 	import { zoomableDiagrams, diagramFor } from './diagrams.js'
 	import { trackSections } from './sections.js'
 	import { onMount } from 'svelte'
@@ -34,6 +33,11 @@
 	let activeSection = $state(null)
 	let mounted = $state(false)
 	let diagram = $state(null)
+	// the lightbox is loaded the first time a diagram is opened, keeping it out of the entry bundle
+	let lightbox = $state(false)
+	$effect(() => {
+		if (diagram) lightbox = true
+	})
 	let article = $state()
 	// the server cannot know the reader's theme (the pre-paint theme.js applies it), so the
 	// toggle's state is only claimed once running in the browser
@@ -202,4 +206,8 @@
 <svelte:body use:themable={{ theme: vibe }} />
 
 <Search bind:open={searchOpen} />
-<Lightbox bind:diagram onannotate={review ? annotateDiagram : null} />
+{#if lightbox}
+	{#await import('./Lightbox.svelte') then { default: Lightbox }}
+		<Lightbox bind:diagram onannotate={review ? annotateDiagram : null} />
+	{/await}
+{/if}
