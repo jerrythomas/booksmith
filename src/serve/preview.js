@@ -164,9 +164,9 @@ function previewRoutes({ channel, folder, author, host, onError, ai, createClien
 }
 
 /** Builds the site once into a temporary folder. */
-async function firstBuild(folder, mermaid) {
+async function firstBuild(folder, { mermaid, onWarning }) {
 	const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-preview-'))
-	const build = { live: true, mermaid }
+	const build = { live: true, mermaid, onWarning }
 	const book = await loadBook(folder)
 	await exportSite(book, dist, build)
 	return { dist, build, book }
@@ -178,7 +178,8 @@ async function firstBuild(folder, mermaid) {
  *
  * @param {{ folder: string, port?: number, host?: string, mermaid?: Object, poll?: boolean,
  *   author?: string }} options - `poll` watches by polling instead of native file events;
- *   `author` signs annotations made in the preview; `onError` hears about unexpected failures;
+ *   `author` signs annotations made in the preview; `onError` hears about unexpected failures,
+ *   `onWarning` about book stylesheets the site cannot use;
  *   `ai` holds the Muse settings (chat is disabled without `apiKey`); `createClient` replaces the
  *   Muse client in tests
  * @returns {Promise<{ url: string, close: () => Promise<void> }>} - Running preview
@@ -191,10 +192,11 @@ export async function startPreview({
 	poll = false,
 	author = 'anonymous',
 	onError,
+	onWarning,
 	ai = { apiKey: null, model: DEFAULT_MODEL },
 	createClient
 }) {
-	const { dist, build, book } = await firstBuild(folder, mermaid)
+	const { dist, build, book } = await firstBuild(folder, { mermaid, onWarning })
 	const channel = eventChannel()
 	const routes = previewRoutes({ channel, folder, author, host, onError, ai, createClient })
 	const server = await createStaticServer({ root: dist, port, host, routes })

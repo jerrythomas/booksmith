@@ -84,7 +84,8 @@ async function serve(folder, opts) {
 		poll: Boolean(opts.poll),
 		author: resolveAuthor({ flag: opts.author, git: () => gitUserName(folder) }),
 		ai,
-		onError: (error) => console.error(`Error: annotation request failed: ${error.message}`)
+		onError: (error) => console.error(`Error: annotation request failed: ${error.message}`),
+		onWarning: (message) => console.warn(`Warning: ${message}`)
 	})
 	const warning = remoteHostWarning(opts.host)
 	if (warning) console.warn(warning)
