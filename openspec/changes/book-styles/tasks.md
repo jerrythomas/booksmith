@@ -22,5 +22,11 @@
 
 ## 5. Verify and document
 
-- [ ] 5.1 Re-import a real EPUB with `--styles`, build site and EPUB, check in a browser that the fonts apply to the text only
-- [ ] 5.2 Docs (README, guide), CHANGELOG
+- [x] 5.1 Re-import a real EPUB with `--styles`, build site and EPUB, check in a browser that the fonts apply to the text only
+  - Heartless (Calibre): `config.styles` lists both sheets, every EPUB page links them, the site's
+    book.css has 67 confined rules and `@font-face` urls at `/assets/fonts/…`; its rules are all
+    class-based, so nothing matches on the site (the documented limitation)
+  - Duke of Pleasure: element rules apply in Chromium — paragraphs `margin: 0`, `text-indent` 1.67em,
+    h1 1.55em; header and TOC keep the viewer's styles, shell background identical to the plain
+    build, every book.css rule starts with `.booksmith-book`, no console errors
+- [x] 5.2 Docs (README, guide), CHANGELOG
