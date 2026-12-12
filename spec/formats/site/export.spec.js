@@ -297,11 +297,10 @@ describe('static site export', () => {
 			await exportBook(styled({ styles: ['assets/Styles/main.css'] }, 'p { color: red'), broken, {
 				format: 'site'
 			})
-			warn.mockRestore()
-
 			expect(warn).toHaveBeenCalledWith(
 				expect.stringMatching(/^Warning: skipped assets\/Styles\/main\.css: .*Unclosed block/)
 			)
+			warn.mockRestore()
 			expect(fs.existsSync(path.join(broken, '_booksmith/book.css'))).toBe(false)
 		})
 	})
