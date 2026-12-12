@@ -2,6 +2,8 @@
  * Splitting the book's pages along its table of contents. Each page is parsed once as XHTML (so
  * self-closing anchors like <a id="p5"/> keep their meaning) and cut with DOM ranges: an entry
  * gets the content from the block holding its anchor to the next anchor in reading order.
+ * Slices are cloned by document position (computed once per page) rather than with DOM Ranges,
+ * whose containment checks walk the tree and made long pages quadratic.
  * Content before the first anchor, and pages the TOC never mentions, go to the entry before
  * them, so no text is lost or duplicated.
  */
@@ -57,32 +59,64 @@ function blockStart(element, body) {
 	return node
 }
 
+/**
+ * Each node's place in document order (`first`) and that of its last descendant (`last`).
+ *
+ * @param {Element} body - The page body
+ * @returns {{ first: Map<Node, number>, last: Map<Node, number> }} - Positions
+ */
+function documentOrder(body) {
+	const first = new Map()
+	const last = new Map()
+	let at = 0
+	const walk = (node) => {
+		first.set(node, at++)
+		for (const child of node.childNodes) walk(child)
+		last.set(node, at - 1)
+	}
+	walk(body)
+	return { first, last }
+}
+
 /** Where each planned entry starts in a page: its anchor's block, or the page start. */
-function startsIn(document, entries) {
+function startsIn({ document, order }, entries) {
 	const { body } = document
 	const nodeOf = ({ fragment }) => {
 		const anchor = fragment ? document.getElementById(fragment) : null
 		// an anchor on <body> itself (as Calibre writes) is the page start, like no fragment
 		return anchor && anchor !== body && body.contains(anchor) ? blockStart(anchor, body) : null
 	}
-	const position = (node) => (node ? [...body.querySelectorAll('*')].indexOf(node) + 1 : 0)
+	const position = (node) => (node ? order.first.get(node) : 0)
 	return entries
 		.map((entry) => ({ ...entry, node: nodeOf(entry) }))
 		.sort((a, b) => position(a.node) - position(b.node) || a.index - b.index)
 }
 
+/** Whether a node lies wholly ('all'), partly ('part') or not at all ('none') in [from, to). */
+function overlap({ first, last }, node, from, to) {
+	if (last.get(node) < from || first.get(node) >= to) return 'none'
+	return first.get(node) >= from && last.get(node) < to ? 'all' : 'part'
+}
+
+/** Copies the children of `node` that fall in [from, to) into `into`, shells for partial ones. */
+function copyBetween(node, into, order, [from, to]) {
+	for (const child of node.childNodes) {
+		const part = overlap(order, child, from, to)
+		if (part === 'all') into.append(child.cloneNode(true))
+		else if (part === 'part')
+			into.append(copyBetween(child, child.cloneNode(false), order, [from, to]))
+	}
+	return into
+}
+
 /**
- * The content between two boundaries of a page. A boundary is a block (cut before it), null (the
- * page start) or, for the end only, undefined (the page end).
+ * The content between two boundaries of a page, as a Range would clone it. A boundary is a block
+ * (cut before it), null (the page start) or, for the end only, undefined (the page end).
  */
-function slice(document, start, end) {
-	const { body } = document
-	const range = document.createRange()
-	if (start) range.setStartBefore(start)
-	else range.setStart(body, 0)
-	if (end) range.setEndBefore(end)
-	else range.setEnd(body, end === null ? 0 : body.childNodes.length)
-	return range.cloneContents()
+function slice({ document, order }, start, end) {
+	const from = start ? order.first.get(start) : 1
+	const to = end ? order.first.get(end) : end === null ? 1 : Infinity
+	return copyBetween(document.body, document.createDocumentFragment(), order, [from, to])
 }
 
 /** Adds a slice to a segment inside a wrapper naming its source page (for resolving links). */
@@ -106,18 +140,18 @@ function pageOrder(opf, plan) {
  * Splits one page among its entries; returns the entry that received its last part.
  *
  * @param {Object} state - Segments, the pending holder and the current entry
- * @param {Document} document - The page
+ * @param {{ document: Document, order: Object }} page - The page and its document order
  * @param {Array<Object>} starts - The page's entries in document order (from startsIn)
  * @param {string} source - The page's archive path
  * @returns {number|null} - The current entry after this page
  */
-function splitPage({ segments, pending, current }, document, starts, source) {
+function splitPage({ segments, pending, current }, page, starts, source) {
 	// before the first anchor (all of the page when the TOC never mentions it)
-	const before = slice(document, null, starts.length ? starts[0].node : undefined)
+	const before = slice(page, null, starts.length ? starts[0].node : undefined)
 	append(current === null ? pending : segments[current], before, source)
 	starts.forEach((start, i) => {
 		const end = i + 1 < starts.length ? starts[i + 1].node : undefined
-		append(segments[start.index], slice(document, start.node, end), source)
+		append(segments[start.index], slice(page, start.node, end), source)
 	})
 	return starts.length ? starts.at(-1).index : current
 }
@@ -142,11 +176,12 @@ export function splitContent({ pkg, opf, plan }) {
 		const source = pkg.files.get(href)
 		if (!source) continue
 		const document = parsePage(source.toString('utf8'))
+		const page = { document, order: documentOrder(document.body) }
 		const starts = startsIn(
-			document,
+			page,
 			indexed.filter((entry) => entry.href === href)
 		)
-		state.current = splitPage(state, document, starts, href)
+		state.current = splitPage(state, page, starts, href)
 	}
 	if (state.segments.length) state.segments[0].prepend(...state.pending.childNodes)
 	return state.segments

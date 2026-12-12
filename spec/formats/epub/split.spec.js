@@ -123,6 +123,43 @@ describe('splitting content along the table of contents', () => {
 		])
 	})
 
+	it('cuts at anchors nested inside wrappers, keeping the text between them', () => {
+		const story = (n) => `<div class="story"><h2 id="s${n}">Story ${n}</h2><p>Body ${n}.</p></div>`
+		const file = buildEpub({
+			files: { 'a.xhtml': page('A', `<p>Preface.</p>${story(1)}${story(2)}<p>Afterword.</p>`) },
+			spine: ['a.xhtml'],
+			toc: [
+				['Preface', 'a.xhtml'],
+				['Story 1', 'a.xhtml#s1'],
+				['Story 2', 'a.xhtml#s2']
+			]
+		})
+
+		expect(split(file).texts).toEqual([
+			['01-preface.md', 'Preface.'],
+			['02-story-1.md', 'Story 1 Body 1.'],
+			['03-story-2.md', 'Story 2 Body 2. Afterword.']
+		])
+	})
+
+	it('splits one long page at many anchors in linear time', () => {
+		const stories = Array.from({ length: 120 }, (_, n) => n + 1)
+		const body = stories
+			.map((n) => `<h2 id="s${n}">Story ${n}</h2>${'<p>A line of the story.</p>'.repeat(40)}`)
+			.join('')
+		const file = buildEpub({
+			files: { 'a.xhtml': page('A', body) },
+			spine: ['a.xhtml'],
+			toc: stories.map((n) => [`Story ${n}`, `a.xhtml#s${n}`])
+		})
+
+		const started = performance.now()
+		const { texts } = split(file)
+
+		expect(texts).toHaveLength(120)
+		expect(performance.now() - started).toBeLessThan(3000)
+	})
+
 	it.each([...Object.keys(SCENARIOS), 'minimal.epub'])(
 		'keeps every word of the %s spine',
 		(name) => {
