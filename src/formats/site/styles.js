@@ -6,9 +6,10 @@
  */
 import path from 'path'
 import postcss from 'postcss'
+import { bookStyles } from '../../core/book.js'
 
-/** Class on the article that every book rule is confined to. */
-export const BOOK_CLASS = 'booksmith-book'
+/** Class on the article (viewer/Shell.svelte) that every book rule is confined to. */
+const BOOK_CLASS = 'booksmith-book'
 const SCOPE = `.${BOOK_CLASS}`
 
 /** At-rules dropped: imports load other files, the rest have no place in a combined sheet. */
@@ -108,4 +109,24 @@ export function confineStyles(css, file) {
 		rule.selectors = rule.selectors.map(confineSelector)
 	})
 	return root.toString()
+}
+
+/**
+ * The book's listed stylesheets (see bookStyles), confined and joined into one stylesheet for
+ * the site. A stylesheet that cannot be parsed is skipped with a warning.
+ *
+ * @param {Object} book - Book
+ * @param {(file: string) => string} read - Reads a book file's text
+ * @returns {string|null} - CSS, or null when there is none
+ */
+export function siteStylesheet(book, read) {
+	const sheets = bookStyles(book).flatMap((file) => {
+		try {
+			return [`/* ${file.replace(/\*\//g, '* /')} */\n${confineStyles(read(file), file)}`]
+		} catch (error) {
+			console.warn(`Warning: skipped ${file}: ${error.message}`)
+			return []
+		}
+	})
+	return sheets.length ? `${sheets.join('\n')}\n` : null
 }

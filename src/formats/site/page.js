@@ -149,9 +149,10 @@ const viewerScript = (versions) => `/_booksmith/${versions.script ?? 'viewer.js'
  *
  * @param {Object} props - Shell props
  * @param {{ head: string, body: string }} shell - Server-rendered shell
- * @param {{ language?: string, versions?: { script?: string, css?: string, theme?: string } }}
- *   [options] - Document language; the viewer entry's (hashed) file name, and content hashes
- *   appended to the other viewer URLs, so browsers never run a stale viewer
+ * @param {{ language?: string, versions?: { script?: string, css?: string, theme?: string,
+ *   book?: string } }} [options] - Document language; the viewer entry's (hashed) file name, and
+ *   content hashes appended to the other viewer URLs, so browsers never run a stale viewer;
+ *   `book` links the book's own stylesheet (see styles.js) after the viewer's
  * @returns {string} - HTML document
  */
 export function pageDocument(props, shell, { language = 'en', versions = {} } = {}) {
@@ -168,7 +169,7 @@ export function pageDocument(props, shell, { language = 'en', versions = {} } = 
 <title>${escapeHtml(title)}</title>
 <script src="${versioned('/_booksmith/theme.js', versions.theme)}"></script>
 <link rel="stylesheet" href="${versioned('/_booksmith/viewer.css', versions.css)}">
-${shell.head}
+${versions.book ? `<link rel="stylesheet" href="${versioned('/_booksmith/book.css', versions.book)}">\n` : ''}${shell.head}
 </head>
 <body>
 <div id="booksmith">${shell.body}</div>

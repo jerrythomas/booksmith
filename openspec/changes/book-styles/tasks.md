@@ -17,8 +17,8 @@
 
 - [x] 4.1 Test the CSS confiner: prefixing, html/body/:root mapping, keyframes, media, url rewriting, remote url and @import dropped
 - [x] 4.2 Implement it with postcss (pinned)
-- [ ] 4.3 Test: the site build writes `_booksmith/book.css` and links it, and the article carries the class; no link when there are no styles
-- [ ] 4.4 Implement; invalid style paths become validation warnings
+- [x] 4.3 Test: the site build writes `_booksmith/book.css` and links it, and the article carries the class; no link when there are no styles
+- [x] 4.4 Implement; invalid style paths become validation warnings
 
 ## 5. Verify and document
 

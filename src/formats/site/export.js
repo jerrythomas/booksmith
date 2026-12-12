@@ -6,6 +6,7 @@ import { createRenderer } from '../../render/pipeline.js'
 import { resolveInside } from '../../utils/paths.js'
 import { pageDocument, readingOrder, shellProps } from './page.js'
 import { buildSearchIndex } from '../../search/index.js'
+import { siteStylesheet } from './styles.js'
 
 const VIEWER = fileURLToPath(new URL('../../assets/viewer/', import.meta.url))
 const LANDING_PAGE = /^(readme|index)\.(md|markdown)$/i
@@ -53,13 +54,12 @@ function viewerEntry() {
  * @returns {{ script: string, css: string, theme: string }} - Entry name and hashes
  */
 function viewerVersions() {
-	const hash = (file) =>
-		createHash('sha256')
-			.update(fs.readFileSync(path.join(VIEWER, file)))
-			.digest('hex')
-			.slice(0, 12)
+	const hash = (file) => contentHash(fs.readFileSync(path.join(VIEWER, file)))
 	return { script: viewerEntry(), css: hash('viewer.css'), theme: hash('theme.js') }
 }
+
+/** A short content hash, used as a `?v=` version. */
+const contentHash = (content) => createHash('sha256').update(content).digest('hex').slice(0, 12)
 
 /**
  * Output file of a page: a folder's README/index becomes the folder's index.html, any other page
@@ -118,16 +118,17 @@ function writeLanding(book, dist, documents) {
  * @param {Object} book - Book
  * @param {string} dist - Output folder
  * @param {Object} options - Export options (`mermaid`)
+ * @param {string|null} bookCss - The book's confined stylesheet, if any
  * @returns {Promise<Array<Object>>} - Generated assets
  */
-async function writePages(book, dist, options) {
+async function writePages(book, dist, options, bookCss) {
 	const { renderPage } = await viewerServer()
 	const renderer = createRenderer({ target: 'site', book, mermaid: options.mermaid })
 	// options.pages limits the rewrite to those content ids (live preview after an edit)
 	const contents = (book.contents ?? []).filter(
 		(item) => !options.pages || options.pages.has(item.id)
 	)
-	const versions = viewerVersions()
+	const versions = { ...viewerVersions(), ...(bookCss ? { book: contentHash(bookCss) } : {}) }
 	const generated = new Map()
 	const documents = new Map()
 
@@ -156,9 +157,20 @@ async function writePages(book, dist, options) {
  */
 function writeAssets(book, dist, generated) {
 	for (const asset of [...(book.assets ?? []), ...generated]) {
-		const content = asset.content ?? fs.readFileSync(resolveInside(book.source, asset.file))
-		write(dist, asset.file, content)
+		write(dist, asset.file, asset.content ?? bookFile(book, asset.file))
 	}
+}
+
+/**
+ * Reads an asset of the book: its in-memory content, or the file in the source folder.
+ *
+ * @param {Object} book - Book
+ * @param {string} file - Book-relative asset path
+ * @returns {string|Buffer} - Content
+ */
+function bookFile(book, file) {
+	const asset = (book.assets ?? []).find((candidate) => candidate.file === file)
+	return asset?.content ?? fs.readFileSync(resolveInside(book.source, file))
 }
 
 /**
@@ -172,7 +184,9 @@ function writeAssets(book, dist, generated) {
  * @returns {Promise<string>} - `destination`
  */
 export async function exportSite(book, destination, options = {}) {
-	const generated = await writePages(book, destination, options)
+	const bookCss = siteStylesheet(book, (file) => bookFile(book, file).toString())
+	const generated = await writePages(book, destination, options, bookCss)
+	if (bookCss) write(destination, '_booksmith/book.css', bookCss)
 	writeAssets(book, destination, generated)
 	write(destination, '_booksmith/nav.json', JSON.stringify(book.nav ?? []))
 	write(destination, '_booksmith/search-index.json', buildSearchIndex(book))
