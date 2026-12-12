@@ -44,9 +44,9 @@ export function indexBook(book) {
  * @param {string} value - Link path
  * @returns {string} - Decoded path
  */
-function safeDecode(value) {
+function safeDecode(value, decode = decodeURI) {
 	try {
-		return decodeURI(value)
+		return decode(value)
 	} catch {
 		return value
 	}
@@ -113,6 +113,18 @@ function idsIn(tree) {
 }
 
 /**
+ * An href's path and decoded fragment. Markdown percent-encodes destinations, while heading ids
+ * keep their letters (josé, not jos%C3%A9).
+ *
+ * @param {string} href - Link as written
+ * @returns {[string, string|undefined]} - Path and fragment
+ */
+function splitHref(href) {
+	const [rawPath, encoded] = href.split('#', 2)
+	return [rawPath, encoded && safeDecode(encoded, decodeURIComponent)]
+}
+
+/**
  * Resolves a relative href against the page it appears on.
  *
  * @param {string} href - Link as written
@@ -122,7 +134,7 @@ function idsIn(tree) {
  * @returns {Object} - `{ kind, target, fragment }` when valid, `{ reason }` when broken
  */
 function resolve(href, from, index, pageIds) {
-	const [rawPath, fragment] = href.split('#', 2)
+	const [rawPath, fragment] = splitHref(href)
 	if (!rawPath) return resolveSamePage(fragment, pageIds)
 	const target = targetFile(rawPath, from)
 	if (target === null) return { reason: 'outside-book' }
