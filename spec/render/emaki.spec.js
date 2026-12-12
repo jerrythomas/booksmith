@@ -128,7 +128,9 @@ describe('emaki pages', () => {
 	})
 
 	it('give a scene without an id a numbered one', () => {
-		const book = storyBook({ content: ':::scene\nOne\n:::\n\n:::scene{#"><b>x</b>}\nTwo\n:::' })
+		const book = storyBook({
+			content: ':::scene\nOne\n:::\n\n:::scene{id="no spaces allowed"}\nTwo\n:::'
+		})
 
 		expect(render('story', 'site', book).scenes.map((scene) => scene.id)).toEqual([
 			'scene-1',
@@ -140,7 +142,7 @@ describe('emaki pages', () => {
 		const { html } = render('story', 'epub')
 
 		expect(html).toContain('<section class="emaki-scene" id="dawn"')
-		expect(html).toMatch(/<circle [^>]*\/>/)
+		expect(html).toMatch(/<svg [^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)
 	})
 })
 
