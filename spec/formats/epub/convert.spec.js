@@ -55,6 +55,53 @@ describe('links in the imported book', () => {
 		expect(pageText(book, '01-one.md')).toContain('[nowhere](missing.xhtml#x)')
 		expect(book.warnings).toEqual(['01-one.md links to missing.xhtml#x, which is not in the book'])
 	})
+	it('resolve footnote links kept as HTML, and report those that go nowhere', () => {
+		const book = convert(
+			buildEpub({
+				files: {
+					'ch1.xhtml': page(
+						'One',
+						'<h1>One</h1><p>A claim.<sup><a href="notes.xhtml#n1">[1]</a></sup> Lost.<sup><a href="gone.xhtml#n9">[9]</a></sup></p>'
+					),
+					'notes.xhtml': page('Notes', '<h1>Notes</h1><p id="n1">The source.</p>')
+				},
+				spine: ['ch1.xhtml', 'notes.xhtml'],
+				toc: [
+					['One', 'ch1.xhtml'],
+					['Notes', 'notes.xhtml']
+				]
+			})
+		)
+		const one = pageText(book, '01-one.md')
+
+		expect(one).toContain('<sup><a href="02-notes.md#notes">[1]</a></sup>')
+		expect(one).toContain('<sup><a href="gone.xhtml#n9">[9]</a></sup>')
+		expect(book.warnings).toEqual(['01-one.md links to gone.xhtml#n9, which is not in the book'])
+	})
+
+	it('send a link to a page body id (as Calibre writes) to where that page starts', () => {
+		const withBodyId = (id, body) =>
+			page('X', body).replace('<body>', `<body id="${id}" class="calibre">`)
+		const book = convert(
+			buildEpub({
+				files: {
+					'part0001.html': withBodyId(
+						'UGI0-abc',
+						'<h1>Contents</h1><p><a href="part0002.html#1T140-abc">Chapter Two</a></p>'
+					),
+					'part0002.html': withBodyId('1T140-abc', '<h1>Two</h1><p>Second.</p>')
+				},
+				spine: ['part0001.html', 'part0002.html'],
+				toc: [
+					['Contents', 'part0001.html#UGI0-abc'],
+					['Two', 'part0002.html#1T140-abc']
+				]
+			})
+		)
+
+		expect(pageText(book, '01-contents.md')).toContain('[Chapter Two](02-two.md)')
+		expect(book.warnings).toEqual([])
+	})
 })
 
 describe('assets in the imported book', () => {
