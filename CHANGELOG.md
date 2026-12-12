@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- `booksmith import` writes every image, stylesheet and font under `assets/`, keeping the
+  folders the EPUB used below it (`Images/map.png` → `assets/Images/map.png`). The cover in
+  `book.json` and image references follow. Books imported earlier are not moved.
+
+### Fixes and improvements
+
+- The reading site shows a page's title as its heading when the page has no top-level heading
+  of its own (imported chapters often title themselves with an image or a smaller heading).
+- `booksmith import` no longer prints a stack trace for every stylesheet in the book it cannot
+  parse.
+- Real-world EPUBs import faster and more faithfully: Calibre's `<body id>` anchors, links with
+  encoded commas or ampersands, links inside footnote markers and kept HTML tables, and link
+  fragments with accented letters (PR #8).
+
 ## 1.0.0-next.5
 
 Booksmith now turns any folder of Markdown and SVG into an EPUB and a browsable reading site,
