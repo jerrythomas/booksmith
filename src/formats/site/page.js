@@ -109,6 +109,21 @@ function neighbours(nav, id) {
 }
 
 /**
+ * For an emaki story, marks the page's layout and returns the scene list, which the Shell lays
+ * out on a horizontal track (see viewer/emaki.css); nothing for other pages.
+ *
+ * @param {Object} item - Content item
+ * @param {{ scenes?: Array<Object> }} rendered - Renderer output
+ * @param {Object} page - Page props (gains `layout`)
+ * @returns {Object} - `{ scenes }` or nothing
+ */
+function storyProps(item, rendered, page) {
+	if (!isEmaki(item)) return {}
+	page.layout = 'emaki'
+	return { scenes: rendered.scenes }
+}
+
+/**
  * Everything the viewer Shell needs for one page.
  *
  * @param {Object} book - Book (metadata, nav)
@@ -120,11 +135,8 @@ function neighbours(nav, id) {
 export function shellProps(book, item, rendered) {
 	const nav = book.nav ?? []
 	const page = { id: item.id, title: item.title, route: siteRoute(item.file), file: item.file }
-	// emaki stories: the Shell lays the scenes out on a horizontal track (see viewer/emaki.css)
-	const story = isEmaki(item) ? { scenes: rendered.scenes } : {}
-	if (isEmaki(item)) page.layout = 'emaki'
 	return {
-		...story,
+		...storyProps(item, rendered, page),
 		site: { title: book.metadata?.title ?? '', home: '/' },
 		page,
 		html: rendered.html,
