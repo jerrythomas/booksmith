@@ -1,6 +1,6 @@
 import fs from 'fs/promises'
 import path from 'path'
-import { equals } from 'ramda'
+import { equals, pick } from 'ramda'
 import YAML from 'yaml'
 import { CONFIG_FILE } from '../constants.js'
 import { makeDir, writeFile, fileExists } from '../utils/file.js'
@@ -49,7 +49,12 @@ function markdownFileText(item) {
  */
 function configText(book) {
 	if (book.loaded && equals(book.metadata, book.loaded.metadata)) return book.loaded.config
-	const config = book.id ? { metadata: book.metadata, id: book.id } : { metadata: book.metadata }
+	// a loaded book keeps every other key of the book.json it was read from (its config, say);
+	// one built in memory (an import) brings its own config, if any
+	const kept = book.loaded ? JSON.parse(book.loaded.config ?? '{}') : pick(['config'], book)
+	const config = { metadata: book.metadata, ...kept }
+	config.metadata = book.metadata
+	if (book.id) config.id = book.id
 	return JSON.stringify(config, null, 2)
 }
 

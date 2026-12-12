@@ -1,7 +1,7 @@
 ## 1. Saving keeps book.json
 
-- [ ] 1.1 Test: a loaded book with `config` whose metadata changes saves with its `config` intact; an imported book with `config` writes it
-- [ ] 1.2 Keep the other `book.json` keys in `configText`
+- [x] 1.1 Test: a loaded book with `config` whose metadata changes saves with its `config` intact; an imported book with `config` writes it
+- [x] 1.2 Keep the other `book.json` keys in `configText`
 
 ## 2. Import
 
