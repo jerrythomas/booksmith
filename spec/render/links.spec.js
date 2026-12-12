@@ -96,6 +96,26 @@ describe('internal links', () => {
 		})
 	})
 
+	it('matches fragments with non-ASCII letters to their headings', () => {
+		const tiny = {
+			contents: [
+				{
+					id: 'a',
+					file: 'a.md',
+					content: '# Café\n\n[there](b.md#café-crème) [here](#café)'
+				},
+				{ id: 'b', file: 'b.md', content: '# B\n\n## Café crème' }
+			]
+		}
+
+		const { html, brokenLinks } = createRenderer({ target: 'site', book: tiny }).render(
+			tiny.contents[0]
+		)
+
+		expect(brokenLinks).toEqual([])
+		expect(hrefs(html).map(decodeURIComponent)).toEqual(['/b/#café-crème', '#café'])
+	})
+
 	it('reports a malformed percent-escape as broken instead of failing the render', () => {
 		const tiny = { contents: [{ id: 'a', file: 'a.md', content: '[bad](bad%zz.md)' }] }
 

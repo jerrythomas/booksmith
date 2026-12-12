@@ -68,16 +68,49 @@ const isNoteref = (element) =>
 /** A footnote label GFM accepts. */
 const label = (id) => id.replace(/[^\w-]/g, '-')
 
-/** Kept markup as sanitised HTML. */
-function sanitisedHtml(node) {
-	return toHtml(sanitizeNode(fromHtml(node.outerHTML, { fragment: true }), ''))
+/** A hook called once per element: turndown converts kept markup's children before keeping it. */
+function once(hook) {
+	const seen = new WeakMap()
+	return (value, node) => {
+		if (!node) return hook(value, node)
+		if (!seen.has(node)) seen.set(node, hook(value, node))
+		return seen.get(node)
+	}
+}
+
+/** The link and image hooks, defaulting to leaving targets as they are. */
+const hooksOf = ({ link = (href) => href, image = (src) => src } = {}) => ({
+	link: once(link),
+	image: once(image)
+})
+
+/** An element and its descendants that carry a link or an image. */
+const targetsIn = (root) =>
+	[root, ...root.querySelectorAll('a[href], img[src]')].filter((el) =>
+		el.matches('a[href], img[src]')
+	)
+
+/** Rewrites one copied link or image through the hooks, given the original (for its page). */
+function retarget(copy, original, { link, image }) {
+	const name = copy.localName === 'a' ? 'href' : 'src'
+	const value = copy.getAttribute(name)
+	if (UNSAFE_URL.test(value)) return // the sanitiser drops it
+	copy.setAttribute(name, name === 'href' ? link(value, original) : image(value, original))
+}
+
+/** Kept markup as sanitised HTML, its links and images rewritten like the Markdown ones. */
+function keptHtml(node, hooks) {
+	const copy = node.cloneNode(true)
+	const originals = targetsIn(node)
+	targetsIn(copy).forEach((element, i) => retarget(element, originals[i], hooks))
+	return toHtml(sanitizeNode(fromHtml(copy.outerHTML, { fragment: true }), ''))
 }
 
 /** Rules for kept HTML, footnote references and figure captions. */
-const STRUCTURE_RULES = {
+const structureRules = (hooks) => ({
 	kept: {
 		filter: (node) => KEPT.includes(node.nodeName.toLowerCase()),
-		replacement: (content, node) => sanitisedHtml(node)
+		replacement: (content, node) => keptHtml(node, hooks)
 	},
 	noterefs: {
 		filter: (node) => node.nodeName === 'BOOKSMITH-NOTEREF',
@@ -87,10 +120,10 @@ const STRUCTURE_RULES = {
 		filter: 'figcaption',
 		replacement: (content) => `\n\n*${content.trim()}*\n\n`
 	}
-}
+})
 
 /** Rules for links and images, rewriting their targets and dropping unsafe ones. */
-const linkRules = ({ link = (href) => href, image = (src) => src } = {}) => ({
+const linkRules = ({ link, image }) => ({
 	links: {
 		filter: (node) => node.nodeName === 'A' && node.getAttribute('href'),
 		replacement: (content, node) => {
@@ -111,7 +144,11 @@ const linkRules = ({ link = (href) => href, image = (src) => src } = {}) => ({
 
 /** A turndown service with the booksmith conventions, rules and rewriting hooks. */
 function service(options) {
+	const hooks = hooksOf(options)
 	const turndown = new TurndownService({
+		// what turndown keeps as HTML (tables the GFM plugin cannot convert) is sanitised and rewritten
+		keepReplacement: (content, node) =>
+			node.isBlock ? `\n\n${keptHtml(node, hooks)}\n\n` : keptHtml(node, hooks),
 		headingStyle: 'atx',
 		emDelimiter: '*',
 		strongDelimiter: '**',
@@ -121,7 +158,7 @@ function service(options) {
 	})
 	turndown.use(gfm)
 	turndown.remove(DROPPED)
-	for (const [name, rule] of Object.entries({ ...STRUCTURE_RULES, ...linkRules(options) })) {
+	for (const [name, rule] of Object.entries({ ...structureRules(hooks), ...linkRules(hooks) })) {
 		turndown.addRule(name, rule)
 	}
 	return turndown

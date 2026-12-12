@@ -69,6 +69,24 @@ describe('HTML to Markdown', () => {
 
 		expect(out).toBe('[Next](chapter-2.md#x) ![A](images/a.png)')
 	})
+
+	it('rewrites links and images inside the HTML it keeps', () => {
+		const hooks = {
+			link: (href) => `notes.md${href.slice(href.indexOf('#'))}`,
+			image: (src) => src.replace('../img/', 'images/')
+		}
+		const note = md('<p>A claim.<sup><a href="split_027.html#n1">[1]</a></sup></p>', hooks)
+		// a table with no heading row is kept as HTML by the GFM plugin
+		const table = md(
+			'<table><tr><td><a href="split_001.html#p4">4</a></td><td><img src="../img/t.png" alt="T"/></td></tr></table>',
+			hooks
+		)
+
+		expect(note).toBe('A claim.<sup><a href="notes.md#n1">[1]</a></sup>')
+		expect(table).toContain('<a href="notes.md#p4">4</a>')
+		expect(table).toContain('src="images/t.png"')
+		expect(table).not.toContain('split_001.html')
+	})
 })
 
 describe('HTML with no plain Markdown equivalent', () => {

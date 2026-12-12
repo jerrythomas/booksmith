@@ -61,6 +61,9 @@ describe('an untrusted archive', () => {
 		['../images/a.png', 'OEBPS/text', 'OEBPS/images/a.png'],
 		['ch1.xhtml#s2', 'OEBPS', 'OEBPS/ch1.xhtml'],
 		['my%20chapter.xhtml', 'OEBPS', 'OEBPS/my chapter.xhtml'],
+		// reserved characters escaped in links (decodeURI would leave them encoded)
+		['Tome_10%2c_split_071.html#filepos1', 'OEBPS', 'OEBPS/Tome_10,_split_071.html'],
+		['Asimov%20%26%20Greenberg%20%28ed%29.html', '', 'Asimov & Greenberg (ed).html'],
 		['ch1.xhtml', '', 'ch1.xhtml']
 	])('resolves %s from %s', (href, base, expected) => {
 		expect(resolveHref(base, href)).toBe(expected)

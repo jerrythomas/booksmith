@@ -20,7 +20,8 @@ const inside = (name) =>
  * @returns {string} - Archive path, without the fragment
  */
 export function resolveHref(base, href) {
-	const plain = decodeURI(String(href).split('#')[0].split('?')[0])
+	// decodeURIComponent: links escape reserved characters too (%2C, %26), which decodeURI keeps
+	const plain = decodeURIComponent(String(href).split('#')[0].split('?')[0])
 	const resolved = path.posix.normalize(path.posix.join(base, plain))
 	if (!inside(resolved) || path.win32.isAbsolute(plain) || path.posix.isAbsolute(plain)) {
 		throw new Error(`Unsafe href in EPUB: ${href}`)

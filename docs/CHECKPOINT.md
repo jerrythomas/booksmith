@@ -10,24 +10,19 @@
 
 ## Remaining
 
-- M6 done: `booksmith import` rebuilt as a pipeline — defensive `readPackage` (size caps, no
-  escaping names/hrefs), `parseOpf`, TOC from nav → NCX → spine, numbered layout, DOM splitting
-  at anchors (text conserved), turndown + GFM Markdown (figures, footnotes, sanitised kept HTML,
-  publisher-markup pre-pass), links to heading slugs, assets at their paths, full metadata,
-  `--force` for non-empty folders. Round trip passes epubcheck. ~5 MB EPUB imports in ~3.5 s.
-  Old OPF/nav readers and `xml2js` removed; repo lint now 0 errors (8 old warnings).
-- Tests: 646 unit, 41 Playwright. CI fix: fuzzy re-anchoring now needs each side's whole
-  context within 30% edits (a deleted list item had re-attached to its sibling via a shared
-  `porters: ` ending); un-awaited `rejects` in `spec/core/folder.spec.js` fixed.
-- Before archive: the design asks for one real EPUB checked by hand (user to choose).
-- Released 1.0.0-next.5 via `.github/workflows/publish.yml` (trusted publishing, provenance);
-  verified by installing from npm and building docs/ to a styled site + EPUB. Packaging fix:
-  `viewer.css` now ships (spec/package.spec.js). `latest` and `next` both 1.0.0-next.5.
-- Then: M5 emaki (last milestone).
+- Released 1.0.0-next.5 (npm `latest` + `next`) via `.github/workflows/publish.yml`.
+- Real-library check (30 EPUBs, 2026-12-12) found and fixed on PR #8 (`fix/epub-real-books`):
+  Calibre `<body id>` anchors crashed import (3 books); Range slicing was quadratic (94 s → 2 s);
+  `%2C`/`%26` links; links to `<body id>`; links inside kept HTML (footnotes, tables) never
+  rewritten; non-ASCII link fragments broken on the site. Now 30/30 import, no words lost,
+  26/30 pass the browser check; the other 4 are faults in the source books.
+- Tests: 658 unit, 41 Playwright.
+- Open: many imported pages have no h1 (titles as images/h2); site shows no page title then.
+- Then: archive M6, M5 emaki (last milestone).
 
 ## Next command
 
-`booksmith import --source <real.epub> --output /tmp/check`, review, then `openspec-archive-change m6-epub-import-fidelity`.
+Merge PR #8, then `openspec-archive-change m6-epub-import-fidelity`.
 
 ## Open questions
 
