@@ -37,6 +37,9 @@
 	// the server cannot know the reader's theme (the pre-paint theme.js applies it), so the
 	// toggle's state is only claimed once running in the browser
 	const dark = $derived(mounted && vibe.mode === 'dark')
+	// a page whose content has no h1 (an imported chapter titled by an image, say) shows its title
+	// as the heading, above the article so annotation offsets into the article's text stay put
+	const untitled = $derived(!headings.some((heading) => heading.depth === 1))
 
 	onMount(() => trackSections((id) => (activeSection = id)))
 	onMount(() => (mounted = true))
@@ -156,6 +159,9 @@
 		</aside>
 		<main id="content" tabindex="-1" class="layout-main min-w-0">
 			<Breadcrumb crumbs={breadcrumb} />
+			{#if untitled && page.title}
+				<div class="prose max-w-none mt-4"><h1>{page.title}</h1></div>
+			{/if}
 			<!-- diagrams in the article are made focusable after hydration (see diagrams.js) -->
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 			<article
