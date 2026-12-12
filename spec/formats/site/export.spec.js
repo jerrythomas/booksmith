@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
@@ -293,14 +293,15 @@ describe('static site export', () => {
 
 		it('skip a stylesheet that cannot be parsed, with a warning', async () => {
 			const broken = path.join(tmp, 'broken')
-			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+			const warnings = []
 			await exportBook(styled({ styles: ['assets/Styles/main.css'] }, 'p { color: red'), broken, {
-				format: 'site'
+				format: 'site',
+				onWarning: (message) => warnings.push(message)
 			})
-			expect(warn).toHaveBeenCalledWith(
-				expect.stringMatching(/^Warning: skipped assets\/Styles\/main\.css: .*Unclosed block/)
-			)
-			warn.mockRestore()
+
+			expect(warnings).toEqual([
+				expect.stringMatching(/^skipped assets\/Styles\/main\.css: .*Unclosed block/)
+			])
 			expect(fs.existsSync(path.join(broken, '_booksmith/book.css'))).toBe(false)
 		})
 	})
