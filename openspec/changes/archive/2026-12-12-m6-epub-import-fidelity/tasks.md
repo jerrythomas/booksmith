@@ -43,6 +43,11 @@ entry names, but the rewrite should resolve hrefs with `path.posix` and reject `
       25 KB incompressible image each → 640 pages and 160 images, 0 warnings; import 3.3–3.7 s,
       write 0.2–0.3 s over three runs; README status updated)
 - [x] 6.5 `booksmith import` refuses a non-empty output folder unless `--force`; verify: CLI spec
+- [x] 6.6 Real-library check (2026-12-12): 30 real EPUBs (Calibre, InDesign, Sigil, Kindle
+      conversions) all import in 1–6 s with no words lost (per-word diff against the source text);
+      served and checked in Chromium (~1,600 pages, ~10,000 internal links, search): 27/30 clean,
+      the other 3 are faults in the source books (missing anchors, a cover outside the spine) or
+      an external image the site CSP blocks by design. Fixes landed in PR #8.
 
 ## Workflow follow-up
 
