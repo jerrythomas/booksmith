@@ -43,14 +43,44 @@ describe('importing an EPUB', () => {
 
 		expect(files(out)).toEqual([
 			'01-chapter-1.md',
-			'book.json',
-			'images/a/fig.png',
-			'images/b/fig.png'
+			'assets/images/a/fig.png',
+			'assets/images/b/fig.png',
+			'book.json'
 		])
 		const loaded = await loadBook(out)
 		expect(loaded.contents.map((item) => item.title)).toEqual(['Chapter 1'])
 		expect(fs.readFileSync(path.join(out, '01-chapter-1.md'), 'utf8')).toMatch(
 			/^---\ntitle: Chapter 1\nsource: OEBPS\/text\/ch1.xhtml\n---\n\n# Chapter 1/
+		)
+	})
+
+	it('keeps every asset, the cover included, under assets/', async () => {
+		const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47])
+		const book = await importEpub(
+			buildEpub({
+				files: {
+					'ch1.xhtml': page('One', '<h1>One</h1><p><img src="Images/map.png" alt="Map"/></p>'),
+					'cover.jpeg': PNG,
+					'Images/map.png': PNG
+				},
+				spine: ['ch1.xhtml'],
+				toc: [['One', 'ch1.xhtml']],
+				cover: 'cover.jpeg'
+			})
+		)
+		await writeImportedBook(book, out)
+
+		expect(files(out)).toEqual([
+			'01-one.md',
+			'assets/Images/map.png',
+			'assets/cover.jpeg',
+			'book.json'
+		])
+		expect(JSON.parse(fs.readFileSync(path.join(out, 'book.json'), 'utf8')).metadata.cover).toBe(
+			'assets/cover.jpeg'
+		)
+		expect(fs.readFileSync(path.join(out, '01-one.md'), 'utf8')).toContain(
+			'![Map](assets/Images/map.png)'
 		)
 	})
 

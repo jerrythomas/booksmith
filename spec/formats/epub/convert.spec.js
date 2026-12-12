@@ -109,15 +109,15 @@ describe('assets in the imported book', () => {
 		const book = convert(SCENARIOS.duplicateAssets())
 
 		expect(book.assets.map((asset) => asset.file).sort()).toEqual([
-			'images/a/fig.png',
-			'images/b/fig.png'
+			'assets/images/a/fig.png',
+			'assets/images/b/fig.png'
 		])
-		expect(book.assets.find((a) => a.file === 'images/b/fig.png').content.length).toBe(
-			book.assets.find((a) => a.file === 'images/a/fig.png').content.length + 1
+		expect(book.assets.find((a) => a.file === 'assets/images/b/fig.png').content.length).toBe(
+			book.assets.find((a) => a.file === 'assets/images/a/fig.png').content.length + 1
 		)
 		const chapter = pageText(book, '01-chapter-1.md')
-		expect(chapter).toContain('![First](images/a/fig.png)')
-		expect(chapter).toContain('![Second](images/b/fig.png)')
+		expect(chapter).toContain('![First](assets/images/a/fig.png)')
+		expect(chapter).toContain('![Second](assets/images/b/fig.png)')
 	})
 
 	it('points images from pages in folders back up to the assets', () => {
@@ -131,7 +131,9 @@ describe('assets in the imported book', () => {
 			toc: [['Part', 'part.xhtml', [['Chapter', 'ch.xhtml']]]]
 		})
 
-		expect(pageText(convert(file), '01-part/01-chapter.md')).toContain('![Map](../img/map.png)')
+		expect(pageText(convert(file), '01-part/01-chapter.md')).toContain(
+			'![Map](../assets/img/map.png)'
+		)
 	})
 
 	it('resolves links in pages the TOC never mentions against their own page', () => {
@@ -145,13 +147,14 @@ describe('assets in the imported book', () => {
 			toc: [['A', 'text/a.xhtml']]
 		})
 
-		expect(pageText(convert(file), '01-a.md')).toContain('![X](img/x.png)')
+		expect(pageText(convert(file), '01-a.md')).toContain('![X](assets/img/x.png)')
 	})
 
-	it('never places an asset outside the book folder', () => {
-		expect(assetPath('OEBPS/images/a.png', 'OEBPS')).toBe('images/a.png')
-		expect(assetPath('images/a.png', 'OEBPS')).toBe('images/a.png')
-		expect(assetPath('shared/fonts/x.ttf', 'OEBPS/content')).toBe('shared/fonts/x.ttf')
+	it('keeps every asset under assets/, never outside the book folder', () => {
+		expect(assetPath('OEBPS/images/a.png', 'OEBPS')).toBe('assets/images/a.png')
+		expect(assetPath('OEBPS/cover.jpeg', 'OEBPS')).toBe('assets/cover.jpeg')
+		expect(assetPath('images/a.png', '')).toBe('assets/images/a.png')
+		expect(assetPath('shared/fonts/x.ttf', 'OEBPS/content')).toBe('assets/shared/fonts/x.ttf')
 	})
 })
 
