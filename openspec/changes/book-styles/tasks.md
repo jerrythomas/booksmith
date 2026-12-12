@@ -1,0 +1,26 @@
+## 1. Saving keeps book.json
+
+- [ ] 1.1 Test: a loaded book with `config` whose metadata changes saves with its `config` intact; an imported book with `config` writes it
+- [ ] 1.2 Keep the other `book.json` keys in `configText`
+
+## 2. Import
+
+- [ ] 2.1 Test: `importEpub(file, { styles: true })` sets `config.styles` to the stylesheets under `assets/`, manifest order; without it there is no `config`
+- [ ] 2.2 Implement, and add `booksmith import --styles`
+
+## 3. EPUB export
+
+- [ ] 3.1 Test: with `config.styles`, every XHTML page links each stylesheet relative to its folder; without, none
+- [ ] 3.2 Implement
+
+## 4. Site
+
+- [ ] 4.1 Test the CSS confiner: prefixing, html/body/:root mapping, keyframes, media, url rewriting, remote url and @import dropped
+- [ ] 4.2 Implement it with postcss (pinned)
+- [ ] 4.3 Test: the site build writes `_booksmith/book.css` and links it, and the article carries the class; no link when there are no styles
+- [ ] 4.4 Implement; invalid style paths become validation warnings
+
+## 5. Verify and document
+
+- [ ] 5.1 Re-import a real EPUB with `--styles`, build site and EPUB, check in a browser that the fonts apply to the text only
+- [ ] 5.2 Docs (README, guide), CHANGELOG
