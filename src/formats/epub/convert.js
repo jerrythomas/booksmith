@@ -11,7 +11,8 @@ import { extractHeadings } from '../../render/headings.js'
 
 const HEADING = /^h[1-6]$/i
 const EXTERNAL = /^([a-z][a-z0-9+.-]*:|\/\/)/i
-const PLACEHOLDER = /\]\(booksmith-link-(\d+)\)/g
+/** A link placeholder, in Markdown (`](…)`) or in kept HTML (`href="…"`). */
+const PLACEHOLDER = /(\]\(|href=")booksmith-link-(\d+)(\)|")/g
 
 /**
  * Where an asset goes in the imported book: its path relative to the package document, or its
@@ -132,10 +133,10 @@ function finishPages(context, markdown) {
 		while (skipped(target) && target + 1 < plan.length) target += 1
 		return target
 	}
-	const resolve = (match, n) => {
+	const resolve = (match, open, n, close) => {
 		const { from, index, heading } = links[Number(n)]
 		const target = written(index)
-		return `](${relativeLink(from, plan[target].path, headings[target][heading]?.id)})`
+		return `${open}${relativeLink(from, plan[target].path, headings[target][heading]?.id)}${close}`
 	}
 	return plan
 		.map((entry, index) => ({ entry, index, body: markdown[index].replace(PLACEHOLDER, resolve) }))
