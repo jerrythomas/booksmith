@@ -7,3 +7,10 @@ import path from 'path'
  */
 export const E2E_BOOK = path.join(os.tmpdir(), 'booksmith-e2e-book')
 export const E2E_AUTHOR = 'E2E Reviewer'
+
+/**
+ * The emaki story the browser tests walk through (a copy of spec/fixtures/emaki-story), served
+ * by scripts/e2e-serve.js on its own port, two above the main preview.
+ */
+export const E2E_STORY = path.join(os.tmpdir(), 'booksmith-e2e-story')
+export const STORY_URL = 'http://127.0.0.1:4375'
