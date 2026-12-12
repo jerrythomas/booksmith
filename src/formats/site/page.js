@@ -1,4 +1,5 @@
 import { siteRoute } from '../../render/links.js'
+import { isEmaki } from '../../render/emaki.js'
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 
@@ -112,13 +113,18 @@ function neighbours(nav, id) {
  *
  * @param {Object} book - Book (metadata, nav)
  * @param {Object} item - Content item
- * @param {{ html: string, headings: Array<Object> }} rendered - Renderer output for the item
+ * @param {{ html: string, headings: Array<Object>, scenes?: Array<Object> }} rendered - Renderer
+ *   output for the item
  * @returns {Object} - Shell props
  */
 export function shellProps(book, item, rendered) {
 	const nav = book.nav ?? []
 	const page = { id: item.id, title: item.title, route: siteRoute(item.file), file: item.file }
+	// emaki stories: the Shell lays the scenes out on a horizontal track (see viewer/emaki.css)
+	const story = isEmaki(item) ? { scenes: rendered.scenes } : {}
+	if (isEmaki(item)) page.layout = 'emaki'
 	return {
+		...story,
 		site: { title: book.metadata?.title ?? '', home: '/' },
 		page,
 		html: rendered.html,

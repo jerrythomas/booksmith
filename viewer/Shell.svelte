@@ -26,6 +26,7 @@
 		breadcrumb = [],
 		prev = null,
 		next = null,
+		scenes = [],
 		live = false
 	} = $props()
 
@@ -40,6 +41,8 @@
 	// a page whose content has no h1 (an imported chapter titled by an image, say) shows its title
 	// as the heading, above the article so annotation offsets into the article's text stay put
 	const untitled = $derived(!headings.some((heading) => heading.depth === 1))
+	// an emaki story: the scenes run along one horizontal track that takes the page's full width
+	const emaki = $derived(page.layout === 'emaki')
 
 	onMount(() => trackSections((id) => (activeSection = id)))
 	onMount(() => (mounted = true))
@@ -113,6 +116,7 @@
 <div
 	class="min-h-screen bg-paper text-ink"
 	data-booksmith-shell
+	data-layout={emaki ? 'emaki' : undefined}
 	style:--booksmith-header="{headerHeight}px"
 	use:shortcuts={commands}
 >
@@ -154,12 +158,14 @@
 		</div>
 	</header>
 	<div class="layout grid gap-8 px-4 py-6">
-		<aside class="layout-contents" data-chrome>
-			<Toc items={nav} current={page.id} />
-		</aside>
+		{#if !emaki}
+			<aside class="layout-contents" data-chrome>
+				<Toc items={nav} current={page.id} />
+			</aside>
+		{/if}
 		<main id="content" tabindex="-1" class="layout-main min-w-0">
 			<Breadcrumb crumbs={breadcrumb} />
-			{#if untitled && page.title}
+			{#if untitled && page.title && !emaki}
 				<div class="prose max-w-none mt-4"><h1>{page.title}</h1></div>
 			{/if}
 			<!-- diagrams in the article are made focusable after hydration (see diagrams.js); the
@@ -167,7 +173,7 @@
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 			<article
 				bind:this={article}
-				class="booksmith-book prose max-w-none mt-4"
+				class={['booksmith-book prose max-w-none mt-4', emaki && 'emaki-track']}
 				onclick={openDiagram}
 				onkeydown={openDiagram}
 			>
@@ -175,9 +181,11 @@
 			</article>
 			<Pager {prev} {next} />
 		</main>
-		<aside class="layout-outline" data-chrome>
-			<Outline {headings} active={activeSection} />
-		</aside>
+		{#if !emaki}
+			<aside class="layout-outline" data-chrome>
+				<Outline {headings} active={activeSection} />
+			</aside>
+		{/if}
 	</div>
 	{#if review}
 		{#await import('./review/Review.svelte') then { default: Review }}

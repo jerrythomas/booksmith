@@ -1,0 +1,100 @@
+/*
+ * Emaki stories (pages with `layout: emaki`): the article is one horizontal track of scenes.
+ * Scene widths are multiples of the track's width (`--width`, written by the renderer from the
+ * validated `width` attribute); layers sit at `--x` / `--y` fractions of their scene.
+ */
+
+[data-layout='emaki'] .layout {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+}
+
+.emaki-track {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  container-type: inline-size;
+  height: max(20rem, calc(100dvh - var(--booksmith-header, 0px) - 9rem));
+  border-radius: 0.5rem;
+  background: var(--paper-soft);
+}
+
+/* anything before the first scene (the story's title, an introduction) is a narrow panel */
+.emaki-track > :not(.emaki-scene) {
+  flex: 0 0 min(36rem, 80cqw);
+  align-self: center;
+  margin: 0;
+  padding-inline: 2rem;
+}
+
+.emaki-scene {
+  position: relative;
+  flex: 0 0 calc(var(--width, 1) * 100cqw);
+  width: calc(var(--width, 1) * 100cqw);
+  height: 100%;
+  overflow: hidden;
+  scroll-snap-align: center;
+  padding: 2rem;
+}
+
+.emaki-bg {
+  position: absolute;
+  inset: 0;
+}
+
+.emaki-bg > svg,
+.emaki-bg > img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  object-fit: cover;
+}
+
+/* the scene's text and choices sit above its background */
+.emaki-scene > :not(.emaki-bg) {
+  position: relative;
+  max-width: 34rem;
+}
+
+.emaki-scene > .emaki-layer {
+  position: absolute;
+  left: calc(var(--x, 0) * 100%);
+  top: calc(var(--y, 0) * 100%);
+  margin: 0;
+}
+
+.emaki-choice > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.emaki-choice li {
+  margin: 0;
+  padding: 0;
+}
+
+.emaki-choice li::before {
+  content: none;
+}
+
+.emaki-choice a {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--paper);
+  text-decoration: none;
+}
+
+.emaki-choice a:hover,
+.emaki-choice a:focus-visible {
+  background: var(--primary);
+  color: var(--on-primary);
+}
