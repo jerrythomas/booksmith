@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { toHtml } from 'hast-util-to-html'
 import { visit } from 'unist-util-visit'
 import { renderChart } from '../../src/render/charts.js'
@@ -68,6 +68,19 @@ describe('chart renderer', () => {
 
 		expect(typeof globalThis.document).toBe('undefined')
 		expect(typeof globalThis.window).toBe('undefined')
+	})
+
+	it("keeps the chart library's console messages out of the build's output", () => {
+		const spies = ['log', 'info', 'warn', 'error'].map((name) =>
+			vi.spyOn(console, name).mockImplementation(() => {})
+		)
+		const scores = ['Depth', 'Cranes', 'Rail'].map((axis, i) => ({ axis, score: i + 2 }))
+
+		renderChart({ spec: { x: 'axis', y: 'score', geoms: [{ type: 'radar' }] }, data: scores })
+
+		const calls = spies.reduce((total, spy) => total + spy.mock.calls.length, 0)
+		spies.forEach((spy) => spy.mockRestore())
+		expect(calls).toBe(0)
 	})
 
 	it('explains input it cannot draw', () => {
