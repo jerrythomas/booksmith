@@ -1,30 +1,28 @@
 # Checkpoint
 
-**Slice:** `m9-emaki-json-and-epub-motion` (OpenSpec change), branch
-`feat/m9-emaki-json-and-epub-motion` (also carries the M8 archive commit)
+**Slice:** M7–M9 plan complete. Branch `chore/archive-m9` archives
+`m9-emaki-json-and-epub-motion` (PR #18 merged into develop)
 
-## Done (4/4 tasks)
+## Done
 
-- JSON stories (`emaki: story.json`): published schema `src/assets/emaki.schema.json`, path-named
-  validation, expansion to directives inside the renderer (`src/render/emaki-json.js`)
-- Charts in scenes and layers build up mark by mark (`data-reveal-step`, site stagger CSS)
-- EPUB motion, CSS only: `_booksmith/emaki.css` (`src/formats/epub/emaki-style.js`)
-- `isEmaki` covers JSON stories (site layout, EPUB scene pages); README front-matter title names a book
-- Samples: `spec/fixtures/emaki-json` (identical twin), `examples/data-story`; WebKit motion e2e
-- 805 unit, 101 Playwright; lint at baseline; CI installs WebKit
+- M7 reading options (PR #16), M8 figures and JSON charts (PR #17), M9 JSON emaki, chart scenes
+  and CSS-only EPUB motion (PR #18): all merged, M7 and M8 archived
+- M9 archived: specs `emaki` (+2 requirements) and `epub-export` (+1) synced; `openspec validate
+  --specs` 11/11
+- Rokkit heatmap scale problem raised upstream: sensei-hq/rokkit#229
 
 ## Next
 
 ```
-git push -u origin feat/m9-emaki-json-and-epub-motion && gh pr create --base develop
-# merge on green, archive m9-emaki-json-and-epub-motion
+gh pr create --base develop   # archive PR for chore/archive-m9; merge on green
 ```
 
 ## Open questions
 
 - Apple Books itself not checked (WebKit stand-in passes); a manual look is the author's
-- Rokkit treats numeric-looking strings as numbers on heatmap axes (worth raising upstream)
+- Rokkit FacetPlot bars start at the data minimum (Booksmith draws facets itself); not yet raised
 - Two tests (README docs, re-anchoring) can time out at 5 s under full-suite load
+- CI still uses actions/checkout@v3
 
 ## Known broken
 
