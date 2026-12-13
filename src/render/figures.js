@@ -6,6 +6,7 @@
  * page not counted (its figures are numbered on their own: `Figure 1`). They are assigned once
  * from the whole book, so a reference on one page agrees with the figure on another.
  */
+import path from 'path'
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkGfm from 'remark-gfm'
@@ -13,6 +14,7 @@ import { toString } from 'mdast-util-to-string'
 import { visit, SKIP } from 'unist-util-visit'
 import { parseFenceMeta } from './chart-blocks.js'
 import { imageMarker } from './images.js'
+import { siteRoute } from './links.js'
 
 const parser = unified().use(remarkParse).use(remarkGfm)
 const KINDS = { fig: 'Figure', tbl: 'Table' }
@@ -180,5 +182,77 @@ export function rehypeFigures({ figures }) {
 			parent.children.splice(index, 1)
 			return [SKIP, index]
 		})
+	}
+}
+
+/** `@fig:map` / `@tbl:regions`, not inside a word (`me@fig:map` is not a reference). */
+const REFERENCE = /(^|[^\w@])@((?:fig|tbl):[\w:.-]*\w)/g
+/** Elements whose text is never scanned for references. */
+const NOT_PROSE = new Set(['code', 'pre', 'a', 'script', 'style', 'svg'])
+
+/**
+ * Where a reference leads: the figure on this page, its page's route on the site, or its XHTML
+ * file relative to this page in the EPUB.
+ *
+ * @param {Object} figure - Entry of indexFigures
+ * @param {string} id - Figure id
+ * @param {{ target: string, context: Object }} options - Plugin options
+ * @returns {string} - href
+ */
+function referenceHref(figure, id, { target, context }) {
+	const hash = `#${figureElementId(id)}`
+	const from = context.item.file ?? ''
+	if (figure.file === from) return hash
+	if (target === 'site') return `${siteRoute(figure.file)}${hash}`
+	const xhtml = figure.file.replace(/\.(md|markdown)$/i, '.xhtml')
+	return `${path.posix.relative(path.posix.dirname(from), xhtml)}${hash}`
+}
+
+/** Records a reference to an id no figure or table has. */
+function unknownReference(id, { context }) {
+	context.broken.push({ from: context.item.id, href: `@${id}`, reason: 'figure-not-found' })
+}
+
+/** The nodes a text becomes: its references as links (unknown ones stay text and are reported). */
+function linkedText(value, figures, options) {
+	const nodes = []
+	let last = 0
+	for (const match of value.matchAll(REFERENCE)) {
+		const [whole, before, id] = match
+		const figure = figures.get(id)
+		if (!figure) {
+			unknownReference(id, options)
+			continue
+		}
+		nodes.push(text(value.slice(last, match.index + before.length)))
+		nodes.push(element('a', { href: referenceHref(figure, id, options) }, [text(figure.label)]))
+		last = match.index + whole.length
+	}
+	if (last === 0) return null
+	return [...nodes, text(value.slice(last))].filter((node) => node.tagName || node.value)
+}
+
+/** Whether a node is prose text that may hold a reference. */
+const mayRefer = (node) => node.type === 'text' && node.value.includes('@')
+
+/** One visitor step: replaces a text's references with links; skips code, links and SVG. */
+function referenceStep(node, index, parent, options) {
+	if (node.type === 'element' && NOT_PROSE.has(node.tagName)) return SKIP
+	const nodes = mayRefer(node) ? linkedText(node.value, options.figures, options) : null
+	if (!nodes) return undefined
+	parent.children.splice(index, 1, ...nodes)
+	return [SKIP, index + nodes.length]
+}
+
+/**
+ * Rehype plugin (after rehypeFigures): turns `@fig:id` and `@tbl:id` in the text into links
+ * labelled with their number. Text in code, links and SVG is left alone.
+ *
+ * @param {{ target: string, figures: Map<string, Object>, context: Object }} options
+ * @returns {Function} - Transformer
+ */
+export function rehypeReferences(options) {
+	return (tree) => {
+		visit(tree, (node, index, parent) => referenceStep(node, index, parent, options))
 	}
 }

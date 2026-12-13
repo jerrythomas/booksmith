@@ -179,7 +179,8 @@ function styleWarnings(book) {
 const BROKEN_LINK_MESSAGES = {
 	'file-not-found': 'which does not exist',
 	'fragment-not-found': 'but that heading does not exist',
-	'outside-book': 'which is outside the book'
+	'outside-book': 'which is outside the book',
+	'figure-not-found': 'which is not a figure or table in the book'
 }
 
 /**

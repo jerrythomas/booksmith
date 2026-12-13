@@ -15,7 +15,7 @@ import { rehypeImages } from './images.js'
 import { SANITIZE_SCHEMA } from './sanitize.js'
 import { mermaidCommand, rehypeMermaid } from './mermaid.js'
 import { remarkFenceMeta, rehypeCharts } from './chart-blocks.js'
-import { indexFigures, rehypeFigures } from './figures.js'
+import { indexFigures, rehypeFigures, rehypeReferences } from './figures.js'
 import { isEmaki, remarkEmaki, rehypeEmakiScenes, rehypeEmakiHeadings } from './emaki.js'
 
 const HEADING = /^h([1-6])$/
@@ -92,6 +92,7 @@ function markdownToHast({ target, book, context, mermaid, emaki = false }) {
 			.use(rehypeCharts, { target, index, book, context })
 			.use(rehypeMermaid, { target, context, command: mermaidCommand(mermaid?.command) })
 			.use(rehypeFigures, { figures })
+			.use(rehypeReferences, { target, figures, context })
 	)
 }
 
