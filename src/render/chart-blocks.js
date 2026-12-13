@@ -269,7 +269,10 @@ export function rehypeCharts(options) {
 			const code = chartCode(node)
 			if (!code) return undefined
 			const meta = options.context.fences.chart.shift() ?? { flags: [] }
-			parent.children[position] = chartBlock(toString(code), meta, options)
+			const figure = chartBlock(toString(code), meta, options)
+			// a figure id is numbered by rehypeFigures (figures.js)
+			if (meta.id) figure.data = { figure: { id: meta.id } }
+			parent.children[position] = figure
 			return SKIP
 		})
 	}

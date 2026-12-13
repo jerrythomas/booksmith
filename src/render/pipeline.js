@@ -15,6 +15,7 @@ import { rehypeImages } from './images.js'
 import { SANITIZE_SCHEMA } from './sanitize.js'
 import { mermaidCommand, rehypeMermaid } from './mermaid.js'
 import { remarkFenceMeta, rehypeCharts } from './chart-blocks.js'
+import { indexFigures, rehypeFigures } from './figures.js'
 import { isEmaki, remarkEmaki, rehypeEmakiScenes, rehypeEmakiHeadings } from './emaki.js'
 
 const HEADING = /^h([1-6])$/
@@ -68,6 +69,7 @@ function rehypeSvgNamespace() {
  */
 function markdownToHast({ target, book, context, mermaid, emaki = false }) {
 	const index = indexBook(book)
+	const figures = indexFigures(book)
 	const processor = unified()
 		.use(remarkParse)
 		.use(remarkFrontmatter)
@@ -89,6 +91,7 @@ function markdownToHast({ target, book, context, mermaid, emaki = false }) {
 			.use(rehypeImages, { target, index, book, context })
 			.use(rehypeCharts, { target, index, book, context })
 			.use(rehypeMermaid, { target, context, command: mermaidCommand(mermaid?.command) })
+			.use(rehypeFigures, { figures })
 	)
 }
 
