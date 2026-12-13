@@ -50,13 +50,12 @@ describe('chart renderer', () => {
 	})
 
 	it('keeps grid lines faint and dashed, as the chart styles them', () => {
-		const svg = renderChart({ spec: BAR, data: SALES })
-		const grid = selectAll('line', svg).filter(
-			(line) => line.properties.strokeDasharray !== undefined
-		)
+		const lines = toHtml(renderChart({ spec: BAR, data: SALES })).match(/<line [^>]*>/g)
+		const grid = lines.filter((line) => line.includes('stroke-dasharray="2 4"'))
 
 		expect(grid.length).toBeGreaterThan(3)
-		for (const line of grid) expect(Number(line.properties.opacity)).toBeLessThanOrEqual(0.3)
+		for (const line of grid)
+			expect(Number(line.match(/opacity="([\d.]+)"/)[1])).toBeLessThanOrEqual(0.3)
 	})
 
 	it('falls back to the default size when none is given', () => {
