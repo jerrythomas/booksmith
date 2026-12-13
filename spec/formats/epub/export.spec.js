@@ -354,6 +354,71 @@ describe('EPUB export', () => {
 		])
 	})
 
+	describe('emaki motion', () => {
+		const EMAKI = path.join('spec', 'fixtures', 'emaki-story')
+
+		it('links a motion stylesheet from every page of a story, and only from those', async () => {
+			const book = await loadBook(EMAKI)
+			book.contents.push({
+				id: 'notes',
+				file: 'notes.md',
+				title: 'Notes',
+				order: 9,
+				content: '# Notes'
+			})
+			const zip = await readEpub(await exportEpub(book, path.join(tmp, 'motion.epub')))
+			const links = async (file) =>
+				Array.from(
+					parseXml(await zip.file(file).async('string')).querySelectorAll('head link')
+				).map((link) => link.getAttribute('href'))
+			const opf = parseXml(await zip.file('content.opf').async('string'))
+
+			for (const file of ['README.xhtml', 'README--river.xhtml', 'README--castle.xhtml'])
+				expect(await links(file)).toContain('_booksmith/emaki.css')
+			expect(await links('notes.xhtml')).not.toContain('_booksmith/emaki.css')
+			expect(
+				opf.querySelector('manifest > item[href="_booksmith/emaki.css"]').getAttribute('media-type')
+			).toBe('text/css')
+		})
+
+		it('animates with CSS only, from a hidden start, and not at all for reduced motion', async () => {
+			const zip = await readEpub(
+				await exportEpub(await loadBook(EMAKI), path.join(tmp, 'motion-css.epub'))
+			)
+			const css = await zip.file('_booksmith/emaki.css').async('string')
+			const files = Object.keys(zip.files).filter((file) => file.endsWith('.xhtml'))
+			const pages = await Promise.all(files.map((file) => zip.file(file).async('string')))
+
+			const motion = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'))
+			expect(motion).toMatch(/@keyframes/)
+			expect(motion).toMatch(/\[data-reveal\][^{]*\{[^}]*animation:[^;}]*backwards/)
+			expect(motion).toMatch(/\[data-reveal-step="3"\]\s*\{[^}]*animation-delay/)
+			expect(css.slice(0, css.indexOf('@media'))).not.toMatch(/animation|opacity:\s*0/)
+			expect(css).not.toMatch(/animation-timeline/)
+			expect(pages.join('')).not.toMatch(/<script/i)
+		})
+
+		it('splits a JSON story into scene pages too', async () => {
+			const zip = await readEpub(
+				await exportEpub(
+					await loadBook(path.join('spec', 'fixtures', 'emaki-json')),
+					path.join(tmp, 'json-story.epub')
+				)
+			)
+
+			expect(zip.file('README--river.xhtml')).not.toBeNull()
+			expect(zip.file('_booksmith/emaki.css')).not.toBeNull()
+		})
+
+		it('is left out of books without a story', async () => {
+			const zip = await readEpub(
+				await exportEpub(await loadBook(MINIMAL), path.join(tmp, 'still.epub'))
+			)
+
+			expect(zip.file('_booksmith/emaki.css')).toBeNull()
+		})
+	})
+
 	describe('charts and figures', () => {
 		it('are inline SVG figures on pages that declare SVG, with references as links', async () => {
 			const book = await loadBook(path.join('spec', 'fixtures', 'charts'))

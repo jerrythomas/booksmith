@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <title>Cranes on the quay</title>
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe6d8"/><stop offset="1" stop-color="#f7f2ea"/></linearGradient></defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <path d="M0 720 C400 660 900 780 1600 700 V900 H0 Z" fill="#b7a68d"/>
+  <rect x="200" y="560" width="60" height="160" fill="#5d6b74" data-reveal="rise"/>
+  <rect x="300" y="520" width="60" height="200" fill="#5d6b74" data-reveal="rise"/>
+</svg>

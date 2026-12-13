@@ -261,6 +261,14 @@ describe('loadFolder', () => {
 		expect(book.metadata).toEqual(expect.objectContaining({ title: 'From Config', author: 'Ada' }))
 	})
 
+	it("takes the README's front matter title when it has no heading (a JSON story's page)", async () => {
+		fs.writeFileSync(path.join(tmp, 'README.md'), '---\ntitle: A Year at Calder\nemaki: story.json\n---\n')
+
+		const book = await loadFolder(tmp)
+
+		expect(book.metadata.title).toBe('A Year at Calder')
+	})
+
 	it('falls back to the folder name when there is no README heading', async () => {
 		const folder = path.join(tmp, 'team-notes')
 		fs.mkdirSync(folder)

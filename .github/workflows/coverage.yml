@@ -41,7 +41,7 @@ jobs:
         run: bun run coverage:lcov
       # Browser tests run against `booksmith serve` (see playwright.config.js)
       - name: Install Playwright Chromium
-        run: bunx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium webkit
       - name: Run browser tests
         run: bun run test:e2e
       - name: Upload coverage report

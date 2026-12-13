@@ -84,6 +84,8 @@ const SVG_ATTRIBUTES = [
 	'xmlnsXLink',
 	// emaki: marks an element to animate in as its scene scrolls into view
 	['dataReveal', 'fade', 'rise', 'zoom', ''],
+	// emaki: the order a chart's marks appear in (0–11)
+	['dataRevealStep', /^(\d|1[01])$/],
 	'className',
 	'role',
 	'ariaLabel',

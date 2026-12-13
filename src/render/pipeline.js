@@ -16,6 +16,7 @@ import { SANITIZE_SCHEMA } from './sanitize.js'
 import { mermaidCommand, rehypeMermaid } from './mermaid.js'
 import { remarkFenceMeta, rehypeCharts } from './chart-blocks.js'
 import { indexFigures, rehypeFigures, rehypeReferences } from './figures.js'
+import { withStories } from './emaki-json.js'
 import { isEmaki, remarkEmaki, rehypeEmakiScenes, rehypeEmakiHeadings } from './emaki.js'
 
 const HEADING = /^h([1-6])$/
@@ -132,6 +133,31 @@ function freshContext() {
 	}
 }
 
+/** What rendering a page gives: its markup and tree, headings, and what the plugins collected. */
+function renderResult(hast, context, toHtml) {
+	return {
+		html: toHtml.stringify(hast),
+		hast,
+		headings: headingsOf(hast),
+		brokenLinks: context.broken,
+		assets: [...context.assets],
+		generated: [...context.generated.values()],
+		warnings: context.warnings,
+		scenes: context.scenes
+	}
+}
+
+/** The renderer's copy of a page: with its JSON story expanded, when it names one. */
+const storyPage = (item, pages) =>
+	typeof item.emaki === 'string' ? (pages.get(item.id) ?? item) : item
+
+/** Adds what went wrong with a page's JSON story to the render's warnings and broken links. */
+function reportStory(context, story) {
+	if (!story) return
+	context.warnings.push(...story.warnings)
+	context.broken.push(...story.broken)
+}
+
 /**
  * Creates the Markdown renderer shared by every output. Targets differ only in how links and
  * assets are mapped and how the result is serialised.
@@ -143,9 +169,12 @@ function freshContext() {
  *   brokenLinks, assets, generated, warnings, scenes }`; `stringify(hast)` serialises a (part of
  *   a) rendered tree for the target, as `render` does
  */
-export function createRenderer({ target, book = {}, mermaid }) {
+export function createRenderer({ target, book: source = {}, mermaid }) {
 	if (!STRINGIFY[target]) throw new Error(`Unknown render target: ${target}`)
 
+	// pages with a JSON story (emaki: story.json) carry it as directives in this copy of the book
+	const { book, problems } = withStories(source)
+	const pages = new Map((book.contents ?? []).map((item) => [item.id, item]))
 	// Rendering is synchronous, so per-call state can be shared with the plugins safely.
 	const context = freshContext()
 	const processors = {}
@@ -156,20 +185,12 @@ export function createRenderer({ target, book = {}, mermaid }) {
 
 	return {
 		stringify: (tree) => toHtml.stringify(tree),
-		render(item) {
+		render(original) {
+			const item = storyPage(original, pages)
 			Object.assign(context, freshContext(), { item })
+			reportStory(context, problems.get(item.id))
 			const toHast = processor(isEmaki(item))
-			const hast = toHast.runSync(toHast.parse(item.content ?? ''))
-			return {
-				html: toHtml.stringify(hast),
-				hast,
-				headings: headingsOf(hast),
-				brokenLinks: context.broken,
-				assets: [...context.assets],
-				generated: [...context.generated.values()],
-				warnings: context.warnings,
-				scenes: context.scenes
-			}
+			return renderResult(toHast.runSync(toHast.parse(item.content ?? '')), context, toHtml)
 		}
 	}
 }

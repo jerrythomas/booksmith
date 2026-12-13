@@ -130,7 +130,8 @@ async function readContents(source, items) {
 }
 
 /**
- * Derives a book title: the first heading of the root landing page, else the folder name.
+ * Derives a book title: the first heading of the root landing page, else its front matter
+ * `title` (a JSON story's page has no heading), else the folder name.
  *
  * @param {Array<Object>} contents - Content items
  * @param {string} source - Absolute book folder
@@ -138,7 +139,10 @@ async function readContents(source, items) {
  */
 function deriveTitle(contents, source) {
 	const landing = contents.find((item) => LANDING_PAGES.includes(item.file))
-	return (landing && firstHeading(landing.content)) || path.basename(source)
+	return (
+		(landing && (firstHeading(landing.content) ?? landing.frontMatter?.title)) ||
+		path.basename(source)
+	)
 }
 
 /**

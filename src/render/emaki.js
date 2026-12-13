@@ -18,8 +18,8 @@ const DIRECTIVES = new Set(['containerDirective', 'leafDirective', 'textDirectiv
 const SCENE_LINK = /\[\[([a-z0-9][\w-]*)\]\]/gi
 const HEADING = /^h[1-6]$/
 
-/** Whether a content item is an emaki story. */
-export const isEmaki = (item) => item?.layout === EMAKI_LAYOUT
+/** Whether a content item is an emaki story: `layout: emaki`, or a JSON story (`emaki: story.json`). */
+export const isEmaki = (item) => item?.layout === EMAKI_LAYOUT || typeof item?.emaki === 'string'
 
 /**
  * A number from an attribute, inside bounds, or the fallback.
