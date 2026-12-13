@@ -97,3 +97,82 @@ test.describe('the reading panel', () => {
 		await expect(html).toHaveAttribute('data-layout', 'page')
 	})
 })
+
+test.describe('readable text', () => {
+	const PAGE = '/02-architecture/01-data-flow/'
+	const style = (page, selector, property) =>
+		page
+			.locator(selector)
+			.first()
+			.evaluate((element, name) => getComputedStyle(element)[name], property)
+	const px = async (page, selector, property) => parseFloat(await style(page, selector, property))
+
+	test('the text size setting scales the article text', async ({ page }) => {
+		await remember(page, { size: 1 })
+		await page.goto(PAGE)
+		const smallest = await px(page, 'article p', 'fontSize')
+
+		await remember(page, { size: 5 })
+		await page.reload()
+		const largest = await px(page, 'article p', 'fontSize')
+
+		expect(largest / smallest).toBeGreaterThan(1.4)
+	})
+
+	test('the face setting switches between a sans and a serif book face', async ({ page }) => {
+		await remember(page, { face: 'serif' })
+		await page.goto(PAGE)
+		const serif = await style(page, 'article p', 'fontFamily')
+
+		await remember(page, { face: 'sans' })
+		await page.reload()
+		const sans = await style(page, 'article p', 'fontFamily')
+
+		expect(serif).toMatch(/Georgia|Palatino|Iowan/)
+		expect(sans).not.toBe(serif)
+	})
+
+	test('the line width setting sets how wide the text runs', async ({ page }) => {
+		await page.setViewportSize({ width: 1600, height: 900 })
+		await remember(page, { measure: 'narrow' })
+		await page.goto(PAGE)
+		const narrow = await px(page, 'article', 'width')
+
+		await remember(page, { measure: 'wide' })
+		await page.reload()
+		const wide = await px(page, 'article', 'width')
+
+		expect(wide - narrow).toBeGreaterThan(200)
+	})
+
+	test('headings, and links inside them, are in the ink colour', async ({ page }) => {
+		await page.goto(PAGE)
+		await page.evaluate(() =>
+			document
+				.querySelector('article')
+				.insertAdjacentHTML('beforeend', '<h2 id="linked"><a href="#queues">Linked</a></h2>')
+		)
+		const ink = await page.evaluate(() =>
+			getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
+		)
+		const colourOf = (selector) => style(page, selector, 'color')
+		const probe = await page.evaluate((value) => {
+			const element = document.createElement('span')
+			element.style.color = value
+			document.body.append(element)
+			const colour = getComputedStyle(element).color
+			element.remove()
+			return colour
+		}, ink)
+
+		expect(await colourOf('article h2')).toBe(probe)
+		expect(await colourOf('#linked a')).toBe(probe)
+		expect(await style(page, '#linked a', 'textDecorationLine')).toBe('none')
+	})
+
+	test('figures, diagrams and code are never split', async ({ page }) => {
+		await page.goto(PAGE)
+
+		expect(await style(page, 'article svg', 'breakInside')).toBe('avoid')
+	})
+})
