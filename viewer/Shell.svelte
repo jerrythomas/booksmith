@@ -10,7 +10,6 @@
 	import { onMount } from 'svelte'
 	import { commands, vibe } from '@rokkit/states'
 	import { shortcuts, themable } from '@rokkit/actions'
-	import { chooseMode } from './mode.js'
 
 	/**
 	 * Page shell shared by the static site build (server render) and the browser (hydration).
@@ -31,6 +30,10 @@
 	} = $props()
 
 	let searchOpen = $state(false)
+	// reading settings: the panel is loaded the first time it is opened
+	let readingOpen = $state(false)
+	let readingLoaded = $state(false)
+	let readingButton = $state()
 	let activeSection = $state(null)
 	let mounted = $state(false)
 	let diagram = $state(null)
@@ -38,9 +41,6 @@
 	// the entry bundle
 	let lightbox = $state(false)
 	let article = $state()
-	// the server cannot know the reader's theme (the pre-paint theme.js applies it), so the
-	// toggle's state is only claimed once running in the browser
-	const dark = $derived(mounted && vibe.mode === 'dark')
 	// a page whose content has no h1 (an imported chapter titled by an image, say) shows its title
 	// as the heading, above the article so annotation offsets into the article's text stay put
 	const untitled = $derived(!headings.some((heading) => heading.depth === 1))
@@ -142,7 +142,7 @@
 >
 	<a href="#content" class="skip-link">Skip to content</a>
 	<header
-		class="flex items-center justify-between gap-4 px-4 py-3 border-b border-ink-soft"
+		class="relative flex items-center justify-between gap-4 px-4 py-3 border-b border-ink-soft"
 		data-chrome
 		bind:clientHeight={headerHeight}
 	>
@@ -171,11 +171,21 @@
 			{/if}
 			<button
 				type="button"
-				aria-pressed={dark}
-				onclick={() => chooseMode(!dark)}
-				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Dark mode</button
+				bind:this={readingButton}
+				aria-expanded={readingOpen}
+				aria-haspopup="dialog"
+				onclick={() => {
+					readingLoaded = true
+					readingOpen = !readingOpen
+				}}
+				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Reading</button
 			>
 		</div>
+		{#if readingLoaded}
+			{#await import('./Reading.svelte') then { default: Reading }}
+				<Reading bind:open={readingOpen} opener={readingButton} />
+			{/await}
+		{/if}
 	</header>
 	<div class="layout grid gap-8 px-4 py-6">
 		{#if !emaki}

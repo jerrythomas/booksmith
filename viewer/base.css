@@ -623,3 +623,30 @@ header button:disabled {
     display: none !important;
   }
 }
+
+/* --- reading settings panel (Reading.svelte), under the header's Reading button --- */
+
+.reading-panel {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 1rem;
+  z-index: 40;
+  display: grid;
+  gap: 0.75rem;
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+
+.reading-setting {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.reading-setting-label {
+  color: var(--ink-faint);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
