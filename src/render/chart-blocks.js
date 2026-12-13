@@ -10,6 +10,7 @@ import { visit, SKIP } from 'unist-util-visit'
 import { renderChart } from './charts.js'
 import { isRelative, targetFile } from './links.js'
 import { resolveInside } from '../utils/paths.js'
+import { isEmaki } from './emaki.js'
 
 /** Fences whose meta (`{#fig:id caption="…"}`) is kept for the rehype plugins. */
 const META_LANGUAGES = new Set(['chart', 'mermaid'])
@@ -180,6 +181,40 @@ function dataTable(rows) {
 	])
 }
 
+/** The last reveal step; later marks share it. */
+const LAST_STEP = 11
+const SERIES_PAINT = (value) => value && !['none', 'transparent', 'currentColor'].includes(value)
+
+/** Whether a path is a series line or area: no role of its own, and painted in a palette colour. */
+const isSeries = (node) =>
+	node.tagName === 'path' &&
+	!node.properties.role &&
+	(SERIES_PAINT(node.properties.fill) || SERIES_PAINT(node.properties.stroke))
+
+/** How a chart mark is revealed in a story: data marks rise, series lines and areas fade in. */
+function revealOf(node) {
+	if (node.properties.role === 'graphics-symbol') return 'rise'
+	return isSeries(node) ? 'fade' : null
+}
+
+/**
+ * Marks a chart's data marks to appear in order as their scene arrives (emaki pages only): each
+ * gets `data-reveal` and a `data-reveal-step` in drawing order, the last steps shared.
+ *
+ * @param {Object} svg - The chart's hast svg
+ * @returns {Object} - The same svg
+ */
+export function revealMarks(svg) {
+	let step = 0
+	visit(svg, 'element', (node) => {
+		const reveal = ['rect', 'circle', 'path'].includes(node.tagName) ? revealOf(node) : null
+		if (!reveal) return
+		node.properties.dataReveal = reveal
+		node.properties.dataRevealStep = String(Math.min(step++, LAST_STEP))
+	})
+	return svg
+}
+
 /** The chart figure: the drawing (or the stand-in table) and the caption. */
 function chartFigure(drawing, caption, unavailable = false) {
 	const className = unavailable ? ['chart', 'chart-unavailable'] : ['chart']
@@ -215,10 +250,9 @@ function drawnFigure(json, caption, options) {
 	options.context.chartCount += 1
 	const prefix = `user-content-chart${options.context.chartCount}-`
 	try {
-		return chartFigure(
-			renderChart({ spec, data: rows, width, height, label: caption, prefix }),
-			caption
-		)
+		const svg = renderChart({ spec, data: rows, width, height, label: caption, prefix })
+		// in a story, the chart builds up as its scene arrives
+		return chartFigure(isEmaki(options.context.item) ? revealMarks(svg) : svg, caption)
 	} catch (error) {
 		throw new ChartProblem(error.message, Array.isArray(rows) ? rows : null)
 	}

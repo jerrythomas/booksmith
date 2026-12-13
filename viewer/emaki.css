@@ -221,6 +221,51 @@
       transform-origin: center;
     }
 
+    /* a chart's marks start one after another (data-reveal-step, see chart-blocks.js) */
+    .emaki-track [data-reveal-step="1"] {
+      animation-range: entry 7% entry 100%;
+    }
+
+    .emaki-track [data-reveal-step="2"] {
+      animation-range: entry 14% entry 100%;
+    }
+
+    .emaki-track [data-reveal-step="3"] {
+      animation-range: entry 21% entry 100%;
+    }
+
+    .emaki-track [data-reveal-step="4"] {
+      animation-range: entry 28% entry 100%;
+    }
+
+    .emaki-track [data-reveal-step="5"] {
+      animation-range: entry 35% entry 100%;
+    }
+
+    .emaki-track [data-reveal-step="6"] {
+      animation-range: entry 42% entry 100%;
+    }
+
+    .emaki-track [data-reveal-step="7"] {
+      animation-range: entry 49% entry 100%;
+    }
+
+    .emaki-track [data-reveal-step="8"] {
+      animation-range: entry 56% entry 100%;
+    }
+
+    .emaki-track [data-reveal-step="9"] {
+      animation-range: entry 63% entry 100%;
+    }
+
+    .emaki-track [data-reveal-step="10"] {
+      animation-range: entry 70% entry 100%;
+    }
+
+    .emaki-track [data-reveal-step="11"] {
+      animation-range: entry 77% entry 100%;
+    }
+
     .emaki-scene:not([data-transition='none']) > .emaki-layer {
       animation: emaki-drift linear both;
       animation-timeline: view(inline);
@@ -232,6 +277,50 @@
       opacity 0.6s ease-out,
       translate 0.6s ease-out,
       scale 0.6s ease-out;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="1"] {
+    transition-delay: 90ms;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="2"] {
+    transition-delay: 180ms;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="3"] {
+    transition-delay: 270ms;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="4"] {
+    transition-delay: 360ms;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="5"] {
+    transition-delay: 450ms;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="6"] {
+    transition-delay: 540ms;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="7"] {
+    transition-delay: 630ms;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="8"] {
+    transition-delay: 720ms;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="9"] {
+    transition-delay: 810ms;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="10"] {
+    transition-delay: 900ms;
+  }
+
+  .emaki-track.emaki-observe [data-reveal-step="11"] {
+    transition-delay: 990ms;
   }
 
   .emaki-track.emaki-observe [data-reveal]:not(.is-revealed) {
