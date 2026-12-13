@@ -11,12 +11,30 @@ const entry = () =>
 		fs.readdirSync(VIEWER).find((file) => /^viewer-[\w-]+\.js$/.test(file))
 	)
 
+/**
+ * Bytes every reader downloads before the page comes alive: the entry and every chunk it imports
+ * statically (directly or through other chunks). Chunks behind import() load only when needed.
+ */
+function eagerBytes(file, seen = new Set()) {
+	if (seen.has(file)) return 0
+	seen.add(file)
+	const code = fs.readFileSync(file, 'utf8')
+	const imports = [
+		...code.matchAll(/(?:^|[;}\s])import\s*(?:[\w${},*\s]+from\s*)?["']([^"']+)["']/g)
+	]
+	return imports.reduce(
+		(total, [, specifier]) => total + eagerBytes(path.resolve(path.dirname(file), specifier), seen),
+		fs.statSync(file).size
+	)
+}
+
 describe('prebuilt viewer', () => {
 	it('ships a client bundle and stylesheet', () => {
 		expect(fs.statSync(entry()).size).toBeGreaterThan(0)
 		expect(fs.statSync(path.join(VIEWER, 'viewer.css')).size).toBeGreaterThan(0)
-		// budget for what every static-site reader downloads (the review tools load separately)
-		expect(fs.statSync(entry()).size).toBeLessThan(140 * 1024)
+		// budget for what every static-site reader downloads before the page comes alive: the entry
+		// and the chunks it imports statically (review, chat, paging and the panels load on demand)
+		expect(eagerBytes(entry())).toBeLessThan(140 * 1024)
 	})
 
 	it('is a production build, whoever runs it (vitest sets NODE_ENV=test)', () => {

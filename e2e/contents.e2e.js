@@ -118,7 +118,10 @@ test.describe('contents in the paged layouts', () => {
 		await page.getByRole('button', { name: 'Contents' }).click()
 		const drawer = page.getByRole('dialog', { name: 'Contents' })
 
-		await drawer.getByRole('link', { name: 'The Ferry' }).click()
+		await drawer
+			.getByRole('navigation', { name: 'On this page' })
+			.getByRole('link', { name: 'The Ferry' })
+			.click()
 
 		await expect(drawer).toBeHidden()
 		await expect(page).toHaveURL(`${NOVEL_URL}/02-the-orchard/#the-ferry`)

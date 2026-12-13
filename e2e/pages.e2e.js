@@ -217,10 +217,18 @@ test.describe('links in paged layouts', () => {
 		await expect.poll(() => inView(page, '#the-ferry')).toBe(true)
 	})
 
+	/** The page outline, which the paged layouts show in the contents drawer. */
+	async function openOutline(page) {
+		await page.getByRole('button', { name: 'Contents' }).click()
+		return page
+			.getByRole('dialog', { name: 'Contents' })
+			.getByRole('navigation', { name: 'On this page' })
+	}
+
 	test('an outline link turns to its section, and Back returns', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 800 })
 		await page.goto(ORCHARD)
-		const outline = page.getByRole('navigation', { name: 'On this page' })
+		const outline = await openOutline(page)
 
 		await outline.getByRole('link', { name: 'Evening' }).click()
 		await expect.poll(() => inView(page, '#evening')).toBe(true)
@@ -243,15 +251,20 @@ test.describe('links in paged layouts', () => {
 	test('the outline marks the section on the page being read', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 800 })
 		await page.goto(ORCHARD)
-		const outline = page.getByRole('navigation', { name: 'On this page' })
 		const [, , count] = await pages(page)
 
 		for (let turn = 1; turn < count; turn++) await page.keyboard.press('ArrowRight')
+		await expect.poll(async () => (await pages(page))[1]).toBe(count)
+		let outline = await openOutline(page)
 		await expect(outline.getByRole('link', { name: 'The Ferry' })).toHaveAttribute(
 			'aria-current',
 			'location'
 		)
+		await page.keyboard.press('Escape')
+
 		for (let turn = 1; turn < count; turn++) await page.keyboard.press('ArrowLeft')
+		await expect.poll(async () => (await pages(page))[0]).toBe(1)
+		outline = await openOutline(page)
 		await expect(outline.getByRole('link', { name: 'Morning' })).toHaveAttribute(
 			'aria-current',
 			'location'
