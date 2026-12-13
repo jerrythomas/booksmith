@@ -63,6 +63,7 @@
     "README.md",
     "LICENSE",
     "src/**/*.js",
+    "src/assets/emaki.schema.json",
     "src/assets/viewer/**"
   ],
   "dependencies": {

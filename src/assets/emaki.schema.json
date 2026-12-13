@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jerrythomas/booksmith/blob/develop/src/assets/emaki.schema.json",
+  "title": "Booksmith emaki story",
+  "description": "A horizontal picture-scroll story: scenes in order, each with art, text, layers, a chart and choices. Named by a page's front matter (emaki: story.json).",
+  "type": "object",
+  "required": ["scenes"],
+  "properties": {
+    "scenes": { "type": "array", "items": { "$ref": "#/$defs/scene" } }
+  },
+  "$defs": {
+    "scene": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][\\w-]*$",
+          "description": "Unique; the URL hash and link target (#id)."
+        },
+        "title": { "type": "string" },
+        "bg": { "type": "string", "description": "Book-relative SVG or image behind the scene." },
+        "bgAlt": {
+          "type": "string",
+          "pattern": "^[^\"]*$",
+          "description": "Accessible name of the background; decorative when absent."
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10,
+          "description": "Multiples of the screen width."
+        },
+        "transition": { "enum": ["fade", "parallax", "none"] },
+        "text": { "type": "string", "description": "Markdown." },
+        "chart": { "$ref": "#/$defs/chart" },
+        "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" } },
+        "choices": {
+          "type": "object",
+          "required": ["options"],
+          "properties": {
+            "prompt": { "type": "string" },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["label", "to"],
+                "properties": {
+                  "label": { "type": "string" },
+                  "to": { "type": "string", "description": "Id of a scene of this story." }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "depth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Parallax strength."
+        },
+        "image": { "type": "string" },
+        "alt": { "type": "string" },
+        "text": { "type": "string", "description": "Markdown." },
+        "chart": { "$ref": "#/$defs/chart" }
+      },
+      "anyOf": [{ "required": ["image"] }, { "required": ["text"] }, { "required": ["chart"] }]
+    },
+    "chart": {
+      "type": "object",
+      "description": "A Booksmith chart spec: Rokkit PlotSpec fields (x, y, color, fill, geoms, …) plus caption, width, height and data (rows, or a CSV / JSON file of the book)."
+    }
+  }
+}

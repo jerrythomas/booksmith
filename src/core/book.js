@@ -183,6 +183,9 @@ const BROKEN_LINK_MESSAGES = {
 	'figure-not-found': 'which is not a figure or table in the book'
 }
 
+/** Render warnings validate reports: charts and JSON stories (not, say, a missing Mermaid CLI). */
+const REPORTED_SOURCES = new Set(['chart', 'story'])
+
 /**
  * Renders every page to find links and images that point nowhere, and charts that cannot be
  * drawn. Mermaid diagrams are not rendered; only references to them are checked.
@@ -202,7 +205,7 @@ function brokenLinkWarnings(book) {
 			message: `${item.file} links to ${href}, ${BROKEN_LINK_MESSAGES[reason]}`
 		}))
 		// charts that cannot be drawn; Mermaid is not run here, so its warnings would only mislead
-		return [...links, ...warnings.filter((warning) => warning.source === 'chart')]
+		return [...links, ...warnings.filter((warning) => REPORTED_SOURCES.has(warning.source))]
 	})
 }
 
