@@ -3,7 +3,6 @@
 	import Outline from './Outline.svelte'
 	import Breadcrumb from './Breadcrumb.svelte'
 	import Pager from './Pager.svelte'
-	import Search from './Search.svelte'
 	import Minimap from './Minimap.svelte'
 	import { zoomableDiagrams, diagramFor } from './diagrams.js'
 	import { trackSections } from './sections.js'
@@ -30,6 +29,12 @@
 	} = $props()
 
 	let searchOpen = $state(false)
+	// search (and its index library) is loaded the first time it is opened
+	let searchLoaded = $state(false)
+	function openSearch() {
+		searchLoaded = true
+		searchOpen = true
+	}
 	// reading settings: the panel is loaded the first time it is opened
 	let readingOpen = $state(false)
 	let readingLoaded = $state(false)
@@ -136,14 +141,14 @@
 				shortcut: 'mod+k',
 				global: true,
 				group: 'navigation',
-				run: () => (searchOpen = true)
+				run: openSearch
 			},
 			{
 				id: 'search.open-slash',
 				label: 'Search the book',
 				shortcut: '/',
 				group: 'navigation',
-				run: () => (searchOpen = true)
+				run: openSearch
 			}
 		])
 	)
@@ -166,7 +171,7 @@
 		<div class="flex items-center gap-2 shrink-0">
 			<button
 				type="button"
-				onclick={() => (searchOpen = true)}
+				onclick={openSearch}
 				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Search</button
 			>
 			{#if live}
@@ -259,7 +264,11 @@
 
 <svelte:body use:themable={{ theme: vibe }} />
 
-<Search bind:open={searchOpen} />
+{#if searchLoaded}
+	{#await import('./Search.svelte') then { default: Search }}
+		<Search bind:open={searchOpen} />
+	{/await}
+{/if}
 {#if lightbox}
 	{#await import('./Lightbox.svelte') then { default: Lightbox }}
 		<Lightbox bind:diagram onannotate={review ? annotateDiagram : null} />
