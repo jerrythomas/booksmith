@@ -398,6 +398,18 @@ describe('EPUB export', () => {
 			expect(pages.join('')).not.toMatch(/<script/i)
 		})
 
+		it('splits a JSON story into scene pages too', async () => {
+			const zip = await readEpub(
+				await exportEpub(
+					await loadBook(path.join('spec', 'fixtures', 'emaki-json')),
+					path.join(tmp, 'json-story.epub')
+				)
+			)
+
+			expect(zip.file('README--river.xhtml')).not.toBeNull()
+			expect(zip.file('_booksmith/emaki.css')).not.toBeNull()
+		})
+
 		it('is left out of books without a story', async () => {
 			const zip = await readEpub(
 				await exportEpub(await loadBook(MINIMAL), path.join(tmp, 'still.epub'))

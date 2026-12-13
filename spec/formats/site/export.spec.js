@@ -307,6 +307,18 @@ describe('static site export', () => {
 			expect(css).toMatch(/\.emaki-scene\s*\{[^}]*calc\(var\(--width,\s*1\)\s*\*\s*100cqw\)/)
 		})
 
+		it('lay out a JSON story the same way', async () => {
+			const out = path.join(tmp, 'json')
+			await exportBook(await loadBook(path.join('spec', 'fixtures', 'emaki-json')), out, {
+				format: 'site'
+			})
+			const doc = new JSDOM(fs.readFileSync(path.join(out, 'index.html'), 'utf8')).window.document
+			const data = JSON.parse(doc.getElementById('booksmith-data').textContent)
+
+			expect(doc.querySelector('[data-booksmith-shell]').dataset.layout).toBe('emaki')
+			expect(data.scenes.map((scene) => scene.id)).toEqual(['dawn', 'river', 'castle'])
+		})
+
 		it('leave ordinary pages in the three-column layout', () => {
 			expect(page('index.html').querySelector('[data-booksmith-shell]').dataset.layout).toBe(
 				undefined
