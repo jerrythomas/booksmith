@@ -95,9 +95,21 @@ describe('pages carry the pre-paint inputs', () => {
 		})
 	})
 
-	it('ship the pre-paint script in theme.js', () => {
+	it('ship the pre-paint script in theme.js, which runs without errors', () => {
 		const theme = fs.readFileSync(path.resolve('src', 'assets', 'viewer', 'theme.js'), 'utf8')
+		const errors = []
+		const dom = new JSDOM(`<!doctype html><html><head><script>${theme}</script></head></html>`, {
+			url: 'http://localhost/',
+			runScripts: 'dangerously',
+			beforeParse(window) {
+				window.localStorage.setItem(READING_KEY, JSON.stringify({ theme: 'sepia' }))
+				window.matchMedia = () => ({ matches: false, addEventListener() {} })
+				window.addEventListener('error', (event) => errors.push(event.message))
+			}
+		})
 
 		expect(theme).toContain(prepaintScript())
+		expect(errors).toEqual([])
+		expect(dom.window.document.documentElement.dataset.skin).toBe('sepia')
 	})
 })
