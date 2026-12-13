@@ -116,6 +116,18 @@ function handlers(story) {
 }
 
 /**
+ * Shows the scene the URL names, or the first one. The browser's own jump to a linked scene also
+ * scrolled the page; the track is enough.
+ *
+ * @param {Object} story - Story state
+ * @param {HTMLElement} [linked] - Scene named by the hash
+ */
+function openAt(story, linked) {
+	show(story, linked ?? story.scenes[0], false)
+	if (linked) window.scrollTo({ top: 0, behavior: 'instant' })
+}
+
+/**
  * Reveals marked art (`data-reveal`) as it comes into view, where the browser cannot drive the
  * reveal from the scroll position itself (see emaki.css). Not started for reduced motion, so
  * nothing is ever hidden then.
@@ -164,10 +176,7 @@ export function startEmaki(track, { onScene = () => {} } = {}) {
 		target.addEventListener(type, listener, { passive: type === 'scroll' })
 	)
 
-	const linked = byId(story, hashId())
-	show(story, linked ?? scenes[0], false)
-	// the browser's own jump to the linked scene also scrolled the page; the track is enough
-	if (linked) window.scrollTo({ top: 0, behavior: 'instant' })
+	openAt(story, byId(story, hashId()))
 	const stopReveals = revealFallback(track)
 
 	return () => {
