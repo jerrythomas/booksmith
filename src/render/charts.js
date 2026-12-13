@@ -10,7 +10,7 @@
 import fs from 'fs'
 import vm from 'vm'
 import { fileURLToPath } from 'url'
-import { JSDOM } from 'jsdom'
+import { JSDOM, VirtualConsole } from 'jsdom'
 import { svgElement } from './images.js'
 
 const BUNDLE = fileURLToPath(new URL('../assets/viewer/chart.js', import.meta.url))
@@ -47,7 +47,9 @@ function chartWindow() {
 	if (sandbox) return sandbox
 	const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
 		runScripts: 'outside-only',
-		pretendToBeVisual: true
+		pretendToBeVisual: true,
+		// the chart library's advice (missing radar axes and the like) is not the build's output
+		virtualConsole: new VirtualConsole()
 	})
 	const { window } = dom
 	window.ResizeObserver = class {
