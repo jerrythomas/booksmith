@@ -65,7 +65,7 @@ function prefixReferences(svg, prefix) {
  * @param {string} prefix - Id prefix unique to this SVG on the page
  * @returns {Object|undefined} - hast element, or undefined if there is no <svg> root
  */
-function svgElement(markup, label, prefix) {
+export function svgElement(markup, label, prefix) {
 	const root = fromHtml(markup.replace(XML_PROLOGUE, ''), { fragment: true })
 	const svg = root.children.find((node) => node.type === 'element' && node.tagName === 'svg')
 	if (!svg) return undefined
