@@ -1,0 +1,28 @@
+{
+  "scenes": [
+    {
+      "id": "dawn",
+      "bg": "art/dawn.svg",
+      "transition": "fade",
+      "text": "## Dawn\n\nThe keeper lights the last lantern as the sky turns pale.",
+      "layers": [{ "x": 0.7, "y": 0.15, "depth": 0.6, "image": "art/heron.svg", "alt": "A heron" }],
+      "choices": {
+        "prompt": "Where now?",
+        "options": [
+          { "label": "Cross the bridge", "to": "castle" },
+          { "label": "river", "to": "river" }
+        ]
+      }
+    },
+    {
+      "id": "river",
+      "bg": "art/river.svg",
+      "width": 2,
+      "text": "## River\n\nThe path follows the river for a long while."
+    },
+    {
+      "id": "castle",
+      "text": "## Castle\n\nAt the gate, the lantern finally goes out."
+    }
+  ]
+}
