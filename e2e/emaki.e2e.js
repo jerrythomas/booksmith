@@ -173,3 +173,31 @@ test.describe('emaki story motion', () => {
 		await expect(page.locator(RIVER_REVEAL)).toHaveClass(/is-revealed/)
 	})
 })
+
+test.describe('emaki story choices', () => {
+	test.beforeEach(async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 720 })
+		await page.goto(`${STORY_URL}/`)
+		await expect(page).toHaveURL(/#dawn$/)
+	})
+
+	test('choosing a path moves the track to its scene', async ({ page }) => {
+		await page.getByRole('link', { name: 'Cross the bridge' }).click()
+
+		await expectCurrent(page, 'castle')
+	})
+
+	test('a choice can be made from the keyboard alone', async ({ page }) => {
+		const choice = page.getByRole('link', { name: 'Cross the bridge' })
+		await choice.focus()
+		await page.keyboard.press('Enter')
+
+		await expectCurrent(page, 'castle')
+	})
+
+	test('a [[scene]] link jumps along the scroll', async ({ page }) => {
+		await page.locator('#dawn .emaki-choice').getByRole('link', { name: 'river' }).click()
+
+		await expectCurrent(page, 'river')
+	})
+})

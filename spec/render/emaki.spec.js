@@ -121,6 +121,17 @@ describe('emaki pages', () => {
 		expect(result.brokenLinks).toEqual([])
 	})
 
+	it('report a choice that leads to no scene as a broken link', () => {
+		const book = storyBook({
+			content: ':::scene{#a}\n:::choice\n- [Lost](#nowhere)\n- [[gone]]\n:::\n:::'
+		})
+
+		expect(render('story', 'site', book).brokenLinks).toEqual([
+			{ from: 'story', href: '#nowhere', reason: 'fragment-not-found' },
+			{ from: 'story', href: '#gone', reason: 'fragment-not-found' }
+		])
+	})
+
 	it('put other directives back as the text they were written as', () => {
 		expect(dom(render('story').html).getElementById('river').textContent).toContain(
 			'at 10:30, see :smile here.'
