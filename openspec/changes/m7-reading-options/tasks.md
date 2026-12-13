@@ -5,7 +5,7 @@
 - [x] 3 Spec + impl sepia Rokkit skin, light/sepia/dark switching, contrast check in all three themes
 - [x] 4 Spec + impl reading panel (`viewer/Reading.svelte`, Rokkit Toggles) replacing the Dark mode button; keyboard and screen-reader accessible
 - [x] 5 Spec + impl readable text: size, measure, face variables; heading colour; figures not split
-- [ ] 6 Spec + impl paged layouts (`viewer/pages.js`): one page and spread, keys, edge clicks, buttons, indicator, chapter boundaries, resize, reduced motion
+- [x] 6 Spec + impl paged layouts (`viewer/pages.js`): one page and spread, keys, edge clicks, buttons, indicator, chapter boundaries, resize, reduced motion
 - [ ] 7 Spec + impl deep links, search results and outline in paged layouts
 - [ ] 8 Spec + impl contents: wrapping, current page marked and scrolled into view, drawer in paged layouts
 - [ ] 9 Docs (README, CHANGELOG) and success measure recorded (first-frame screenshot, keyboard walk, contrast, reduced motion)

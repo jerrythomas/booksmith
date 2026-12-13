@@ -69,3 +69,46 @@ article.booksmith-book:not(.emaki-track) {
 .booksmith-book :is(figure, img, svg, table, pre, blockquote) {
   break-inside: avoid;
 }
+
+/* --- paged layouts (pages.js): the article in columns inside a clipped viewport --- */
+
+.pages-viewport.is-paged {
+  margin-inline: auto;
+  overflow: hidden;
+  height: var(--page-height);
+}
+
+.pages-viewport.is-paged > article.booksmith-book {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin-top: 0;
+  column-count: var(--page-columns);
+  column-gap: var(--page-gap);
+  column-fill: auto;
+}
+
+.pages-viewport.is-paged > article :is(img, svg, video) {
+  max-height: calc(var(--page-height) - 2rem);
+  width: auto;
+}
+
+.page-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  color: var(--ink-mute);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-controls button {
+  min-width: 2.5rem;
+  padding: 0.125rem 0.75rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.375rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}

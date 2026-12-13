@@ -41,6 +41,14 @@
 	// the entry bundle
 	let lightbox = $state(false)
 	let article = $state()
+	let viewport = $state()
+	// the reading layout (`data-layout` on <html>, set before paint and by the reading panel),
+	// followed live; the one-page and two-page layouts page the article (pages.js, loaded when
+	// first needed, with its controls in Pages.svelte). Emaki pages keep their own horizontal track.
+	let layoutSetting = $state(null)
+	const paged = $derived(
+		mounted && !emaki && (layoutSetting === 'page' || layoutSetting === 'spread')
+	)
 	// a page whose content has no h1 (an imported chapter titled by an image, say) shows its title
 	// as the heading, above the article so annotation offsets into the article's text stay put
 	const untitled = $derived(!headings.some((heading) => heading.depth === 1))
@@ -53,6 +61,14 @@
 	onMount(() => trackSections((id) => (activeSection = id)))
 	onMount(() => (mounted = true))
 	onMount(() => zoomableDiagrams(article))
+	onMount(() => {
+		const root = document.documentElement
+		const read = () => (layoutSetting = root.dataset.layout ?? 'scroll')
+		read()
+		const observer = new MutationObserver(read)
+		observer.observe(root, { attributes: true, attributeFilter: ['data-layout'] })
+		return () => observer.disconnect()
+	})
 	// story navigation: loaded only on emaki pages, so other pages never download it
 	onMount(() => {
 		if (!emaki) return undefined
@@ -200,19 +216,28 @@
 			{/if}
 			<!-- diagrams in the article are made focusable after hydration (see diagrams.js); the
 			     book's own stylesheets are confined to booksmith-book (src/formats/site/styles.js) -->
-			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-			<article
-				bind:this={article}
-				class={['booksmith-book prose max-w-none mt-4', emaki && 'emaki-track']}
-				onclick={openDiagram}
-				onkeydown={openDiagram}
-			>
-				{@html html}
-			</article>
+			<div class="pages-viewport" bind:this={viewport}>
+				<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+				<article
+					bind:this={article}
+					class={['booksmith-book prose max-w-none mt-4', emaki && 'emaki-track']}
+					onclick={openDiagram}
+					onkeydown={openDiagram}
+				>
+					{@html html}
+				</article>
+			</div>
+			{#if paged}
+				{#await import('./Pages.svelte') then { default: Pages }}
+					<Pages {viewport} {article} spread={layoutSetting === 'spread'} {prev} {next} />
+				{/await}
+			{/if}
 			{#if emaki}
 				<Minimap {scenes} current={currentScene} />
 			{/if}
-			<Pager {prev} {next} />
+			{#if !paged}
+				<Pager {prev} {next} />
+			{/if}
 		</main>
 		{#if !emaki}
 			<aside class="layout-outline" data-chrome>
