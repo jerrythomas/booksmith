@@ -1,0 +1,70 @@
+{
+  "scenes": [
+    {
+      "id": "morning",
+      "bg": "art/harbour.svg",
+      "transition": "fade",
+      "text": "# A Year at the Port of Calder\n\nA data story, told as one long scroll. Every chart is drawn from `data/monthly.csv` and builds up as its scene arrives."
+    },
+    {
+      "id": "ships",
+      "width": 1.5,
+      "text": "## Ships\n\nShips came in steadily all year, busiest in March and May.",
+      "chart": {
+        "caption": "Ships calling each month",
+        "data": "data/monthly.csv",
+        "x": "month",
+        "y": "ships",
+        "geoms": [{ "type": "bar" }]
+      }
+    },
+    {
+      "id": "cargo",
+      "bg": "art/quay.svg",
+      "text": "## Cargo\n\nThe cranes moved more every month.",
+      "layers": [
+        {
+          "x": 0.45,
+          "y": 0.1,
+          "chart": {
+            "caption": "Tonnes handled",
+            "data": "data/monthly.csv",
+            "x": "month",
+            "y": "tonnes",
+            "width": 420,
+            "height": 260,
+            "geoms": [{ "type": "line" }, { "type": "point" }]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mix",
+      "text": "## What came in\n\nContainers were almost half of it.",
+      "chart": {
+        "caption": "Cargo mix, share of tonnes",
+        "fill": "cargo",
+        "data": [
+          { "cargo": "Containers", "share": 46 },
+          { "cargo": "Bulk", "share": 28 },
+          { "cargo": "Fuel", "share": 16 },
+          { "cargo": "Other", "share": 10 }
+        ],
+        "geoms": [{ "type": "arc", "props": { "theta": "share" } }]
+      }
+    },
+    {
+      "id": "dusk",
+      "bg": "art/dusk.svg",
+      "transition": "fade",
+      "text": "## Next year\n\nA second crane for the east pier, and a rail spur to the north quay.",
+      "choices": {
+        "prompt": "Read it again?",
+        "options": [
+          { "label": "From the start", "to": "morning" },
+          { "label": "The ships", "to": "ships" }
+        ]
+      }
+    }
+  ]
+}
