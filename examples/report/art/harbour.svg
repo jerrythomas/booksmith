@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
+  <title>Map of the Port of Calder</title>
+  <rect width="400" height="240" fill="#dfeaf0"/>
+  <path d="M0 150 C80 130 140 170 220 150 S340 120 400 140 V240 H0 Z" fill="#b9c9a8"/>
+  <rect x="60" y="120" width="70" height="14" fill="#8c6f56"/>
+  <rect x="170" y="128" width="90" height="14" fill="#8c6f56"/>
+  <rect x="290" y="112" width="60" height="14" fill="#8c6f56"/>
+  <text x="95" y="112" font-size="12" text-anchor="middle" fill="#2f3b45">North quay</text>
+  <text x="215" y="120" font-size="12" text-anchor="middle" fill="#2f3b45">Deep berth</text>
+  <text x="320" y="104" font-size="12" text-anchor="middle" fill="#2f3b45">East pier</text>
+</svg>
