@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { JSDOM } from 'jsdom'
 import { createRenderer } from '../../src/render/pipeline.js'
+import { parseCsv } from '../../src/render/chart-blocks.js'
 
 const CSV = 'month,sales,region\nJan,120,"North, upper"\nFeb,150,South\nMar,90,South\n'
 const JSON_ROWS = JSON.stringify([
@@ -142,6 +143,15 @@ describe('validating a book with charts', () => {
 
 		expect(messages).toEqual([
 			expect.stringMatching(/^q1\.md: a chart could not be drawn: its JSON/)
+		])
+	})
+})
+
+describe('CSV data', () => {
+	it('types numbers, but keeps codes with leading zeros (hours, ids) as text', () => {
+		expect(parseCsv('hour,count,share,zero\n06,6,0.5,0\n18,12,.25,0\n')).toEqual([
+			{ hour: '06', count: 6, share: 0.5, zero: 0 },
+			{ hour: 18, count: 12, share: 0.25, zero: 0 }
 		])
 	})
 })

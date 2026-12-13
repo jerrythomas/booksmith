@@ -64,6 +64,22 @@ describe('chart renderer', () => {
 		expect(svg.properties.viewBox).toBe('0 0 640 400')
 	})
 
+	it('draws a pie as one slice per row, without axes or grid', () => {
+		const mix = [
+			{ cargo: 'Containers', share: 46 },
+			{ cargo: 'Bulk', share: 28 },
+			{ cargo: 'Fuel', share: 26 }
+		]
+		const svg = renderChart({
+			spec: { fill: 'cargo', geoms: [{ type: 'arc', props: { theta: 'share' } }] },
+			data: mix
+		})
+		const slices = selectAll('path', svg).filter((path) => (path.properties.d ?? '').includes('A'))
+
+		expect(slices).toHaveLength(3)
+		expect(selectAll('line', svg)).toHaveLength(0)
+	})
+
 	it('draws a line chart as a path', () => {
 		const svg = renderChart({ spec: { ...BAR, geoms: [{ type: 'line' }] }, data: SALES })
 
