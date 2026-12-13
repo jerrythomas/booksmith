@@ -20,11 +20,13 @@ const hashId = () => decodeURIComponent(location.hash.slice(1))
  *
  * @param {HTMLElement} track - Track
  * @param {HTMLElement} scene - Scene
- * @returns {number} - scrollLeft
+ * @returns {number} - scrollLeft, within the track's scroll range
  */
 function sceneLeft(track, scene) {
 	const spare = track.clientWidth - scene.offsetWidth
-	return spare < 0 ? scene.offsetLeft : scene.offsetLeft - spare / 2
+	const left = spare < 0 ? scene.offsetLeft : scene.offsetLeft - spare / 2
+	// where the track can actually stop, so a glide's end can be recognised
+	return Math.min(Math.max(0, left), track.scrollWidth - track.clientWidth)
 }
 
 /** The scene under the middle of the track. */
@@ -54,6 +56,7 @@ function show(story, scene, smooth = true) {
 	const moving = Math.abs(story.track.scrollLeft - left) > 1
 	// while a glide is under way, the scenes it passes are not "current"
 	story.gliding = smooth && moving && !reducedMotion()
+	story.target = left
 	story.track.scrollTo({ left, behavior: story.gliding ? 'smooth' : 'instant' })
 	mark(story, scene.id)
 }
@@ -92,9 +95,14 @@ function handlers(story) {
 		track: {
 			scroll: () => story.gliding || settle(),
 			scrollend: () => {
+				// a glide that a new step interrupted can end after the new one has started; only
+				// the end of the glide under way (or of the reader's own scrolling) settles
+				if (story.gliding && Math.abs(story.track.scrollLeft - story.target) > 2) return
 				story.gliding = false
 				settle()
 			},
+			// the reader taking over (dragging, touching) ends a glide
+			pointerdown: () => (story.gliding = false),
 			wheel: (event) => onWheel(story, event)
 		},
 		window: {
@@ -166,7 +174,7 @@ function revealFallback(track) {
 export function startEmaki(track, { onScene = () => {} } = {}) {
 	const scenes = [...track.querySelectorAll(':scope > .emaki-scene')]
 	if (scenes.length === 0) return () => {}
-	const story = { track, scenes, onScene, current: null, gliding: false }
+	const story = { track, scenes, onScene, current: null, gliding: false, target: 0 }
 	const targets = { track, window, document }
 	const listeners = Object.entries(handlers(story)).flatMap(([target, events]) =>
 		Object.entries(events).map(([type, listener]) => [targets[target], type, listener])
