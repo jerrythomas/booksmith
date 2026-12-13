@@ -83,18 +83,22 @@ function csvRows(text) {
 }
 
 /**
- * Rows of objects from CSV with a header line; numeric fields become numbers.
+ * Rows of objects from CSV with a header line; numeric columns become numbers.
  *
  * @param {string} text - CSV
  * @returns {Array<Object>} - Rows
  */
 export function parseCsv(text) {
 	const [header = [], ...rows] = csvRows(text)
+	// a column is numeric only when every value in it is a number: one code or label keeps it text
+	const numeric = header.map((_, index) =>
+		rows.every((row) => NUMBER.test((row[index] ?? '').trim()))
+	)
 	return rows.map((row) =>
 		Object.fromEntries(
 			header.map((name, index) => {
 				const value = row[index] ?? ''
-				return [name, NUMBER.test(value.trim()) ? Number(value) : value]
+				return [name, numeric[index] ? Number(value) : value]
 			})
 		)
 	)
