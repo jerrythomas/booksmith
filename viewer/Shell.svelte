@@ -29,11 +29,19 @@
 	} = $props()
 
 	let searchOpen = $state(false)
-	// search (and its index library) is loaded the first time it is opened
-	let searchLoaded = $state(false)
+	// search (and its index library) stays out of the entry bundle: it is fetched and mounted,
+	// closed, once the page is idle, so opening it is as immediate as before; opened earlier, it
+	// mounts open
+	let Search = $state(null)
+	const loadSearch = () =>
+		import('./Search.svelte').then((module) => (Search = module.default))
+	onMount(() => {
+		const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 200))
+		idle(loadSearch)
+	})
 	function openSearch() {
-		searchLoaded = true
 		searchOpen = true
+		if (!Search) loadSearch()
 	}
 	// reading settings: the panel is loaded the first time it is opened
 	let readingOpen = $state(false)
@@ -264,10 +272,8 @@
 
 <svelte:body use:themable={{ theme: vibe }} />
 
-{#if searchLoaded}
-	{#await import('./Search.svelte') then { default: Search }}
-		<Search bind:open={searchOpen} />
-	{/await}
+{#if Search}
+	<Search bind:open={searchOpen} />
 {/if}
 {#if lightbox}
 	{#await import('./Lightbox.svelte') then { default: Lightbox }}
