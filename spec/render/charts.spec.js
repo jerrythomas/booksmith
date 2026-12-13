@@ -80,6 +80,45 @@ describe('chart renderer', () => {
 		expect(selectAll('line', svg)).toHaveLength(0)
 	})
 
+	it('draws a radar on its own spokes, without cartesian axes', () => {
+		const scores = ['Depth', 'Cranes', 'Rail'].map((axis, i) => ({ axis, score: i + 2, port: 'A' }))
+		const svg = renderChart({
+			spec: {
+				x: 'axis',
+				y: 'score',
+				color: 'port',
+				geoms: [{ type: 'radar', options: { axes: ['Depth', 'Cranes', 'Rail'] } }]
+			},
+			data: scores
+		})
+		const labels = selectAll('text', svg).map((node) => node.children[0]?.value)
+
+		expect(labels.filter((label) => label === 'Depth')).toHaveLength(1)
+	})
+
+	it('composes small multiples into one SVG, a titled panel per value', () => {
+		const rows = ['North', 'South', 'East'].flatMap((quay) =>
+			['Jan', 'Feb'].map((month, i) => ({ quay, month, ships: i + 1 }))
+		)
+		const svg = renderChart({
+			spec: { x: 'month', y: 'ships', facet: { by: 'quay', cols: 3 }, geoms: [{ type: 'bar' }] },
+			data: rows,
+			width: 600,
+			height: 240
+		})
+		const panels = svg.children.filter((child) => child.tagName === 'svg')
+		const titles = svg.children
+			.filter((child) => child.tagName === 'text')
+			.map((node) => node.children[0]?.value)
+
+		expect(panels).toHaveLength(3)
+		expect(titles).toEqual(['North', 'South', 'East'])
+		expect(panels.map((panel) => panel.properties.x)).toEqual([0, 200, 400])
+		expect(
+			selectAll('rect', svg).filter((rect) => Number(rect.properties.height) > 0)
+		).toHaveLength(6)
+	})
+
 	it('draws a line chart as a path', () => {
 		const svg = renderChart({ spec: { ...BAR, geoms: [{ type: 'line' }] }, data: SALES })
 
