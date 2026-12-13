@@ -34,11 +34,9 @@
 	let activeSection = $state(null)
 	let mounted = $state(false)
 	let diagram = $state(null)
-	// the lightbox is loaded the first time a diagram is opened, keeping it out of the entry bundle
+	// the lightbox is loaded the first time a diagram is opened (openDiagram), keeping it out of
+	// the entry bundle
 	let lightbox = $state(false)
-	$effect(() => {
-		if (diagram) lightbox = true
-	})
 	let article = $state()
 	// the server cannot know the reader's theme (the pre-paint theme.js applies it), so the
 	// toggle's state is only claimed once running in the browser
@@ -110,6 +108,7 @@
 		const found = diagramFor(event.target)
 		if (!found) return
 		event.preventDefault()
+		lightbox = true
 		diagram = found
 	}
 
