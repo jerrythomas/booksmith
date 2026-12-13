@@ -52,6 +52,23 @@ describe('the sample report (examples/report)', () => {
 		])
 	})
 
+	it('draws visible marks in every chart (no empty plots)', () => {
+		const visible = (svg) =>
+			[...svg.querySelectorAll('rect, path, circle')].some((mark) => {
+				if (mark.tagName === 'rect')
+					return Number(mark.getAttribute('width')) > 0 && Number(mark.getAttribute('height')) > 0
+				if (mark.tagName === 'circle') return Number(mark.getAttribute('r')) > 0
+				return (mark.getAttribute('d') ?? '').length > 10
+			})
+		const empty = ['01-traffic', '02-operations', '03-outlook'].flatMap((file) =>
+			[...page(file).querySelectorAll('figure.chart')]
+				.filter((figure) => !visible(figure.querySelector('svg')))
+				.map((figure) => figure.id)
+		)
+
+		expect(empty).toEqual([])
+	})
+
 	it('links every reference to its figure or table, across chapters', () => {
 		const links = [...page('03-outlook').querySelectorAll('article p a')].map((a) => [
 			a.textContent,

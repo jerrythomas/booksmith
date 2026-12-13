@@ -1,26 +1,26 @@
 day,hour,arrivals
-Mon,06,0
-Mon,09,5
-Mon,12,1
-Mon,15,6
-Mon,18,2
-Tue,06,3
-Tue,09,8
-Tue,12,4
-Tue,15,0
-Tue,18,5
-Wed,06,6
-Wed,09,2
-Wed,12,7
-Wed,15,3
-Wed,18,8
-Thu,06,0
-Thu,09,5
-Thu,12,1
-Thu,15,6
-Thu,18,2
-Fri,06,3
-Fri,09,8
-Fri,12,4
-Fri,15,0
-Fri,18,5
+Mon,6 am,0
+Mon,9 am,5
+Mon,noon,1
+Mon,3 pm,6
+Mon,6 pm,2
+Tue,6 am,3
+Tue,9 am,8
+Tue,noon,4
+Tue,3 pm,0
+Tue,6 pm,5
+Wed,6 am,6
+Wed,9 am,2
+Wed,noon,7
+Wed,3 pm,3
+Wed,6 pm,8
+Thu,6 am,0
+Thu,9 am,5
+Thu,noon,1
+Thu,3 pm,6
+Thu,6 pm,2
+Fri,6 am,3
+Fri,9 am,8
+Fri,noon,4
+Fri,3 pm,0
+Fri,6 pm,5
