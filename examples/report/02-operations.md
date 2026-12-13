@@ -24,8 +24,8 @@ cargo (@fig:mix).
 ```
 
 ```chart {#fig:mix}
-{ "caption": "Cargo mix, share of tonnes", "theta": "share", "color": "cargo",
+{ "caption": "Cargo mix, share of tonnes", "fill": "cargo",
   "data": [{ "cargo": "Containers", "share": 46 }, { "cargo": "Bulk", "share": 28 },
            { "cargo": "Fuel", "share": 16 }, { "cargo": "Other", "share": 10 }],
-  "geoms": [{ "type": "arc" }] }
+  "geoms": [{ "type": "arc", "props": { "theta": "share" } }] }
 ```
