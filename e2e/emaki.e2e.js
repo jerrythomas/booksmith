@@ -7,7 +7,7 @@ const track = (page) => page.locator('article.emaki-track')
  * How far a scene is from where stepping puts it, in pixels: centred in the track, or, when it
  * is wider than the track, its start at the track's left edge.
  */
-async function offCentre(page, id) {
+function offCentre(page, id) {
 	return page.evaluate((sceneId) => {
 		const scene = document.getElementById(sceneId).getBoundingClientRect()
 		const box = document.querySelector('article.emaki-track').getBoundingClientRect()
