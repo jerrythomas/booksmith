@@ -7,5 +7,5 @@
 - [x] 5 Spec + impl readable text: size, measure, face variables; heading colour; figures not split
 - [x] 6 Spec + impl paged layouts (`viewer/pages.js`): one page and spread, keys, edge clicks, buttons, indicator, chapter boundaries, resize, reduced motion
 - [x] 7 Spec + impl deep links, search results and outline in paged layouts
-- [ ] 8 Spec + impl contents: wrapping, current page marked and scrolled into view, drawer in paged layouts
+- [x] 8 Spec + impl contents: wrapping, current page marked and scrolled into view, drawer in paged layouts
 - [ ] 9 Docs (README, CHANGELOG) and success measure recorded (first-frame screenshot, keyboard walk, contrast, reduced motion)

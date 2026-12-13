@@ -47,6 +47,9 @@
 	let readingOpen = $state(false)
 	let readingLoaded = $state(false)
 	let readingButton = $state()
+	// contents drawer (paged layouts only): loaded the first time it is opened
+	let contentsOpen = $state(false)
+	let contentsButton = $state()
 	let activeSection = $state(null)
 	let mounted = $state(false)
 	let diagram = $state(null)
@@ -166,6 +169,7 @@
 	class="min-h-screen bg-paper text-ink"
 	data-booksmith-shell
 	data-layout={emaki ? 'emaki' : undefined}
+	data-paged={paged || undefined}
 	style:--booksmith-header="{headerHeight}px"
 	use:shortcuts={commands}
 >
@@ -177,6 +181,15 @@
 	>
 		<a href={site.home} class="font-heading text-lg min-w-0 truncate">{site.title}</a>
 		<div class="flex items-center gap-2 shrink-0">
+			{#if paged}
+				<button
+					type="button"
+					bind:this={contentsButton}
+					aria-haspopup="dialog"
+					onclick={() => (contentsOpen = true)}
+					class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Contents</button
+				>
+			{/if}
 			<button
 				type="button"
 				onclick={openSearch}
@@ -274,6 +287,20 @@
 
 {#if Search}
 	<Search bind:open={searchOpen} />
+{/if}
+{#if contentsOpen}
+	{#await import('./ContentsDrawer.svelte') then { default: ContentsDrawer }}
+		<ContentsDrawer
+			{Toc}
+			{Outline}
+			bind:open={contentsOpen}
+			{nav}
+			current={page.id}
+			{headings}
+			active={activeSection}
+			opener={contentsButton}
+		/>
+	{/await}
 {/if}
 {#if lightbox}
 	{#await import('./Lightbox.svelte') then { default: Lightbox }}
