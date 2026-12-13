@@ -49,7 +49,8 @@ describe('chart blocks', () => {
 		const figure = dom(result.html).querySelector('figure.chart')
 		const labels = [...figure.querySelectorAll('svg text')].map((text) => text.textContent)
 
-		expect(barCount(figure)).toBe(2)
+		// one bar per row (the chart does not combine rows)
+		expect(barCount(figure)).toBe(3)
 		expect(labels).toContain('North, upper')
 		expect(result.brokenLinks).toEqual([])
 	})
