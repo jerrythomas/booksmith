@@ -11,6 +11,7 @@ import fs from 'fs'
 import vm from 'vm'
 import { fileURLToPath } from 'url'
 import { JSDOM, VirtualConsole } from 'jsdom'
+import postcss from 'postcss'
 import { svgElement } from './images.js'
 
 const BUNDLE = fileURLToPath(new URL('../assets/viewer/chart.js', import.meta.url))
@@ -89,13 +90,46 @@ function setPresentation(element, name, declared) {
 		element.setAttribute(`${name}-opacity`, String(opacity))
 }
 
-/** Copies an element's declared styles onto it as presentation attributes. */
-function inlineStyles(window, element) {
-	const style = window.getComputedStyle(element)
-	PRESENTATION.filter((name) => !element.hasAttribute(name)).forEach((name) => {
-		const declared = style.getPropertyValue(name)
-		if (declared) setPresentation(element, name, declared)
-	})
+/**
+ * The presentation declarations of the chart's stylesheets, in document order. Read from the
+ * style text rather than jsdom's computed styles, which drop values written with `var()` (the
+ * grid's opacity and dashes, for one).
+ *
+ * @param {Window} window - The chart window
+ * @returns {Array<{ selector: string, declarations: Array<[string, string]> }>} - Rules
+ */
+function styleRules(window) {
+	const rules = []
+	for (const style of window.document.querySelectorAll('style')) {
+		postcss.parse(style.textContent).walkRules((rule) => {
+			const declarations = []
+			rule.walkDecls((declaration) => {
+				if (PRESENTATION.includes(declaration.prop))
+					declarations.push([declaration.prop, declaration.value])
+			})
+			if (declarations.length) rules.push({ selector: rule.selector, declarations })
+		})
+	}
+	return rules
+}
+
+/** Whether an element matches a selector (selectors jsdom cannot evaluate never match). */
+function matches(element, selector) {
+	try {
+		return element.matches(selector)
+	} catch {
+		return false
+	}
+}
+
+/** Copies the declarations of the rules that match an element onto it as presentation attributes. */
+function inlineStyles(rules, element) {
+	const declared = new Map()
+	for (const { selector, declarations } of rules)
+		if (matches(element, selector))
+			declarations.forEach(([name, value]) => declared.set(name, value))
+	for (const [name, value] of declared)
+		if (!element.hasAttribute(name)) setPresentation(element, name, value)
 }
 
 /** Removes what a static SVG has no use for: classes and data attributes. */
@@ -137,8 +171,9 @@ const CHART_DEFAULTS = { ...CHART_SIZE, label: '', prefix: 'user-content-chart-'
 function staticMarkup(window, target) {
 	const svg = target.querySelector('svg')
 	if (!svg) throw new Error('the chart produced no SVG')
+	const rules = styleRules(window)
 	for (const element of [svg, ...svg.querySelectorAll('*')]) {
-		inlineStyles(window, element)
+		inlineStyles(rules, element)
 		stripRuntime(element)
 	}
 	return svg.outerHTML
@@ -154,7 +189,9 @@ function staticMarkup(window, target) {
  * @throws {Error} - When the chart cannot be drawn
  */
 export function renderChart(chart) {
-	const { spec, data, width, height, label, prefix } = { ...CHART_DEFAULTS, ...chart }
+	// a size left undefined (a chart block without one) takes the default
+	const given = Object.fromEntries(Object.entries(chart).filter(([, value]) => value !== undefined))
+	const { spec, data, width, height, label, prefix } = { ...CHART_DEFAULTS, ...given }
 	checkChart(spec, data)
 	const window = chartWindow()
 	const target = window.document.createElement('div')
