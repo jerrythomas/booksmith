@@ -137,6 +137,24 @@ describe('opf', () => {
 	})
 
 	describe('getManifest', () => {
+		it('declares a media type for every asset, data files and unknown kinds included', () => {
+			const manifest = getManifest(
+				[],
+				[
+					{ file: 'data/traffic.csv', type: 'csv' },
+					{ file: 'data/rows.json', type: 'json' },
+					{ file: 'notes/plan.yaml', type: 'yaml' }
+				]
+			)
+			const types = [...manifest.matchAll(/media-type="([^"]*)"/g)].map((match) => match[1])
+
+			expect(types.slice(0, 3)).toEqual([
+				'text/csv',
+				'application/json',
+				'application/octet-stream'
+			])
+		})
+
 		it('should generate the manifest section of the OPF file', () => {
 			const contents = [
 				{ file: 'chapter1.xhtml', order: 1 },

@@ -118,6 +118,44 @@ function diagramFigure(src) {
 	}
 }
 
+/** Whether a fence gave its diagram an id or a caption. */
+const hasMeta = (meta) => Boolean(meta.id) || meta.caption !== undefined
+
+/** The rendered figure, or a figure around a diagram left as code. */
+const asFigure = (node) =>
+	node.tagName === 'figure'
+		? node
+		: {
+				type: 'element',
+				tagName: 'figure',
+				properties: { className: ['mermaid-source'] },
+				children: [node]
+			}
+
+const figcaption = (value) => ({
+	type: 'element',
+	tagName: 'figcaption',
+	properties: {},
+	children: [{ type: 'text', value }]
+})
+
+/**
+ * Gives a diagram its fence meta (`{#fig:flow caption="…"}`): the caption, and the figure id that
+ * rehypeFigures (figures.js) numbers. A diagram left as code is wrapped in a figure when it has
+ * an id, so references to it still lead somewhere.
+ *
+ * @param {Object} node - The rendered figure, or the code block left in place
+ * @param {{ id?: string, caption?: string }} meta - Fence meta
+ * @returns {Object} - The node to put in the page
+ */
+function withMeta(node, meta) {
+	if (!hasMeta(meta)) return node
+	const figure = asFigure(node)
+	if (meta.caption !== undefined) figure.children.push(figcaption(meta.caption))
+	if (meta.id) figure.data = { figure: { id: meta.id } }
+	return figure
+}
+
 /**
  * Renders one diagram (once per distinct source) and returns the figure that replaces it.
  *
@@ -171,12 +209,16 @@ export function rehypeMermaid(options) {
 			const code = mermaidCode(node)
 			if (!code) return undefined
 			found = true
-			if (failure) return SKIP
-			try {
-				parent.children[position] = renderedFigure(code, options)
-			} catch (error) {
-				failure = `Mermaid CLI failed (${firstLine(error)}); diagram left as code`
+			const meta = context.fences.mermaid.shift() ?? {}
+			let placed = node
+			if (!failure) {
+				try {
+					placed = renderedFigure(code, options)
+				} catch (error) {
+					failure = `Mermaid CLI failed (${firstLine(error)}); diagram left as code`
+				}
 			}
+			parent.children[position] = withMeta(placed, meta)
 			return SKIP
 		})
 		if (found && failure) {

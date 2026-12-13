@@ -14,6 +14,8 @@ import { indexBook, rehypeLinks } from './links.js'
 import { rehypeImages } from './images.js'
 import { SANITIZE_SCHEMA } from './sanitize.js'
 import { mermaidCommand, rehypeMermaid } from './mermaid.js'
+import { remarkFenceMeta, rehypeCharts } from './chart-blocks.js'
+import { indexFigures, rehypeFigures, rehypeReferences } from './figures.js'
 import { isEmaki, remarkEmaki, rehypeEmakiScenes, rehypeEmakiHeadings } from './emaki.js'
 
 const HEADING = /^h([1-6])$/
@@ -56,6 +58,22 @@ function rehypeSvgNamespace() {
 }
 
 /**
+ * Rehype plugin for the EPUB: table cells' `align` (from Markdown column alignment) is not allowed
+ * in EPUB 3 content documents, so it becomes the equivalent `text-align` style.
+ *
+ * @returns {Function} - Transformer
+ */
+function rehypeCellAlignment() {
+	return (tree) => {
+		visit(tree, 'element', (node) => {
+			if ((node.tagName !== 'td' && node.tagName !== 'th') || !node.properties.align) return
+			node.properties.style = `text-align: ${node.properties.align}`
+			delete node.properties.align
+		})
+	}
+}
+
+/**
  * The Markdown → hast processor: parse, sanitise user HTML, then add heading ids, links and
  * images for the target. Emaki pages also parse directives (scenes, layers, choices); other
  * pages never do, so `:::` and `:name` in ordinary prose stay text.
@@ -67,7 +85,12 @@ function rehypeSvgNamespace() {
  */
 function markdownToHast({ target, book, context, mermaid, emaki = false }) {
 	const index = indexBook(book)
-	const processor = unified().use(remarkParse).use(remarkFrontmatter).use(remarkGfm)
+	const figures = indexFigures(book)
+	const processor = unified()
+		.use(remarkParse)
+		.use(remarkFrontmatter)
+		.use(remarkGfm)
+		.use(remarkFenceMeta, { context })
 	if (emaki) processor.use(remarkDirective).use(remarkEmaki, { context })
 	return (
 		processor
@@ -77,12 +100,16 @@ function markdownToHast({ target, book, context, mermaid, emaki = false }) {
 			// sanitise user input before adding our own ids, links and inline SVG (sanitised separately)
 			.use(rehypeSanitize, SANITIZE_SCHEMA)
 			.use(rehypeSvgNamespace)
+			.use(target === 'epub' ? rehypeCellAlignment : () => undefined)
 			.use(rehypeEmakiScenes, { target, index, context })
 			.use(rehypeSlug)
 			.use(rehypeEmakiHeadings, { context })
 			.use(rehypeLinks, { target, index, context })
 			.use(rehypeImages, { target, index, book, context })
+			.use(rehypeCharts, { target, index, book, context })
 			.use(rehypeMermaid, { target, context, command: mermaidCommand(mermaid?.command) })
+			.use(rehypeFigures, { figures })
+			.use(rehypeReferences, { target, figures, context })
 	)
 }
 
@@ -99,7 +126,9 @@ function freshContext() {
 		svgCount: 0,
 		warnings: [],
 		generated: new Map(),
-		scenes: []
+		scenes: [],
+		fences: { chart: [], mermaid: [] },
+		chartCount: 0
 	}
 }
 

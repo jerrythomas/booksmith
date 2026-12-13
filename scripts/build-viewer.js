@@ -1,6 +1,7 @@
 /**
  * Builds the reader viewer into src/assets/viewer/: server.js (server render, Svelte bundled in),
- * viewer-<hash>.js, chunks/ and viewer.css (browser) and theme.js (pre-paint theme). Run with `bun run build:viewer`; the test suite runs it
+ * viewer-<hash>.js, chunks/ and viewer.css (browser), theme.js (pre-paint theme) and chart.js (the
+ * build-time chart renderer). Run with `bun run build:viewer`; the test suite runs it
  * before every test run and prepublishOnly runs it before publishing.
  */
 import fs from 'fs'
@@ -72,6 +73,29 @@ function clientBuild() {
 }
 
 /**
+ * Chart renderer build: chart.js, one classic script (client-compiled Svelte, @rokkit/chart, d3,
+ * its CSS injected) that src/render/charts.js runs inside a jsdom window at build time to draw
+ * charts as static SVG. It never reaches a reader's browser.
+ */
+function chartBuild() {
+	return build({
+		...shared,
+		plugins: [svelte({ compilerOptions: { css: 'injected' }, emitCss: false })],
+		resolve: { conditions: ['browser', 'svelte'] },
+		build: {
+			outDir,
+			emptyOutDir: false,
+			lib: {
+				entry: path.join(viewer, 'chart-entry.js'),
+				formats: ['iife'],
+				name: 'booksmithChartBundle'
+			},
+			rollupOptions: { treeshake, output: { entryFileNames: 'chart.js' } }
+		}
+	})
+}
+
+/**
  * Writes theme.js, the pre-paint script: Rokkit's theme script (stored choice, else the system
  * preference) followed by Booksmith's reading settings (src/formats/site/reading.js), which have
  * the last word on mode and skin. A file, not inline: pages load it with a blocking
@@ -100,6 +124,7 @@ export async function buildViewer() {
 		fs.rmSync(outDir, { recursive: true, force: true })
 		await serverBuild()
 		await clientBuild()
+		await chartBuild()
 		await writeThemeScript()
 	} finally {
 		process.env.NODE_ENV = previous

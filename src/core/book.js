@@ -179,12 +179,13 @@ function styleWarnings(book) {
 const BROKEN_LINK_MESSAGES = {
 	'file-not-found': 'which does not exist',
 	'fragment-not-found': 'but that heading does not exist',
-	'outside-book': 'which is outside the book'
+	'outside-book': 'which is outside the book',
+	'figure-not-found': 'which is not a figure or table in the book'
 }
 
 /**
- * Renders every page to find links and images that point nowhere. Diagrams are not rendered;
- * only references are checked.
+ * Renders every page to find links and images that point nowhere, and charts that cannot be
+ * drawn. Mermaid diagrams are not rendered; only references to them are checked.
  *
  * @param {Object} book - Book with contents and assets
  * @returns {Array<Object>} - One warning per broken link or image
@@ -192,14 +193,17 @@ const BROKEN_LINK_MESSAGES = {
 function brokenLinkWarnings(book) {
 	if (!book.contents?.length) return []
 	const renderer = createRenderer({ target: 'site', book, mermaid: { command: null } })
-	return book.contents.flatMap((item) =>
-		renderer.render(item).brokenLinks.map(({ href, reason }) => ({
+	return book.contents.flatMap((item) => {
+		const { brokenLinks, warnings } = renderer.render(item)
+		const links = brokenLinks.map(({ href, reason }) => ({
 			type: 'link',
 			file: item.file,
 			href,
 			message: `${item.file} links to ${href}, ${BROKEN_LINK_MESSAGES[reason]}`
 		}))
-	)
+		// charts that cannot be drawn; Mermaid is not run here, so its warnings would only mislead
+		return [...links, ...warnings.filter((warning) => warning.source === 'chart')]
+	})
 }
 
 /**

@@ -5,7 +5,17 @@ import { targetFile, isRelative, CLOBBER_PREFIX } from './links.js'
 import { resolveInside } from '../utils/paths.js'
 import { sanitizeNode } from './sanitize.js'
 
-const INLINE_MARKER = '{inline}'
+/** `{inline}`, `{#fig:map}` or both, written right after an image. */
+const MARKER = /^\{([^{}]*)\}/
+/** What a marker may hold: `inline` and a figure id. */
+const MARKER_WORD = /^(inline|#fig:[\w:.-]+)$/
+
+/** The words of a marker at the start of some text, and its length. */
+function markerParts(text) {
+	const match = text.match(MARKER)
+	if (!match) return { words: [], length: 0 }
+	return { words: match[1].trim().split(/\s+/).filter(Boolean), length: match[0].length }
+}
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 /** Marks an image whose source could not be resolved. */
 const BROKEN = Symbol('broken image')
@@ -65,7 +75,7 @@ function prefixReferences(svg, prefix) {
  * @param {string} prefix - Id prefix unique to this SVG on the page
  * @returns {Object|undefined} - hast element, or undefined if there is no <svg> root
  */
-function svgElement(markup, label, prefix) {
+export function svgElement(markup, label, prefix) {
 	const root = fromHtml(markup.replace(XML_PROLOGUE, ''), { fragment: true })
 	const svg = root.children.find((node) => node.type === 'element' && node.tagName === 'svg')
 	if (!svg) return undefined
@@ -75,18 +85,35 @@ function svgElement(markup, label, prefix) {
 }
 
 /**
- * Removes a `{inline}` marker written right after an image, reporting whether it was there.
+ * The attributes of a marker written after an image (`{inline}`, `{#fig:map}`, `{#fig:map inline}`),
+ * or null when the text does not start with one.
+ *
+ * @param {string} text - Text following the image
+ * @returns {{ id?: string, inline: boolean, length: number }|null} - Figure id, whether to inline,
+ *   and how many characters the marker takes
+ */
+export function imageMarker(text) {
+	const { words, length } = markerParts(text)
+	const ids = words.filter((word) => word.startsWith('#'))
+	if (words.length === 0 || ids.length > 1 || !words.every((word) => MARKER_WORD.test(word)))
+		return null
+	return { ...(ids[0] ? { id: ids[0].slice(1) } : {}), inline: words.includes('inline'), length }
+}
+
+/**
+ * Removes the marker written right after an image, returning what it said.
  *
  * @param {Object} parent - Parent of the image
  * @param {number} index - Position of the image
- * @returns {boolean} - True when the image was marked inline
+ * @returns {{ id?: string, inline: boolean }|null} - The marker, or null when there is none
  */
-function takeInlineMarker(parent, index) {
+function takeMarker(parent, index) {
 	const next = parent.children[index + 1]
-	if (next?.type !== 'text' || !next.value.startsWith(INLINE_MARKER)) return false
-	next.value = next.value.slice(INLINE_MARKER.length)
+	const marker = next?.type === 'text' ? imageMarker(next.value) : null
+	if (!marker) return null
+	next.value = next.value.slice(marker.length)
 	if (next.value === '') parent.children.splice(index + 1, 1)
-	return true
+	return marker
 }
 
 /**
@@ -128,7 +155,7 @@ const wantsInline = (node, marked, context) =>
  *
  * @param {Object} node - img element
  * @param {string} file - Book-relative asset path
- * @param {boolean} marked - Whether the image carried an `{inline}` marker
+ * @param {boolean} marked - Whether the image's marker asked for it to be inlined
  * @param {Object} options - `{ book, context }`
  * @returns {Object|undefined} - hast svg element
  */
@@ -155,6 +182,11 @@ function replaceBroken(target, node, position, parent) {
 	return undefined
 }
 
+/** Keeps a marker's figure id on the picture, for rehypeFigures (figures.js) to number. */
+function markFigure(picture, marker, alt) {
+	if (marker.id) picture.data = { ...picture.data, figure: { id: marker.id, caption: alt ?? '' } }
+}
+
 /**
  * Inlines the image as SVG when asked to, otherwise records the asset and sets its source.
  *
@@ -164,7 +196,9 @@ function replaceBroken(target, node, position, parent) {
  * @returns {Array|undefined} - Visitor instruction
  */
 function placeImage({ target, book, context }, [node, position, parent], file) {
-	const svg = inlineSvg(node, file, takeInlineMarker(parent, position), { book, context })
+	const marker = takeMarker(parent, position) ?? { inline: false }
+	const svg = inlineSvg(node, file, marker.inline, { book, context })
+	markFigure(svg ?? node, marker, node.properties.alt)
 	if (svg) {
 		parent.children[position] = svg
 		return [SKIP, position + 1]

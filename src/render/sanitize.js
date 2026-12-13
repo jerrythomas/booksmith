@@ -54,7 +54,7 @@ const SVG_ATTRIBUTES = [
 	'fillRule',
 	'strokeWidth',
 	'strokeOpacity',
-	'strokeDasharray',
+	'strokeDashArray',
 	'strokeLinecap',
 	'strokeLinejoin',
 	'strokeMiterlimit',

@@ -1,34 +1,30 @@
 # Checkpoint
 
-**Slice:** `m7-reading-options` (OpenSpec change), branch `feat/m7-reading-options`
+**Slice:** `m8-figures-and-charts` (OpenSpec change), branch `feat/m8-figures-and-charts`
+(also carries the M7 archive commit)
 
-## Done (9/9 tasks)
+## Done (6/6 tasks)
 
-- Plan for M7–M9 written (decisions: static SVG charts via @rokkit/chart in jsdom, CSS-only
-  EPUB motion, paginated spreads, reading options first); M8/M9 have proposals only
-- Reading settings model + validated persistence + book defaults (`src/formats/site/reading.js`)
-- Pre-paint script in theme.js applies them before first paint (parity-tested with the model)
-- Sepia Rokkit skin (washi palette); contrast ≥ AA in light/sepia/dark
-- Reading panel (Rokkit Toggles) replaces the dark-mode button
-- Text size / line width / serif face; ink headings; figures kept whole
-- One-page and two-page layouts (`viewer/pages.js`, lazy `Pages.svelte`), deep links, outline
-- Contents: wrapping, current page marked and in view; drawer in paged layouts
-- Search and lightbox lazy; budget test counts eager chunks (123 KB)
-- 733 unit, 93 Playwright; lint at baseline
+- Chart renderer: `@rokkit/chart` (dev dep, bundled as `src/assets/viewer/chart.js`) run in an
+  isolated jsdom VM context; static SVG, styles inlined from the chart CSS, chrome in currentColor
+- ` ```chart ` blocks: JSON spec, inline / CSV / JSON data, fallback table + warning (`validate`)
+- Figures and tables numbered per chapter; `@fig:` / `@tbl:` references for site and EPUB
+- Pies and radars without cartesian axes; small multiples on shared scales, one composed SVG
+- EPUB fixes: table alignment as style, valid media types for every asset; sanitiser keeps dashes
+- Sample `examples/report` (10 charts); epubcheck 0 errors; 780 unit, 97 Playwright; lint baseline
 
 ## Next
 
 ```
-gh pr create --base develop   # merge on green, archive m7-reading-options
+git push -u origin feat/m8-figures-and-charts && gh pr create --base develop
+# merge on green, archive m8-figures-and-charts; then M9 design + tasks (JSON emaki, EPUB motion)
 ```
-
-Then M8 design + specs + tasks (figures and JSON charts), test-first.
 
 ## Open questions
 
-- M8/M9 need design.md, specs and tasks before building
+- Rokkit treats numeric-looking strings as numbers on heatmap axes (worth raising upstream)
+- Interactive charts on the site (tooltips) are out of scope for M8
 - `spec/docs.spec.js` README test can time out (5 s) under full-suite load
-- CI on checkout@v3 / setup-node@v3; Mermaid render unverified
 
 ## Known broken
 

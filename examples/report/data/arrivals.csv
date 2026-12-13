@@ -1,0 +1,26 @@
+day,hour,arrivals
+Mon,6 am,0
+Mon,9 am,5
+Mon,noon,1
+Mon,3 pm,6
+Mon,6 pm,2
+Tue,6 am,3
+Tue,9 am,8
+Tue,noon,4
+Tue,3 pm,0
+Tue,6 pm,5
+Wed,6 am,6
+Wed,9 am,2
+Wed,noon,7
+Wed,3 pm,3
+Wed,6 pm,8
+Thu,6 am,0
+Thu,9 am,5
+Thu,noon,1
+Thu,3 pm,6
+Thu,6 pm,2
+Fri,6 am,3
+Fri,9 am,8
+Fri,noon,4
+Fri,3 pm,0
+Fri,6 pm,5
