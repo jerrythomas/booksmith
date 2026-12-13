@@ -10,6 +10,13 @@
 
 ### Features
 
+- Emaki stories from JSON: `emaki: story.json` in a page's front matter draws the story from a
+  file checked against a published JSON Schema, exactly as the same story written with
+  directives; problems are named by their path. Scenes and layers can hold charts, which build up
+  mark by mark as their scene arrives.
+- Motion in the EPUB, with no scripts: emaki pages animate their art, chart marks, fading scenes and
+  layers with CSS when a page opens; readers without CSS animation, or set to reduce motion, show
+  every scene complete. Checked in WebKit (Apple Books' engine).
 - Charts from JSON: a ` ```chart ` block holds a chart spec (bars, lines, areas, points, box
   plots, heatmaps, pies, radars, stacked bars, small multiples) with inline data or a CSV / JSON
   file of the book, drawn at build time as plain SVG — the same picture on the reading site and in
@@ -40,6 +47,8 @@
 - EPUB: table column alignment is written as a style (`align` is not allowed in EPUB 3), and every
   asset, data files included, gets a valid media type — both made epubcheck fail before.
 - Inline SVG keeps dashed lines (`stroke-dasharray` was dropped by the sanitiser).
+- A book whose README has a front matter `title` but no heading takes that title rather than the
+  folder name.
 
 - The reading site's diagram lightbox and search are loaded when needed (search once the page is
   idle), making the script every page downloads before it comes alive about 23 KB smaller.

@@ -199,6 +199,52 @@ page of its own, in order, and choices are ordinary links. Directives are only r
 pages, so `:::` in other pages stays text. [examples/emaki-story](examples/emaki-story) is a
 complete ten-scene story.
 
+In the EPUB the motion is CSS only and plays when a scene's page opens: marked art, chart marks,
+fading scenes and layers animate in readers that play CSS animation (Apple Books among them), and
+every other reader — or one set to reduce motion — shows each scene complete. No script is added.
+
+**Stories as JSON.** A page can name a story file instead of writing directives; it is checked
+against [`src/assets/emaki.schema.json`](src/assets/emaki.schema.json) and drawn exactly as the same
+story written with directives:
+
+```markdown
+---
+title: A Year at the Port of Calder
+emaki: story.json
+---
+```
+
+```json
+{
+  "scenes": [
+    {
+      "id": "morning",
+      "bg": "art/harbour.svg",
+      "transition": "fade",
+      "text": "# A Year at Calder"
+    },
+    {
+      "id": "ships",
+      "text": "## Ships",
+      "chart": {
+        "caption": "Ships per month",
+        "data": "data/monthly.csv",
+        "x": "month",
+        "y": "ships",
+        "geoms": [{ "type": "bar" }]
+      },
+      "layers": [{ "x": 0.6, "y": 0.1, "image": "art/heron.svg", "alt": "A heron" }],
+      "choices": { "prompt": "Where now?", "options": [{ "label": "Back", "to": "morning" }] }
+    }
+  ]
+}
+```
+
+`text` is Markdown, `chart` is a chart as above (also allowed in a layer). A chart in a story
+builds up bar by bar as its scene arrives. `booksmith validate` names any problem by its path
+(`scenes[1].layers[0].x must be a number from 0 to 1`). [examples/data-story](examples/data-story)
+is a JSON story with chart scenes.
+
 SVG images can be inlined with `![Caption](diagram.svg){inline}` (or `svg: inline` in front matter).
 Fenced ` ```mermaid ` blocks are rendered to SVG when the Mermaid CLI (`mmdc`, with its headless
 Chrome) is installed; otherwise they stay as code and a warning is reported. All HTML and SVG is
@@ -229,6 +275,7 @@ await exportBook(book, './my-book.epub', { format: 'epub' })
 | Review annotations in `serve`, `review export` / `review list`          | ✅ working (M3)                                            |
 | AI editing with Muse: `serve` chat, `booksmith ai`, reviewed changesets | ✅ working (M4); needs `MUSE_API_KEY`                      |
 | Emaki stories: horizontal scenes, layers, choices; one EPUB page each   | ✅ working (M5)                                            |
+| Emaki from JSON, chart scenes, CSS-only motion in the EPUB              | ✅ working (M9)                                            |
 | Reading options: light/sepia/dark, scroll / page / spread, text, TOC    | ✅ working (M7)                                            |
 | JSON charts as static SVG, numbered figures and tables, `@fig:` refs    | ✅ working (M8)                                            |
 
