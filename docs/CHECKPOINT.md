@@ -1,6 +1,6 @@
 # Checkpoint
 
-**Slice:** `m5-emaki-stories` (OpenSpec change), branch `feat/m5-emaki`
+**Slice:** `m5-emaki-stories` — merged (PR #14) and archived (`2026-12-12-m5-emaki-stories`)
 
 ## Done (7/7 tasks)
 
@@ -15,10 +15,8 @@
 
 ## Next
 
-```
-git push -u origin feat/m5-emaki && gh pr create --base develop
-# merge on green, then: openspec-archive-change m5-emaki-stories
-```
+Merge the archive PR on green. Then the reader options / figures and charts / JSON emaki
+proposals (requested 2026-12-12).
 
 ## Open questions
 
