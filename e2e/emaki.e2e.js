@@ -57,10 +57,18 @@ test.describe('emaki story navigation', () => {
 		await expectCurrent(page, 'dawn')
 	})
 
-	test('a deep link opens at its scene', async ({ page }) => {
+	test('a deep link opens at its scene, with the page itself not scrolled', async ({ page }) => {
 		await page.goto(`${STORY_URL}/#castle`)
 
 		await expectCurrent(page, 'castle')
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+	})
+
+	test('a layer keeps the size of its picture', async ({ page }) => {
+		await page.goto(`${STORY_URL}/`)
+		const box = await page.locator('#dawn .emaki-layer').boundingBox()
+
+		expect(box.width).toBeGreaterThan(20)
 	})
 
 	test('a vertical wheel scrolls the track sideways', async ({ page }) => {

@@ -9,7 +9,7 @@ layout: emaki
 The keeper lights the last lantern as the sky turns pale.
 
 :::layer{x=.7 y=.15 depth=.6}
-A heron lifts off the water.
+![A heron](art/heron.svg)
 :::
 
 :::choice[Where now?]
