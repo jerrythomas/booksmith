@@ -221,9 +221,12 @@ function drawnFigure(json, caption, options) {
 
 /** The caption and data table shown for a chart that cannot be drawn, with a warning. */
 function standIn(problem, caption, context) {
+	// `source` lets validate report charts (but not, say, a missing Mermaid CLI)
 	context.warnings.push({
 		type: 'render',
+		source: 'chart',
 		from: context.item.id,
+		file: context.item.file,
 		message: `${context.item.file}: a chart could not be drawn: ${problem.message}`
 	})
 	const table = problem.rows?.length ? dataTable(problem.rows) : null
