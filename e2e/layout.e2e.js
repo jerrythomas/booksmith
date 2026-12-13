@@ -73,10 +73,8 @@ test.describe('theme', () => {
 	test("prints in the light theme and restores the reader's theme afterwards", async ({ page }) => {
 		await page.emulateMedia({ colorScheme: 'dark' })
 		await page.goto(PAGE)
-		await expect(page.getByRole('button', { name: 'Dark mode' })).toHaveAttribute(
-			'aria-pressed',
-			'true'
-		)
+		await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
+		await page.waitForFunction(() => document.querySelector('[data-booksmith-shell]'))
 
 		await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
 		await expect(page.locator('html')).toHaveAttribute('data-mode', 'light')
@@ -89,7 +87,11 @@ test.describe('theme', () => {
 	}) => {
 		await page.emulateMedia({ colorScheme: 'light' })
 		await page.goto(PAGE)
-		await page.getByRole('button', { name: 'Dark mode' }).click()
+		await page.getByRole('button', { name: 'Reading' }).click()
+		await page
+			.getByRole('radiogroup', { name: 'Theme' })
+			.getByRole('radio', { name: 'Dark' })
+			.click()
 
 		// without the viewer bundle, only the pre-paint script can set the theme
 		await page.route('**/_booksmith/viewer-*.js', (route) => route.abort())
