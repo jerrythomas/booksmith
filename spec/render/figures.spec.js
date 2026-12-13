@@ -17,8 +17,8 @@ function book() {
 			'01-intro.md',
 			'# Intro\n\n```mermaid {#fig:flow caption="Flow"}\ngraph TD; A-->B\n```\n\n![decoration](map.svg)'
 		),
-		page('02-part/README', '02-part/README.md', '# Part\n\n![First](map.svg){#fig:first}'),
-		page('02-part/01-a', '02-part/01-a.md', '# A\n\n![Map of A](map.svg){#fig:a inline}'),
+		page('02-part/README', '02-part/README.md', '# Part\n\n![First](../map.svg){#fig:first}'),
+		page('02-part/01-a', '02-part/01-a.md', '# A\n\n![Map of A](../map.svg){#fig:a inline}'),
 		page(
 			'03-results',
 			'03-results.md',
