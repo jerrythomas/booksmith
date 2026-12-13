@@ -9,6 +9,7 @@ import { ensureEpubcheck, runEpubcheck } from '../../../scripts/epubcheck.js'
 
 const MINIMAL = path.join('spec', 'fixtures', 'minimal')
 const DESIGN_DOCS = path.join('spec', 'fixtures', 'design-docs')
+const EMAKI_STORY = path.join('spec', 'fixtures', 'emaki-story')
 
 describe('exported EPUBs pass epubcheck', () => {
 	let tmp
@@ -32,6 +33,13 @@ describe('exported EPUBs pass epubcheck', () => {
 	it('reports no errors for a nested design-docs folder with inline SVG and a broken link', async () => {
 		const book = await loadBook(DESIGN_DOCS)
 		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'design-docs.epub')))
+
+		expect(report.errors).toEqual([])
+	}, 60_000)
+
+	it('reports no errors for an emaki story split into one page per scene', async () => {
+		const book = await loadBook(EMAKI_STORY)
+		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'emaki.epub')))
 
 		expect(report.errors).toEqual([])
 	}, 60_000)
