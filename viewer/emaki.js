@@ -1,7 +1,8 @@
 /**
  * Navigation along an emaki story's track (see viewer/emaki.css): a vertical wheel scrolls
  * sideways, ← → / PageUp PageDown step one scene, links to a scene (choices, `[[id]]`, the
- * minimap) glide to it, and the scene in view is kept in the URL hash.
+ * minimap) glide to it, and the scene in view is kept in the URL hash. Marked art is revealed
+ * by CSS (emaki.css), or here where scroll-driven animations are unsupported.
  */
 
 const STEP = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }
@@ -115,6 +116,35 @@ function handlers(story) {
 }
 
 /**
+ * Reveals marked art (`data-reveal`) as it comes into view, where the browser cannot drive the
+ * reveal from the scroll position itself (see emaki.css). Not started for reduced motion, so
+ * nothing is ever hidden then.
+ *
+ * @param {HTMLElement} track - Track
+ * @returns {() => void} - Stops observing
+ */
+function revealFallback(track) {
+	if (CSS.supports('animation-timeline', 'view()') || reducedMotion()) return () => {}
+	if (typeof IntersectionObserver !== 'function') return () => {}
+	const observer = new IntersectionObserver(
+		(entries) =>
+			entries
+				.filter((entry) => entry.isIntersecting)
+				.forEach((entry) => {
+					entry.target.classList.add('is-revealed')
+					observer.unobserve(entry.target)
+				}),
+		{ root: track, threshold: 0.2 }
+	)
+	track.querySelectorAll('[data-reveal]').forEach((element) => observer.observe(element))
+	track.classList.add('emaki-observe')
+	return () => {
+		observer.disconnect()
+		track.classList.remove('emaki-observe')
+	}
+}
+
+/**
  * Starts navigation on a track.
  *
  * @param {HTMLElement} track - The article holding the scenes
@@ -135,7 +165,10 @@ export function startEmaki(track, { onScene = () => {} } = {}) {
 	)
 
 	show(story, byId(story, hashId()) ?? scenes[0], false)
+	const stopReveals = revealFallback(track)
 
-	return () =>
+	return () => {
+		stopReveals()
 		listeners.forEach(([target, type, listener]) => target.removeEventListener(type, listener))
+	}
 }

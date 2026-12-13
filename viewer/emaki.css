@@ -35,7 +35,9 @@
   flex: 0 0 calc(var(--width, 1) * 100cqw);
   width: calc(var(--width, 1) * 100cqw);
   height: 100%;
-  overflow: hidden;
+  /* clip, not hidden: a scroll container here would become the timeline of every animation in
+     the scene, which then never moves */
+  overflow: clip;
   padding: 2rem;
 }
 
@@ -140,4 +142,88 @@
 .emaki-minimap a[aria-current='step'] {
   border-color: var(--primary);
   color: var(--ink);
+}
+
+/*
+ * --- motion: reveals, fading scenes and parallax layers ---
+ * Scroll-driven animations on each element's own view timeline along the track. Only readers
+ * who have not asked for reduced motion get them; nothing is hidden or moved otherwise. Where
+ * animation-timeline is unsupported, emaki.js reveals marked art with an IntersectionObserver
+ * (`emaki-observe` on the track, `is-revealed` on the art) and layers stay still.
+ */
+
+@keyframes emaki-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes emaki-rise {
+  from {
+    opacity: 0;
+    translate: 0 12%;
+  }
+}
+
+@keyframes emaki-zoom {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes emaki-drift {
+  from {
+    transform: translateX(calc(var(--depth, 0) * 20cqw));
+  }
+  to {
+    transform: translateX(calc(var(--depth, 0) * -20cqw));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .emaki-track [data-reveal],
+    .emaki-scene[data-transition='fade'] > :not(.emaki-bg, .emaki-layer) {
+      animation: emaki-fade linear both;
+      animation-timeline: view(inline);
+      animation-range: entry 0% entry 100%;
+    }
+
+    .emaki-track [data-reveal='rise'] {
+      animation-name: emaki-rise;
+    }
+
+    .emaki-track [data-reveal='zoom'] {
+      animation-name: emaki-zoom;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .emaki-scene:not([data-transition='none']) > .emaki-layer {
+      animation: emaki-drift linear both;
+      animation-timeline: view(inline);
+    }
+  }
+
+  .emaki-track.emaki-observe [data-reveal] {
+    transition:
+      opacity 0.6s ease-out,
+      translate 0.6s ease-out,
+      scale 0.6s ease-out;
+  }
+
+  .emaki-track.emaki-observe [data-reveal]:not(.is-revealed) {
+    opacity: 0;
+  }
+
+  .emaki-track.emaki-observe [data-reveal='rise']:not(.is-revealed) {
+    translate: 0 12%;
+  }
+
+  .emaki-track.emaki-observe [data-reveal='zoom']:not(.is-revealed) {
+    scale: 0.6;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
 }

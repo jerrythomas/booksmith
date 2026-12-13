@@ -3,7 +3,7 @@
 - [x] 1 Spec + impl `remark-directive` in the render pipeline (scene, layer, choice) → semantic HAST (`<section class="scene" data-scene-id>`)
 - [x] 2 Spec + impl emaki page shell for site: horizontal track, scene sizing by `width`
 - [x] 3 Viewer: wheel→horizontal mapping, keyboard stepping, hash sync, minimap
-- [ ] 4 Viewer: `data-reveal` scroll-driven animations + reduced-motion guard
+- [x] 4 Viewer: `data-reveal` scroll-driven animations + reduced-motion guard
 - [ ] 5 Spec + impl choices / `[[scene-id]]` jumps
 - [ ] 6 Spec + impl EPUB fallback (one page per scene; choices → links); epubcheck
 - [ ] 7 Sample story in `examples/emaki-story/`; Playwright keyboard walk-through
