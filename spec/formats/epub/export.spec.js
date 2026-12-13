@@ -328,6 +328,32 @@ describe('EPUB export', () => {
 		})
 	})
 
+	it('writes table column alignment as a style, which EPUB 3 allows (align is not)', async () => {
+		const book = {
+			metadata: { title: 'Tables' },
+			contents: [
+				{
+					file: 'one.md',
+					title: 'One',
+					order: 1,
+					content: '# One\n\n| Item | Cost |\n| :--- | ---: |\n| Crane | 12 |'
+				}
+			],
+			assets: []
+		}
+		const zip = await readEpub(await exportEpub(book, path.join(tmp, 'tables.epub')))
+		const doc = parseXml(await zip.file('one.xhtml').async('string'))
+		const cells = Array.from(doc.querySelectorAll('th, td'))
+
+		expect(cells.filter((cell) => cell.hasAttribute('align'))).toEqual([])
+		expect(cells.map((cell) => cell.getAttribute('style'))).toEqual([
+			'text-align: left',
+			'text-align: right',
+			'text-align: left',
+			'text-align: right'
+		])
+	})
+
 	describe('charts and figures', () => {
 		it('are inline SVG figures on pages that declare SVG, with references as links', async () => {
 			const book = await loadBook(path.join('spec', 'fixtures', 'charts'))
