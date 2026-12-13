@@ -10,6 +10,7 @@ import { build } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import UnoCSS from 'unocss/vite'
 import { themeInitScript } from '@rokkit/unocss/hooks'
+import { prepaintScript } from '../src/formats/site/reading.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const viewer = path.join(root, 'viewer')
@@ -71,8 +72,10 @@ function clientBuild() {
 }
 
 /**
- * Writes theme.js, Rokkit's pre-paint theme script (stored choice, else the system preference),
- * as a file: pages load it with a blocking <script src> because the CSP refuses inline scripts.
+ * Writes theme.js, the pre-paint script: Rokkit's theme script (stored choice, else the system
+ * preference) followed by Booksmith's reading settings (src/formats/site/reading.js), which have
+ * the last word on mode and skin. A file, not inline: pages load it with a blocking
+ * <script src> because the CSP refuses inline scripts.
  */
 async function writeThemeScript() {
 	const { default: config } = await import(
@@ -80,7 +83,7 @@ async function writeThemeScript() {
 	)
 	const script = themeInitScript({ storageKey: config.storageKey, defaultStyle: 'rokkit' })
 	const body = script.replace(/^<script>/, '').replace(/<\/script>$/, '')
-	fs.writeFileSync(path.join(outDir, 'theme.js'), `${body}\n`)
+	fs.writeFileSync(path.join(outDir, 'theme.js'), `${body};\n${prepaintScript()}\n`)
 }
 
 /**

@@ -102,3 +102,55 @@ export function settingsAttributes({ theme, layout, size, measure, face }) {
 		face
 	}
 }
+
+/**
+ * The pre-paint script's body: a function of (options, key, legacyKey) that sets the same
+ * `<html>` attributes as `settingsAttributes(readSettings(…))`. It cannot import anything, so it
+ * carries its own copy of the rules; spec/viewer/prepaint.spec.js checks that it agrees.
+ */
+const PREPAINT = `(function (options, key, legacyKey) {
+	var root = document.documentElement
+	function valid(choices) {
+		var result = {}
+		if (!choices || typeof choices !== 'object' || Array.isArray(choices)) return result
+		for (var name in options) if (options[name].indexOf(choices[name]) >= 0) result[name] = choices[name]
+		return result
+	}
+	function parsed(read) {
+		try { return JSON.parse(read() || 'null') } catch (error) { return null }
+	}
+	function stored(name) {
+		return parsed(function () { return localStorage.getItem(name) })
+	}
+	var book = valid(parsed(function () { return root.getAttribute('data-book-reading') }))
+	var reader = valid(stored(key))
+	var legacy = reader.theme ? null : (stored(legacyKey) || {}).mode
+	if (legacy === 'dark' || legacy === 'light') reader.theme = legacy
+	var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+	var settings = { theme: dark ? 'dark' : 'light' }
+	for (var name in options) if (name !== 'theme') settings[name] = options[name][0]
+	for (var a in book) settings[a] = book[a]
+	for (var b in reader) settings[b] = reader[b]
+	root.dataset.mode = settings.theme === 'dark' ? 'dark' : 'light'
+	root.dataset.skin = settings.theme === 'sepia' ? 'sepia' : 'default'
+	root.dataset.layout = settings.layout
+	root.dataset.size = String(settings.size)
+	root.dataset.measure = settings.measure
+	root.dataset.face = settings.face
+})`
+
+/**
+ * The pre-paint script (added to theme.js by scripts/build-viewer.js): runs in the page head
+ * before the stylesheet applies, reading the book's defaults (`data-book-reading` on `<html>`)
+ * and the reader's stored choices.
+ *
+ * @returns {string} - Self-contained script
+ */
+export function prepaintScript() {
+	const args = [
+		JSON.stringify(READING_OPTIONS),
+		JSON.stringify(READING_KEY),
+		JSON.stringify(LEGACY_THEME_KEY)
+	]
+	return `${PREPAINT}(${args.join(', ')})`
+}

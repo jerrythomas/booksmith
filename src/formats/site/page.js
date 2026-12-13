@@ -171,6 +171,14 @@ function stylesheets(versions) {
 	return [link('/_booksmith/viewer.css', versions.css), ...book].join('\n')
 }
 
+/** The book's reading defaults for the pre-paint script (see reading.js), when it has any. */
+function bookReadingAttribute(site) {
+	const reading = site?.reading ?? {}
+	return Object.keys(reading).length
+		? ` data-book-reading="${escapeHtml(JSON.stringify(reading))}"`
+		: ''
+}
+
 /** URL of the viewer entry: its hashed file name when known. */
 const viewerScript = (versions) => `/_booksmith/${versions.script ?? 'viewer.js'}`
 
@@ -192,7 +200,7 @@ export function pageDocument(props, shell, { language = 'en', versions = {} } = 
 	const title =
 		props.page.route === '/' ? props.site.title : `${props.page.title} · ${props.site.title}`
 	return `<!doctype html>
-<html lang="${escapeHtml(language)}">
+<html lang="${escapeHtml(language)}"${bookReadingAttribute(props.site)}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
