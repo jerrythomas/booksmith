@@ -121,3 +121,27 @@ describe('chart blocks', () => {
 		expect(dom(html).querySelector('figure')).toBeNull()
 	})
 })
+
+describe('validating a book with charts', () => {
+	it('reports charts that cannot be drawn, but not missing Mermaid tools', async () => {
+		const { validateBook } = await import('../../src/core/book.js')
+		const book = {
+			metadata: { title: 'Report' },
+			contents: [
+				{
+					id: 'q1',
+					file: 'q1.md',
+					title: 'Q1',
+					content: `${fence('{ "x": ')}\n\n\`\`\`mermaid\ngraph TD; A-->B\n\`\`\``
+				}
+			],
+			assets: []
+		}
+
+		const messages = validateBook(book).warnings.map((warning) => warning.message)
+
+		expect(messages).toEqual([
+			expect.stringMatching(/^q1\.md: a chart could not be drawn: its JSON/)
+		])
+	})
+})
