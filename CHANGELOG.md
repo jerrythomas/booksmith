@@ -10,6 +10,14 @@
 
 ### Features
 
+- Charts from JSON: a ` ```chart ` block holds a chart spec (bars, lines, areas, points, box
+  plots, heatmaps, pies, radars, stacked bars, small multiples) with inline data or a CSV / JSON
+  file of the book, drawn at build time as plain SVG — the same picture on the reading site and in
+  the EPUB, with axes and labels in the text colour of each reading theme. Charts that cannot be
+  drawn fall back to their data table, and `validate` reports them.
+- Numbered figures and tables, bookdown style: `![…](…){#fig:id}`, chart and Mermaid blocks with
+  an id, and `Table: … {#tbl:id}` captions are numbered per chapter (`Figure 2.1`), and `@fig:id` /
+  `@tbl:id` link to them from any page, on the site and in the EPUB.
 - Reading options on the reading site: a Reading panel (replacing the dark-mode button) with
   Light, Sepia and Dark themes; Scroll, One page and Two pages layouts, where pages turn with the
   arrow keys, Space, page-edge clicks or buttons and a spread shows two pages side by side; five
@@ -28,6 +36,10 @@
   image urls and dropping remote loads. `booksmith import --styles` lists the EPUB's stylesheets.
 
 ### Fixes and improvements
+
+- EPUB: table column alignment is written as a style (`align` is not allowed in EPUB 3), and every
+  asset, data files included, gets a valid media type — both made epubcheck fail before.
+- Inline SVG keeps dashed lines (`stroke-dasharray` was dropped by the sanitiser).
 
 - The reading site's diagram lightbox and search are loaded when needed (search once the page is
   idle), making the script every page downloads before it comes alive about 23 KB smaller.

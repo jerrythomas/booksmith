@@ -89,6 +89,47 @@ Markdown, so rules that target publisher classes (`.calibre3`) match nothing; ru
 (`p`, `h1`, `blockquote`) and `@font-face` fonts carry over. `booksmith validate` and `build`
 warn about listed files that are not stylesheets in the book, or that cannot be parsed.
 
+### Figures, charts and tables
+
+Charts are written as JSON in a ` ```chart ` block and drawn by Booksmith at build time as plain
+SVG (with [`@rokkit/chart`](https://www.npmjs.com/package/@rokkit/chart)), so they look the same
+on the reading site and in every e-reader, and their axes and labels follow the reading theme:
+
+````markdown
+```chart {#fig:ships}
+{ "caption": "Ships calling each month", "data": "data/monthly.csv",
+  "x": "month", "y": "ships", "geoms": [{ "type": "bar" }] }
+```
+````
+
+- The JSON is a Rokkit chart spec — `x`, `y`, `color` / `fill`, `geoms` (`bar`, `line`, `area`,
+  `point`, `box`, `heatmap`, `arc` for pies with `"props": { "theta": "share" }`, `radar`, …),
+  `stack`, `facet: { "by": "region", "cols": 3 }` for small multiples — plus `caption`, `width`,
+  `height` and `data`: a list of rows, or a CSV or JSON file of the book. A CSV column is numeric
+  when every value in it is a number (codes like `06` stay text). Heatmap axes need category
+  labels (`6 am`, not `06`).
+- A chart that cannot be drawn shows its caption and data as a table, and `booksmith validate`
+  says why; the build carries on.
+
+Pictures, charts and diagrams become **numbered figures** when given an id, and tables when a
+caption line precedes them; `@fig:` and `@tbl:` refer to them from anywhere in the book:
+
+```markdown
+![Map of the harbour](art/harbour.svg){#fig:map}
+
+Table: Plans for next year {#tbl:plans}
+
+| Project | Cost |
+| ------- | ---: |
+
+As @fig:map shows, the plans (@tbl:plans) start with the east pier.
+```
+
+Numbers run per chapter (`Figure 2.1`, `Table 3.1`); a ` ```mermaid {#fig:flow caption="…"}`
+diagram is numbered too. Images without an id stay plain images. References to an id that does
+not exist are reported as broken links. [examples/report](examples/report) has ten charts,
+figures, tables and references.
+
 ### Reading options
 
 Every page of the reading site has a **Reading** button with settings that are remembered for
@@ -189,6 +230,7 @@ await exportBook(book, './my-book.epub', { format: 'epub' })
 | AI editing with Muse: `serve` chat, `booksmith ai`, reviewed changesets | ✅ working (M4); needs `MUSE_API_KEY`                      |
 | Emaki stories: horizontal scenes, layers, choices; one EPUB page each   | ✅ working (M5)                                            |
 | Reading options: light/sepia/dark, scroll / page / spread, text, TOC    | ✅ working (M7)                                            |
+| JSON charts as static SVG, numbered figures and tables, `@fig:` refs    | ✅ working (M8)                                            |
 
 Milestones are described in [docs/roadmap.md](docs/roadmap.md) and specified as OpenSpec changes
 under [openspec/changes](openspec/changes).
