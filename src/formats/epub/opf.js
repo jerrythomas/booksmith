@@ -180,7 +180,8 @@ export function getManifest(contents, assets) {
 	const manifestArray = ['<manifest>']
 
 	assets.forEach((asset, index) => {
-		const type = asset.type ?? mediaTypeOf(asset.file)
+		// the loader keeps a bare extension as the type of kinds it does not know
+		const type = asset.type?.includes('/') ? asset.type : mediaTypeOf(asset.file)
 		manifestArray.push(
 			`<item id="${ids[index]}" href="${escapeXml(asset.file)}" media-type="${type}"/>`
 		)

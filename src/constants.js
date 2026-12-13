@@ -64,6 +64,8 @@ export const EPUB_FILES = [
 export const EXCLUDED_FILE_TYPES = ['epub']
 export const EXCLUDED_FILES = [RegExp(/^\..+/), RegExp(/^Thumbs\.db$/, 'i'), RegExp(/^_build/, 'i')]
 export const contentTypes = {
+	csv: 'text/csv',
+	json: 'application/json',
 	html: 'text/html',
 	htm: 'text/html',
 	xhtml: 'text/html',
