@@ -11,6 +11,7 @@ import { resolveInside } from '../../utils/paths.js'
 import { bookStyles } from '../../core/book.js'
 import { isEmaki } from '../../render/emaki.js'
 import { splitScenes, retargetLinks } from './scenes.js'
+import { EMAKI_STYLE, EMAKI_STYLE_FILE } from './emaki-style.js'
 
 /**
  * The documents one content item is packaged as: one, or one per scene for an emaki story.
@@ -48,6 +49,8 @@ function documentTitle({ item, result, scene, file, page }) {
  */
 function packagedDocument(doc, { book, renderer, styles }) {
 	const { item } = doc
+	// story pages also link the motion stylesheet (emaki-style.js)
+	const linked = isEmaki(item) ? [...styles, EMAKI_STYLE_FILE] : styles
 	const html = documentHtml(doc, renderer)
 	const title = documentTitle(doc)
 	const scene = doc.file === doc.page ? {} : { order: `${item.order}-${doc.scene}`, title }
@@ -60,7 +63,7 @@ function packagedDocument(doc, { book, renderer, styles }) {
 			title,
 			language: book.metadata?.language,
 			body: html,
-			styles: styles.map((file) => path.posix.relative(path.posix.dirname(item.file), file))
+			styles: linked.map((file) => path.posix.relative(path.posix.dirname(item.file), file))
 		})
 	}
 }
@@ -86,6 +89,12 @@ function renderContents(book, options) {
 	})
 	retargetLinks(documents)
 	const contents = documents.map((doc) => packagedDocument(doc, { book, renderer, styles }))
+	if ((book.contents ?? []).some(isEmaki))
+		generated.set(EMAKI_STYLE_FILE, {
+			file: EMAKI_STYLE_FILE,
+			type: 'text/css',
+			content: EMAKI_STYLE
+		})
 	return { contents, generated: [...generated.values()] }
 }
 
