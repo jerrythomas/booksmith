@@ -623,3 +623,101 @@ header button:disabled {
     display: none !important;
   }
 }
+
+/* --- reading settings panel (Reading.svelte), under the header's Reading button --- */
+
+.reading-panel {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 1rem;
+  z-index: 40;
+  display: grid;
+  gap: 0.75rem;
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+
+.reading-setting {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.reading-setting-label {
+  color: var(--ink-faint);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* --- contents: titles wrap, the current page stands out, a long list scrolls on its own --- */
+
+.toc [data-tree-item-content] {
+  height: auto;
+  min-height: 1.75rem;
+  padding-block: 0.25rem;
+  line-height: 1.35;
+  border-radius: 0.25rem;
+}
+
+.toc [data-item-text],
+.toc [data-item-label] {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.toc [data-tree-item-content][aria-current='page'] {
+  color: var(--primary);
+  font-weight: 600;
+  background: color-mix(in oklab, var(--primary) 9%, transparent);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+@media (min-width: 64rem) {
+  .layout-contents > .toc {
+    position: sticky;
+    top: 1.5rem;
+    max-height: calc(100dvh - var(--booksmith-header, 0px) - 3rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* paged layouts: the pages take the full width; contents and outline open in the drawer */
+[data-paged] .layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-paged] .layout-contents,
+[data-paged] .layout-outline {
+  display: none;
+}
+
+.contents-drawer {
+  width: min(24rem, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 auto 0 0;
+  padding: 1rem;
+  border: 0;
+  border-right: 1px solid var(--paper-edge);
+  overflow-y: auto;
+}
+
+.contents-drawer::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.contents-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.contents-drawer [aria-label='On this page'] {
+  margin-top: 1.5rem;
+}

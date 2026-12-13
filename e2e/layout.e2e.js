@@ -25,12 +25,15 @@ test.describe('theme', () => {
 		await expect(page.locator('html')).toHaveAttribute('data-mode', 'light')
 	})
 
-	test('the toggle switches the theme and the choice is remembered', async ({ page }) => {
+	test('the reading panel switches the theme and the choice is remembered', async ({ page }) => {
 		await page.emulateMedia({ colorScheme: 'light' })
 		await page.goto(PAGE)
-		const toggle = page.getByRole('button', { name: 'Dark mode' })
+		await page.getByRole('button', { name: 'Reading' }).click()
+		const dark = page
+			.getByRole('radiogroup', { name: 'Theme' })
+			.getByRole('radio', { name: 'Dark' })
 
-		await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+		await expect(dark).toHaveAttribute('aria-checked', 'false')
 		const shell = page.locator('[data-booksmith-shell]')
 		const article = page.locator('article')
 		const contrast = async () => {
@@ -43,28 +46,25 @@ test.describe('theme', () => {
 		expect(await luminance(shell, 'backgroundColor')).toBeGreaterThan(0.8)
 		expect(await contrast()).toBeGreaterThanOrEqual(7)
 
-		await toggle.click()
+		await dark.click()
 		await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
-		await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+		await expect(dark).toHaveAttribute('aria-checked', 'true')
 		// the page itself turns dark, and the article stays comfortably readable
 		expect(await luminance(shell, 'backgroundColor')).toBeLessThan(0.05)
 		expect(await contrast()).toBeGreaterThanOrEqual(7)
 
 		await page.goto('/01-overview/')
 		await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
-		await expect(page.getByRole('button', { name: 'Dark mode' })).toHaveAttribute(
-			'aria-pressed',
-			'true'
-		)
+		await page.getByRole('button', { name: 'Reading' }).click()
+		await expect(
+			page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Dark' })
+		).toHaveAttribute('aria-checked', 'true')
 	})
 
 	test('follows a change of system preference while the page is open', async ({ page }) => {
 		await page.emulateMedia({ colorScheme: 'light' })
 		await page.goto(PAGE)
-		await expect(page.getByRole('button', { name: 'Dark mode' })).toHaveAttribute(
-			'aria-pressed',
-			'false'
-		)
+		await expect(page.locator('html')).toHaveAttribute('data-mode', 'light')
 
 		await page.emulateMedia({ colorScheme: 'dark' })
 		await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
@@ -73,10 +73,8 @@ test.describe('theme', () => {
 	test("prints in the light theme and restores the reader's theme afterwards", async ({ page }) => {
 		await page.emulateMedia({ colorScheme: 'dark' })
 		await page.goto(PAGE)
-		await expect(page.getByRole('button', { name: 'Dark mode' })).toHaveAttribute(
-			'aria-pressed',
-			'true'
-		)
+		await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
+		await page.waitForFunction(() => document.querySelector('[data-booksmith-shell]'))
 
 		await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
 		await expect(page.locator('html')).toHaveAttribute('data-mode', 'light')
@@ -89,7 +87,11 @@ test.describe('theme', () => {
 	}) => {
 		await page.emulateMedia({ colorScheme: 'light' })
 		await page.goto(PAGE)
-		await page.getByRole('button', { name: 'Dark mode' }).click()
+		await page.getByRole('button', { name: 'Reading' }).click()
+		await page
+			.getByRole('radiogroup', { name: 'Theme' })
+			.getByRole('radio', { name: 'Dark' })
+			.click()
 
 		// without the viewer bundle, only the pre-paint script can set the theme
 		await page.route('**/_booksmith/viewer-*.js', (route) => route.abort())

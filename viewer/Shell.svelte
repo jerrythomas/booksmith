@@ -3,14 +3,12 @@
 	import Outline from './Outline.svelte'
 	import Breadcrumb from './Breadcrumb.svelte'
 	import Pager from './Pager.svelte'
-	import Search from './Search.svelte'
 	import Minimap from './Minimap.svelte'
 	import { zoomableDiagrams, diagramFor } from './diagrams.js'
 	import { trackSections } from './sections.js'
 	import { onMount } from 'svelte'
 	import { commands, vibe } from '@rokkit/states'
 	import { shortcuts, themable } from '@rokkit/actions'
-	import { chooseMode } from './mode.js'
 
 	/**
 	 * Page shell shared by the static site build (server render) and the browser (hydration).
@@ -31,6 +29,27 @@
 	} = $props()
 
 	let searchOpen = $state(false)
+	// search (and its index library) stays out of the entry bundle: it is fetched and mounted,
+	// closed, once the page is idle, so opening it is as immediate as before; opened earlier, it
+	// mounts open
+	let Search = $state(null)
+	const loadSearch = () =>
+		import('./Search.svelte').then((module) => (Search = module.default))
+	onMount(() => {
+		const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 200))
+		idle(loadSearch)
+	})
+	function openSearch() {
+		searchOpen = true
+		if (!Search) loadSearch()
+	}
+	// reading settings: the panel is loaded the first time it is opened
+	let readingOpen = $state(false)
+	let readingLoaded = $state(false)
+	let readingButton = $state()
+	// contents drawer (paged layouts only): loaded the first time it is opened
+	let contentsOpen = $state(false)
+	let contentsButton = $state()
 	let activeSection = $state(null)
 	let mounted = $state(false)
 	let diagram = $state(null)
@@ -38,9 +57,14 @@
 	// the entry bundle
 	let lightbox = $state(false)
 	let article = $state()
-	// the server cannot know the reader's theme (the pre-paint theme.js applies it), so the
-	// toggle's state is only claimed once running in the browser
-	const dark = $derived(mounted && vibe.mode === 'dark')
+	let viewport = $state()
+	// the reading layout (`data-layout` on <html>, set before paint and by the reading panel),
+	// followed live; the one-page and two-page layouts page the article (pages.js, loaded when
+	// first needed, with its controls in Pages.svelte). Emaki pages keep their own horizontal track.
+	let layoutSetting = $state(null)
+	const paged = $derived(
+		mounted && !emaki && (layoutSetting === 'page' || layoutSetting === 'spread')
+	)
 	// a page whose content has no h1 (an imported chapter titled by an image, say) shows its title
 	// as the heading, above the article so annotation offsets into the article's text stay put
 	const untitled = $derived(!headings.some((heading) => heading.depth === 1))
@@ -53,6 +77,14 @@
 	onMount(() => trackSections((id) => (activeSection = id)))
 	onMount(() => (mounted = true))
 	onMount(() => zoomableDiagrams(article))
+	onMount(() => {
+		const root = document.documentElement
+		const read = () => (layoutSetting = root.dataset.layout ?? 'scroll')
+		read()
+		const observer = new MutationObserver(read)
+		observer.observe(root, { attributes: true, attributeFilter: ['data-layout'] })
+		return () => observer.disconnect()
+	})
 	// story navigation: loaded only on emaki pages, so other pages never download it
 	onMount(() => {
 		if (!emaki) return undefined
@@ -120,14 +152,14 @@
 				shortcut: 'mod+k',
 				global: true,
 				group: 'navigation',
-				run: () => (searchOpen = true)
+				run: openSearch
 			},
 			{
 				id: 'search.open-slash',
 				label: 'Search the book',
 				shortcut: '/',
 				group: 'navigation',
-				run: () => (searchOpen = true)
+				run: openSearch
 			}
 		])
 	)
@@ -137,20 +169,30 @@
 	class="min-h-screen bg-paper text-ink"
 	data-booksmith-shell
 	data-layout={emaki ? 'emaki' : undefined}
+	data-paged={paged || undefined}
 	style:--booksmith-header="{headerHeight}px"
 	use:shortcuts={commands}
 >
 	<a href="#content" class="skip-link">Skip to content</a>
 	<header
-		class="flex items-center justify-between gap-4 px-4 py-3 border-b border-ink-soft"
+		class="relative flex items-center justify-between gap-4 px-4 py-3 border-b border-ink-soft"
 		data-chrome
 		bind:clientHeight={headerHeight}
 	>
 		<a href={site.home} class="font-heading text-lg min-w-0 truncate">{site.title}</a>
 		<div class="flex items-center gap-2 shrink-0">
+			{#if paged}
+				<button
+					type="button"
+					bind:this={contentsButton}
+					aria-haspopup="dialog"
+					onclick={() => (contentsOpen = true)}
+					class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Contents</button
+				>
+			{/if}
 			<button
 				type="button"
-				onclick={() => (searchOpen = true)}
+				onclick={openSearch}
 				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Search</button
 			>
 			{#if live}
@@ -171,11 +213,21 @@
 			{/if}
 			<button
 				type="button"
-				aria-pressed={dark}
-				onclick={() => chooseMode(!dark)}
-				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Dark mode</button
+				bind:this={readingButton}
+				aria-expanded={readingOpen}
+				aria-haspopup="dialog"
+				onclick={() => {
+					readingLoaded = true
+					readingOpen = !readingOpen
+				}}
+				class="text-sm text-ink-mute px-3 py-1 rounded border border-ink-soft">Reading</button
 			>
 		</div>
+		{#if readingLoaded}
+			{#await import('./Reading.svelte') then { default: Reading }}
+				<Reading bind:open={readingOpen} opener={readingButton} />
+			{/await}
+		{/if}
 	</header>
 	<div class="layout grid gap-8 px-4 py-6">
 		{#if !emaki}
@@ -190,19 +242,28 @@
 			{/if}
 			<!-- diagrams in the article are made focusable after hydration (see diagrams.js); the
 			     book's own stylesheets are confined to booksmith-book (src/formats/site/styles.js) -->
-			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-			<article
-				bind:this={article}
-				class={['booksmith-book prose max-w-none mt-4', emaki && 'emaki-track']}
-				onclick={openDiagram}
-				onkeydown={openDiagram}
-			>
-				{@html html}
-			</article>
+			<div class="pages-viewport" bind:this={viewport}>
+				<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+				<article
+					bind:this={article}
+					class={['booksmith-book prose max-w-none mt-4', emaki && 'emaki-track']}
+					onclick={openDiagram}
+					onkeydown={openDiagram}
+				>
+					{@html html}
+				</article>
+			</div>
+			{#if paged}
+				{#await import('./Pages.svelte') then { default: Pages }}
+					<Pages {viewport} {article} spread={layoutSetting === 'spread'} {prev} {next} />
+				{/await}
+			{/if}
 			{#if emaki}
 				<Minimap {scenes} current={currentScene} />
 			{/if}
-			<Pager {prev} {next} />
+			{#if !paged}
+				<Pager {prev} {next} />
+			{/if}
 		</main>
 		{#if !emaki}
 			<aside class="layout-outline" data-chrome>
@@ -224,7 +285,23 @@
 
 <svelte:body use:themable={{ theme: vibe }} />
 
-<Search bind:open={searchOpen} />
+{#if Search}
+	<Search bind:open={searchOpen} />
+{/if}
+{#if contentsOpen}
+	{#await import('./ContentsDrawer.svelte') then { default: ContentsDrawer }}
+		<ContentsDrawer
+			{Toc}
+			{Outline}
+			bind:open={contentsOpen}
+			{nav}
+			current={page.id}
+			{headings}
+			active={activeSection}
+			opener={contentsButton}
+		/>
+	{/await}
+{/if}
 {#if lightbox}
 	{#await import('./Lightbox.svelte') then { default: Lightbox }}
 		<Lightbox bind:diagram onannotate={review ? annotateDiagram : null} />

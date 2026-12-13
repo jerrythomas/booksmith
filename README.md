@@ -89,6 +89,30 @@ Markdown, so rules that target publisher classes (`.calibre3`) match nothing; ru
 (`p`, `h1`, `blockquote`) and `@font-face` fonts carry over. `booksmith validate` and `build`
 warn about listed files that are not stylesheets in the book, or that cannot be parsed.
 
+### Reading options
+
+Every page of the reading site has a **Reading** button with settings that are remembered for
+each reader and applied before the page appears:
+
+- **Theme**: Light, Sepia (warm paper, brown ink) or Dark.
+- **Layout**: Scroll; One page; or Two pages, an open-book spread on wide screens that falls back
+  to one page where two do not fit. In the page layouts, ← → / PageUp PageDown / Space turn pages,
+  as do clicks on the outer edges of the page and the buttons below it; turning past the last
+  page opens the next chapter. Links to a section, search results and the outline turn to the
+  right page, and the contents and outline open from a **Contents** button.
+- **Text**: five sizes, three line widths, and a serif or sans face.
+
+A book can choose the defaults its readers start with; a reader's own choices win:
+
+```json
+{
+  "metadata": { "title": "..." },
+  "config": { "reading": { "theme": "sepia", "face": "serif", "layout": "spread" } }
+}
+```
+
+The EPUB is unaffected: e-readers offer their own themes, sizes and pages.
+
 ### Emaki stories
 
 A page with `layout: emaki` in its front matter is told as one horizontal picture scroll
@@ -164,6 +188,7 @@ await exportBook(book, './my-book.epub', { format: 'epub' })
 | Review annotations in `serve`, `review export` / `review list`          | ✅ working (M3)                                            |
 | AI editing with Muse: `serve` chat, `booksmith ai`, reviewed changesets | ✅ working (M4); needs `MUSE_API_KEY`                      |
 | Emaki stories: horizontal scenes, layers, choices; one EPUB page each   | ✅ working (M5)                                            |
+| Reading options: light/sepia/dark, scroll / page / spread, text, TOC    | ✅ working (M7)                                            |
 
 Milestones are described in [docs/roadmap.md](docs/roadmap.md) and specified as OpenSpec changes
 under [openspec/changes](openspec/changes).

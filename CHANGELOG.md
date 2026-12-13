@@ -10,6 +10,13 @@
 
 ### Features
 
+- Reading options on the reading site: a Reading panel (replacing the dark-mode button) with
+  Light, Sepia and Dark themes; Scroll, One page and Two pages layouts, where pages turn with the
+  arrow keys, Space, page-edge clicks or buttons and a spread shows two pages side by side; five
+  text sizes, three line widths and a serif face. Choices are remembered and applied before the
+  page paints; `config.reading` in `book.json` sets a book's defaults. The contents list wraps
+  long titles, marks the current page clearly and keeps it in view; in the page layouts it opens
+  from a Contents button with the page outline.
 - Emaki stories: a page with `layout: emaki` is told as one horizontal scroll of scenes
   (`:::scene{#id bg=art.svg width=2}`), with parallax layers, art that reveals as it scrolls in
   (`data-reveal`), and branching choices (`:::choice`, `[[scene-id]]`). The reading site steps
@@ -22,8 +29,8 @@
 
 ### Fixes and improvements
 
-- The reading site's diagram lightbox is loaded the first time a diagram is opened, making the
-  script every page downloads about 3 KB smaller.
+- The reading site's diagram lightbox and search are loaded when needed (search once the page is
+  idle), making the script every page downloads before it comes alive about 23 KB smaller.
 - Saving a book whose metadata changed (a chat edit, `clean`) no longer drops the other keys of
   `book.json`, such as `config`.
 - The reading site shows a page's title as its heading when the page has no top-level heading
