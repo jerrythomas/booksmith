@@ -106,3 +106,70 @@ test.describe('emaki story navigation', () => {
 		await expect(page).toHaveURL(/#dawn$/)
 	})
 })
+
+test.describe('emaki story motion', () => {
+	const opacity = (page, selector) =>
+		page.locator(selector).evaluate((element) => getComputedStyle(element).opacity)
+	const transform = (page) =>
+		page.locator('#dawn .emaki-layer').evaluate((element) => getComputedStyle(element).transform)
+	const RIVER_REVEAL = '#river [data-reveal]'
+
+	test.beforeEach(async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 720 })
+	})
+
+	test('marked art appears as its scene scrolls into view', async ({ page }) => {
+		await page.goto(`${STORY_URL}/`)
+		await expect(page).toHaveURL(/#dawn$/)
+
+		expect(Number(await opacity(page, RIVER_REVEAL))).toBeLessThan(0.5)
+		await page.keyboard.press('ArrowRight')
+		await expectCurrent(page, 'river')
+		await expect.poll(() => opacity(page, RIVER_REVEAL)).toBe('1')
+	})
+
+	test('layers drift at their depth as the track scrolls', async ({ page }) => {
+		await page.goto(`${STORY_URL}/`)
+		await expect(page).toHaveURL(/#dawn$/)
+		const before = await transform(page)
+
+		await track(page).evaluate((element) => element.scrollBy({ left: 400, behavior: 'instant' }))
+
+		await expect.poll(() => transform(page)).not.toBe(before)
+	})
+
+	test('with reduced motion, everything is visible and nothing moves', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' })
+		await page.goto(`${STORY_URL}/`)
+		await expect(page).toHaveURL(/#dawn$/)
+		const before = await transform(page)
+
+		expect(await opacity(page, RIVER_REVEAL)).toBe('1')
+		const animated = await page
+			.locator('[data-reveal], .emaki-layer, .emaki-scene > *')
+			.evaluateAll(
+				(elements) => elements.filter((element) => element.getAnimations().length).length
+			)
+		expect(animated).toBe(0)
+		await track(page).evaluate((element) => element.scrollBy({ left: 400, behavior: 'instant' }))
+		expect(await transform(page)).toBe(before)
+	})
+
+	test('without scroll-driven animations, art is revealed as scenes come into view', async ({
+		page
+	}) => {
+		await page.addInitScript(() => {
+			const supports = CSS.supports.bind(CSS)
+			CSS.supports = (...args) =>
+				!String(args.join(':')).includes('animation-timeline') && supports(...args)
+		})
+		await page.goto(`${STORY_URL}/`)
+		await expect(page).toHaveURL(/#dawn$/)
+
+		await expect(track(page)).toHaveClass(/emaki-observe/)
+		await expect(page.locator('#sun, [id$="sun"]').first()).toHaveClass(/is-revealed/)
+		await expect(page.locator(RIVER_REVEAL)).not.toHaveClass(/is-revealed/)
+		await page.keyboard.press('ArrowRight')
+		await expect(page.locator(RIVER_REVEAL)).toHaveClass(/is-revealed/)
+	})
+})
