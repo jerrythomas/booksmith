@@ -1,0 +1,71 @@
+/*
+ * Readable text: the reading settings (src/formats/site/reading.js) arrive as attributes on
+ * <html> — set before first paint by theme.js, and live by the reading panel — and become these
+ * variables. Emaki tracks size their own scenes and keep the defaults.
+ */
+
+:root {
+  --reading-size: 1.0625rem;
+  --reading-measure: 46rem;
+  --reading-face: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --reading-leading: 1.65;
+}
+
+html[data-size='1'] {
+  --reading-size: 0.875rem;
+}
+
+html[data-size='2'] {
+  --reading-size: 0.9375rem;
+}
+
+html[data-size='4'] {
+  --reading-size: 1.1875rem;
+}
+
+html[data-size='5'] {
+  --reading-size: 1.3125rem;
+}
+
+html[data-measure='narrow'] {
+  --reading-measure: 36rem;
+}
+
+html[data-measure='wide'] {
+  --reading-measure: 62rem;
+}
+
+html[data-face='serif'] {
+  --reading-face: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --reading-leading: 1.7;
+}
+
+article.booksmith-book:not(.emaki-track) {
+  max-width: var(--reading-measure);
+  font-family: var(--reading-face);
+  font-size: var(--reading-size);
+  line-height: var(--reading-leading);
+  hyphens: auto;
+}
+
+/* headings read as headings, also when the whole heading is a link (imported EPUBs often link a
+   chapter title back to the contents) */
+.booksmith-book :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--ink);
+}
+
+.booksmith-book :is(h1, h2, h3, h4, h5, h6) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.booksmith-book :is(h1, h2, h3, h4, h5, h6) a:hover,
+.booksmith-book :is(h1, h2, h3, h4, h5, h6) a:focus-visible {
+  text-decoration: underline;
+}
+
+/* a picture, diagram, table or code block stays in one piece across columns, pages and print */
+.booksmith-book :is(figure, img, svg, table, pre, blockquote) {
+  break-inside: avoid;
+}
