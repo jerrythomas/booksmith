@@ -5,6 +5,7 @@ import { JSDOM } from 'jsdom'
 import { loadBook } from '../../src/core/io.js'
 import { validateBook } from '../../src/core/book.js'
 import { createRenderer } from '../../src/render/pipeline.js'
+import { buildSearchIndex, loadSearchIndex, search } from '../../src/search/index.js'
 
 const DIRECTIVES = path.join('spec', 'fixtures', 'emaki-story')
 const JSON_STORY = path.join('spec', 'fixtures', 'emaki-json')
@@ -47,6 +48,13 @@ describe('JSON emaki stories', () => {
 		const { result } = await renderStory(JSON_STORY)
 
 		expect(result.scenes.map((scene) => scene.id)).toEqual(['dawn', 'river', 'castle'])
+	})
+
+	it('are searchable by their scene text', async () => {
+		const book = await loadBook(JSON_STORY)
+		const hits = search(loadSearchIndex(buildSearchIndex(book)), 'lantern finally')
+
+		expect(hits.map((hit) => hit.route.split('#')[0])).toContain('/')
 	})
 
 	it('give other pages scenes to link to', () => {
