@@ -13,6 +13,7 @@ const EMAKI_STORY = path.join('spec', 'fixtures', 'emaki-story')
 const EMAKI_EXAMPLE = path.join('examples', 'emaki-story')
 const CHARTS = path.join('spec', 'fixtures', 'charts')
 const REPORT = path.join('examples', 'report')
+const DATA_STORY = path.join('examples', 'data-story')
 
 describe('exported EPUBs pass epubcheck', () => {
 	let tmp
@@ -65,6 +66,13 @@ describe('exported EPUBs pass epubcheck', () => {
 	it('reports no errors for the sample report with ten charts', async () => {
 		const book = await loadBook(REPORT)
 		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'report.epub')))
+
+		expect(report.errors).toEqual([])
+	}, 60_000)
+
+	it('reports no errors for the JSON data story with chart scenes and motion', async () => {
+		const book = await loadBook(DATA_STORY)
+		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'data-story.epub')))
 
 		expect(report.errors).toEqual([])
 	}, 60_000)
