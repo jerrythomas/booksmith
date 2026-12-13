@@ -148,10 +148,11 @@ describe('validating a book with charts', () => {
 })
 
 describe('CSV data', () => {
-	it('types numbers, but keeps codes with leading zeros (hours, ids) as text', () => {
-		expect(parseCsv('hour,count,share,zero\n06,6,0.5,0\n18,12,.25,0\n')).toEqual([
-			{ hour: '06', count: 6, share: 0.5, zero: 0 },
-			{ hour: 18, count: 12, share: 0.25, zero: 0 }
+	it('types a column as numbers only when every value in it is a number', () => {
+		// a column of codes with leading zeros (hours, ids) stays text throughout
+		expect(parseCsv('hour,count,share,zero,mixed\n06,6,0.5,0,1\n18,12,.25,0,n/a\n')).toEqual([
+			{ hour: '06', count: 6, share: 0.5, zero: 0, mixed: '1' },
+			{ hour: '18', count: 12, share: 0.25, zero: 0, mixed: 'n/a' }
 		])
 	})
 })
