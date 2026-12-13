@@ -10,6 +10,7 @@ import { ensureEpubcheck, runEpubcheck } from '../../../scripts/epubcheck.js'
 const MINIMAL = path.join('spec', 'fixtures', 'minimal')
 const DESIGN_DOCS = path.join('spec', 'fixtures', 'design-docs')
 const EMAKI_STORY = path.join('spec', 'fixtures', 'emaki-story')
+const EMAKI_EXAMPLE = path.join('examples', 'emaki-story')
 
 describe('exported EPUBs pass epubcheck', () => {
 	let tmp
@@ -42,6 +43,14 @@ describe('exported EPUBs pass epubcheck', () => {
 		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'emaki.epub')))
 
 		expect(report.errors).toEqual([])
+	}, 60_000)
+
+	it('reports no errors for the sample story in examples/', async () => {
+		const book = await loadBook(EMAKI_EXAMPLE)
+		const report = await runEpubcheck(await exportEpub(book, path.join(tmp, 'example.epub')))
+
+		expect(report.errors).toEqual([])
+		expect(report.warnings ?? []).toEqual([])
 	}, 60_000)
 
 	it("builds this repository's own docs/ folder: no broken links, no epubcheck errors", async () => {
