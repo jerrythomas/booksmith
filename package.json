@@ -33,6 +33,7 @@
     "@eslint/js": "^9.27.0",
     "@playwright/test": "1.65.1",
     "@rokkit/actions": "1.16.2",
+    "@rokkit/chart": "1.16.2",
     "@rokkit/core": "1.16.2",
     "@rokkit/states": "1.16.2",
     "@rokkit/themes": "1.16.2",
@@ -67,7 +68,6 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.12.0",
     "@lukeed/uuid": "^2.0.1",
-    "@rokkit/chart": "1.16.2",
     "adm-zip": "^0.6.1",
     "chokidar": "^6.0.0",
     "diff-match-patch": "1.0.5",
