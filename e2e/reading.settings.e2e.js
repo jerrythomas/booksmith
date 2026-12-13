@@ -7,7 +7,11 @@ const remember = (page, choices) =>
 		choices
 	)
 
-const paper = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+/** The page colour, which the shell paints (the body is transparent). */
+const paper = (page) =>
+	page.evaluate(
+		() => getComputedStyle(document.querySelector('[data-booksmith-shell]')).backgroundColor
+	)
 
 test.describe('reading themes', () => {
 	test('a stored sepia choice is kept once the page comes alive', async ({ page }) => {
