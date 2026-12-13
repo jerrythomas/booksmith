@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <title>Night, and every lantern lit</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f2a44"/>
+      <stop offset="1" stop-color="#3a4767"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="40" cy="180" r="3" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="93" cy="109" r="2" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="146" cy="418" r="4" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="199" cy="347" r="3" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="252" cy="276" r="2" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="305" cy="205" r="4" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="358" cy="134" r="3" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="411" cy="63" r="2" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="464" cy="372" r="4" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="517" cy="301" r="3" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="570" cy="230" r="2" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="623" cy="159" r="4" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="676" cy="88" r="3" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="729" cy="397" r="2" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="782" cy="326" r="4" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="835" cy="255" r="3" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="888" cy="184" r="2" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="941" cy="113" r="4" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="994" cy="42" r="3" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1047" cy="351" r="2" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1100" cy="280" r="4" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1153" cy="209" r="3" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1206" cy="138" r="2" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1259" cy="67" r="4" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1312" cy="376" r="3" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1365" cy="305" r="2" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1418" cy="234" r="4" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1471" cy="163" r="3" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1524" cy="92" r="2" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1577" cy="401" r="4" fill="#f6f1de" data-reveal="fade"/>
+  <circle cx="1300" cy="200" r="70" fill="#f1ead2" data-reveal="zoom"/>
+  <path d="M0 640 Q200.0 580 400 640 Q600.0 660.0 800 640 Q1000.0 580 1200 640 Q1400.0 660.0 1600 640 V900 H0 Z" fill="#26324a"/>
+  <path d="M0 740 Q150.0 700 300 740 Q450.0 753.3333333333334 600 740 Q750.0 700 900 740 Q1050.0 753.3333333333334 1200 740 Q1350.0 700 1500 740 Q1650.0 753.3333333333334 1800 740 V900 H0 Z" fill="#1b2438"/>
+  <g data-reveal="zoom">
+    <line x1="200" y1="652.0" x2="200" y2="683.2" stroke="#3b2f2a" stroke-width="3.5999999999999996"/>
+    <rect x="183.2" y="683.2" width="33.6" height="45.6" rx="9.6" fill="#f2a65a"/>
+    <circle cx="200" cy="706.0" r="8.4" fill="#fff1c9"/>
+  </g>
+  <g data-reveal="zoom">
+    <line x1="420" y1="652.0" x2="420" y2="683.2" stroke="#3b2f2a" stroke-width="3.5999999999999996"/>
+    <rect x="403.2" y="683.2" width="33.6" height="45.6" rx="9.6" fill="#f2a65a"/>
+    <circle cx="420" cy="706.0" r="8.4" fill="#fff1c9"/>
+  </g>
+  <g data-reveal="zoom">
+    <line x1="640" y1="652.0" x2="640" y2="683.2" stroke="#3b2f2a" stroke-width="3.5999999999999996"/>
+    <rect x="623.2" y="683.2" width="33.6" height="45.6" rx="9.6" fill="#f2a65a"/>
+    <circle cx="640" cy="706.0" r="8.4" fill="#fff1c9"/>
+  </g>
+  <g data-reveal="zoom">
+    <line x1="860" y1="652.0" x2="860" y2="683.2" stroke="#3b2f2a" stroke-width="3.5999999999999996"/>
+    <rect x="843.2" y="683.2" width="33.6" height="45.6" rx="9.6" fill="#f2a65a"/>
+    <circle cx="860" cy="706.0" r="8.4" fill="#fff1c9"/>
+  </g>
+  <g data-reveal="zoom">
+    <line x1="1080" y1="652.0" x2="1080" y2="683.2" stroke="#3b2f2a" stroke-width="3.5999999999999996"/>
+    <rect x="1063.2" y="683.2" width="33.6" height="45.6" rx="9.6" fill="#f2a65a"/>
+    <circle cx="1080" cy="706.0" r="8.4" fill="#fff1c9"/>
+  </g>
+  <g data-reveal="zoom">
+    <line x1="1300" y1="652.0" x2="1300" y2="683.2" stroke="#3b2f2a" stroke-width="3.5999999999999996"/>
+    <rect x="1283.2" y="683.2" width="33.6" height="45.6" rx="9.6" fill="#f2a65a"/>
+    <circle cx="1300" cy="706.0" r="8.4" fill="#fff1c9"/>
+  </g>
+</svg>

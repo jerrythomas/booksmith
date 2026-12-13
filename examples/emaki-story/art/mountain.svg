@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 900" preserveAspectRatio="xMidYMid slice">
+  <title>Mountains under snow</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dfe6ee"/>
+      <stop offset="1" stop-color="#f2f2ef"/>
+    </linearGradient>
+  </defs>
+  <rect width="2400" height="900" fill="url(#sky)"/>
+  <path d="M0 800 L700 260 L1100 560 L1500 180 L2000 620 L2400 420 V900 H0 Z" fill="#9aa6b2"/>
+  <path d="M1500 180 L1580 260 L1520 250 L1460 290 L1420 240 Z" fill="#fbfbf8" data-reveal="fade"/>
+  <path d="M700 260 L760 320 L700 310 L650 340 L620 300 Z" fill="#fbfbf8" data-reveal="fade"/>
+  <path d="M300 900 Q900 700 1400 760 T2400 700 V900 Z" fill="#8a9a83"/>
+</svg>

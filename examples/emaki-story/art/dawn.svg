@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <title>Dawn over the keeper’s house</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f9d9a8"/>
+      <stop offset="1" stop-color="#fbeedd"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="1250" cy="330" r="90" fill="#f4a259" data-reveal="rise"/>
+  <path d="M0 560 Q200.0 490 400 560 Q600.0 583.3333333333334 800 560 Q1000.0 490 1200 560 Q1400.0 583.3333333333334 1600 560 V900 H0 Z" fill="#c9b8a6"/>
+  <path d="M0 680 Q150.0 640 300 680 Q450.0 693.3333333333334 600 680 Q750.0 640 900 680 Q1050.0 693.3333333333334 1200 680 Q1350.0 640 1500 680 Q1650.0 693.3333333333334 1800 680 V900 H0 Z" fill="#a8b59a"/>
+  <g data-reveal="fade">
+    <rect x="250" y="640" width="125.99999999999999" height="98.0" fill="#efe3cf"/>
+    <path d="M233.2 640 L313.0 570.0 L392.79999999999995 640 Z" fill="#8c4a3a"/>
+    <rect x="299.0" y="682.0" width="28.0" height="56.0" fill="#5b4636"/>
+  </g>
+  <g data-reveal="zoom">
+    <line x1="420" y1="640.0" x2="420" y2="679.0" stroke="#3b2f2a" stroke-width="4.5"/>
+    <rect x="399.0" y="679.0" width="42.0" height="57.0" rx="12.0" fill="#f2a65a"/>
+    <circle cx="420" cy="707.5" r="10.5" fill="#fff1c9"/>
+  </g>
+</svg>

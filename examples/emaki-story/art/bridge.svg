@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <title>An arched bridge over the river</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dcebf2"/>
+      <stop offset="1" stop-color="#f1f5f2"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <path d="M0 560 Q200.0 500 400 560 Q600.0 580.0 800 560 Q1000.0 500 1200 560 Q1400.0 580.0 1600 560 V900 H0 Z" fill="#b7c7b5"/>
+  <rect y="700" width="1600" height="200" fill="#8fb3c9"/>
+  <path d="M300 700 Q800 520 1300 700" fill="none" stroke="#8c4a3a" stroke-width="26" data-reveal="fade"/>
+  <path d="M300 700 V760 M1300 700 V760" stroke="#6e3d31" stroke-width="22"/>
+  <g data-reveal="zoom">
+    <line x1="800" y1="504.0" x2="800" y2="540.4" stroke="#3b2f2a" stroke-width="4.199999999999999"/>
+    <rect x="780.4" y="540.4" width="39.199999999999996" height="53.199999999999996" rx="11.2" fill="#f2a65a"/>
+    <circle cx="800" cy="567.0" r="9.799999999999999" fill="#fff1c9"/>
+  </g>
+</svg>

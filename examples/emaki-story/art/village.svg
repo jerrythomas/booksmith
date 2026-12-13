@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 900" preserveAspectRatio="xMidYMid slice">
+  <title>Rooftops of the village</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbeedd"/>
+      <stop offset="1" stop-color="#f4f1e8"/>
+    </linearGradient>
+  </defs>
+  <rect width="2400" height="900" fill="url(#sky)"/>
+  <path d="M0 600 Q175.0 550 350 600 Q525.0 616.6666666666666 700 600 Q875.0 550 1050 600 Q1225.0 616.6666666666666 1400 600 Q1575.0 550 1750 600 Q1925.0 616.6666666666666 2100 600 Q2275.0 550 2450 600 V900 H0 Z" fill="#c2c9b0"/>
+  <g data-reveal="rise">
+    <rect x="200" y="650" width="108.0" height="84.0" fill="#efe3cf"/>
+    <path d="M185.6 650 L254.0 590.0 L322.4 650 Z" fill="#7a4b3a"/>
+    <rect x="242.0" y="686.0" width="24.0" height="48.0" fill="#5b4636"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="520" y="620" width="135.0" height="105.0" fill="#f3ead8"/>
+    <path d="M502.0 620 L587.5 545.0 L673.0 620 Z" fill="#94593f"/>
+    <rect x="572.5" y="665.0" width="30.0" height="60.0" fill="#5b4636"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="900" y="660" width="99.00000000000001" height="77.0" fill="#ece0c8"/>
+    <path d="M886.8 660 L949.5 605.0 L1012.2 660 Z" fill="#6e4a3d"/>
+    <rect x="938.5" y="693.0" width="22.0" height="44.0" fill="#5b4636"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="1250" y="640" width="117.0" height="91.0" fill="#efe3cf"/>
+    <path d="M1234.4 640 L1308.5 575.0 L1382.6 640 Z" fill="#8c4a3a"/>
+    <rect x="1295.5" y="679.0" width="26.0" height="52.0" fill="#5b4636"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="1650" y="655" width="108.0" height="84.0" fill="#f3ead8"/>
+    <path d="M1635.6 655 L1704.0 595.0 L1772.4 655 Z" fill="#7a4b3a"/>
+    <rect x="1692.0" y="691.0" width="24.0" height="48.0" fill="#5b4636"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="2000" y="630" width="125.99999999999999" height="98.0" fill="#ece0c8"/>
+    <path d="M1983.2 630 L2063.0 560.0 L2142.8 630 Z" fill="#94593f"/>
+    <rect x="2049.0" y="672.0" width="28.0" height="56.0" fill="#5b4636"/>
+  </g>
+  <rect y="760" width="2400" height="140" fill="#cdbf9f"/>
+</svg>

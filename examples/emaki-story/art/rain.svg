@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <title>Rain over the hills</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9c4cc"/>
+      <stop offset="1" stop-color="#d9dee0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <path d="M0 600 Q200.0 540 400 600 Q600.0 620.0 800 600 Q1000.0 540 1200 600 Q1400.0 620.0 1600 600 V900 H0 Z" fill="#93a39a"/>
+  <line x1="60" y1="120" x2="20" y2="240" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="130" y1="10" x2="90" y2="130" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="200" y1="200" x2="160" y2="320" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="270" y1="90" x2="230" y2="210" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="340" y1="280" x2="300" y2="400" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="410" y1="170" x2="370" y2="290" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="480" y1="60" x2="440" y2="180" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="550" y1="250" x2="510" y2="370" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="620" y1="140" x2="580" y2="260" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="690" y1="30" x2="650" y2="150" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="760" y1="220" x2="720" y2="340" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="830" y1="110" x2="790" y2="230" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="900" y1="0" x2="860" y2="120" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="970" y1="190" x2="930" y2="310" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="1040" y1="80" x2="1000" y2="200" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="1110" y1="270" x2="1070" y2="390" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="1180" y1="160" x2="1140" y2="280" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="1250" y1="50" x2="1210" y2="170" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="1320" y1="240" x2="1280" y2="360" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="1390" y1="130" x2="1350" y2="250" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="1460" y1="20" x2="1420" y2="140" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <line x1="1530" y1="210" x2="1490" y2="330" stroke="#7f95a6" stroke-width="4" data-reveal="fade"/>
+  <g data-reveal="zoom">
+    <line x1="700" y1="616.0" x2="700" y2="657.6" stroke="#3b2f2a" stroke-width="4.800000000000001"/>
+    <rect x="677.6" y="657.6" width="44.800000000000004" height="60.800000000000004" rx="12.8" fill="#f2a65a"/>
+    <circle cx="700" cy="688.0" r="11.200000000000001" fill="#fff1c9"/>
+  </g>
+  <rect y="760" width="1600" height="140" fill="#80907f"/>
+</svg>
