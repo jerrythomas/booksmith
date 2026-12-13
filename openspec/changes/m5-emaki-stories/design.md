@@ -30,7 +30,9 @@ The lantern keeper wakes.
 - `scene`: `#id` (required; a scene without one gets `scene-N`), `bg` (book-relative SVG or
   image), `width` (viewport multiples, 0.5–10, default 1), `transition` (`fade|parallax|none`,
   default `parallax`), `bg-alt` (accessible name of the background, default decorative).
-- `layer`: `x`, `y` (0–1, fraction of the scene), `depth` (0–1, parallax strength).
+- `layer`: `x`, `y` (0–1, fraction of the scene), `depth` (0–1, parallax strength). A layer is a
+  fifth of the track wide and its picture fills it (SVGs with only a viewBox have no size of
+  their own).
 - `choice`: optional `[label]` (the prompt); its links are the options.
 - `[[scene-id]]` anywhere on an emaki page is a link to that scene, labelled with its id.
 

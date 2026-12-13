@@ -164,7 +164,10 @@ export function startEmaki(track, { onScene = () => {} } = {}) {
 		target.addEventListener(type, listener, { passive: type === 'scroll' })
 	)
 
-	show(story, byId(story, hashId()) ?? scenes[0], false)
+	const linked = byId(story, hashId())
+	show(story, linked ?? scenes[0], false)
+	// the browser's own jump to the linked scene also scrolled the page; the track is enough
+	if (linked) window.scrollTo({ top: 0, behavior: 'instant' })
 	const stopReveals = revealFallback(track)
 
 	return () => {

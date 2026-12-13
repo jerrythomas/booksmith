@@ -64,7 +64,7 @@ test.describe('emaki story navigation', () => {
 		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 	})
 
-	test('a layer keeps the size of its picture', async ({ page }) => {
+	test('a layer shows its picture', async ({ page }) => {
 		await page.goto(`${STORY_URL}/`)
 		const box = await page.locator('#dawn .emaki-layer').boundingBox()
 

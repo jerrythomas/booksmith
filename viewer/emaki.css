@@ -55,16 +55,37 @@
   object-fit: cover;
 }
 
-/* the scene's text and choices sit above its background */
+/* the scene's text and choices sit above its background, on a soft panel so they stay readable
+   over any art (a night sky as much as a pale dawn) */
 .emaki-scene > :not(.emaki-bg) {
   position: relative;
   max-width: 34rem;
+}
+
+.emaki-scene > :not(.emaki-bg, .emaki-layer) {
+  width: fit-content;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--paper) 84%, transparent);
 }
 
 .emaki-scene > .emaki-layer {
   position: absolute;
   left: calc(var(--x, 0) * 100%);
   top: calc(var(--y, 0) * 100%);
+  /* a fifth of the track: SVGs drawn with only a viewBox have no size of their own, so a layer
+     sized by its content would collapse */
+  width: 20cqw;
+  margin: 0;
+}
+
+.emaki-layer > p {
+  margin: 0;
+}
+
+.emaki-layer img {
+  width: 100%;
+  height: auto;
   margin: 0;
 }
 
