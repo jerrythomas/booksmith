@@ -44,6 +44,23 @@ function geometry({ viewport, article, spread }) {
 	return { columns, page: Math.floor(page), gap, height: Math.floor(height) }
 }
 
+/** Where an element starts: its first fragment (a paragraph can run on across columns). */
+const startOf = (element) => element.getClientRects()[0] ?? element.getBoundingClientRect()
+
+/**
+ * The first block of the article that starts on a view: the reader's place, worked out from the
+ * layout rather than the scroll position, so a re-layout during a page turn keeps the turn.
+ */
+function blockAt(book, view) {
+	const origin = book.article.getBoundingClientRect().left
+	const [from, to] = [view * book.stride - 1, (view + 1) * book.stride - 1]
+	for (const block of book.article.children) {
+		const x = startOf(block).left - origin
+		if (x >= from && x < to && block.getClientRects().length > 0) return block
+	}
+	return null
+}
+
 /** Tells the listener which pages are shown. */
 function report(book) {
 	const first = book.view * book.columns + 1
@@ -55,12 +72,33 @@ function show(book, view, smooth = true) {
 	book.view = Math.min(Math.max(0, view), book.views - 1)
 	const behavior = smooth && !reducedMotion() ? 'smooth' : 'instant'
 	book.viewport.scrollTo({ left: book.view * book.stride, behavior })
+	book.anchor = blockAt(book, book.view)
 	report(book)
 }
 
-/** Lays the article out as pages for the space it has, keeping the reader's place. */
+/** The element a fragment names (ids the sanitiser prefixed with `user-content-` included). */
+function fragmentTarget(hash) {
+	const id = decodeURIComponent(hash.replace(/^#/, ''))
+	if (!id) return null
+	return document.getElementById(id) ?? document.getElementById(`user-content-${id}`)
+}
+
+/** Shows the view holding an element of the article; false when it is not on the page. */
+function showElement(book, element, smooth) {
+	if (!element || !book.article.contains(element)) return false
+	// the article scrolls with the viewport, so this is the element's place in the whole chapter
+	const x = startOf(element).left - book.article.getBoundingClientRect().left
+	show(book, Math.floor((x + 1) / book.stride), smooth)
+	book.anchor = element
+	return true
+}
+
+/**
+ * Lays the article out as pages for the space it has, keeping the reader's place: the element a
+ * link pointed at, or the first block of the page last shown.
+ */
 function layout(book) {
-	const place = book.views > 1 ? book.view / book.views : 0
+	const anchor = book.anchor
 	const { columns, page, gap, height } = geometry(book)
 	const { viewport } = book
 	viewport.classList.add('is-paged')
@@ -73,7 +111,7 @@ function layout(book) {
 	book.stride = columns * (page + gap)
 	book.count = Math.max(1, Math.round((viewport.scrollWidth + gap) / (page + gap)))
 	book.views = Math.ceil(book.count / columns)
-	show(book, Math.round(place * book.views), false)
+	if (!showElement(book, anchor, false)) show(book, 0, false)
 }
 
 /** Turns one view forward or back; past either end, opens the next or previous chapter. */
@@ -123,9 +161,53 @@ function clickStep(book, event) {
 	return x < 0.2 ? -1 : 0
 }
 
-/** Listens for what turns pages and what changes them; returns a function that stops listening. */
-function listen(book) {
-	const relayout = () => layout(book)
+/** Adds listeners as [target, type, handler] triples; returns a function that removes them. */
+function on(listeners) {
+	listeners.forEach(([target, type, handler]) => target.addEventListener(type, handler))
+	return () =>
+		listeners.forEach(([target, type, handler]) => target.removeEventListener(type, handler))
+}
+
+/** A primary-button click without modifier keys (others open new tabs and the like). */
+const plainClick = (event) => event.button === 0 && !modified(event)
+
+/** The element in the article that a link points at, or null. */
+function linkTarget(book, link) {
+	const element = fragmentTarget(link.getAttribute('href'))
+	return element && book.article.contains(element) ? element : null
+}
+
+/** The same-page link a plain click follows, with the element it names in the article; or null. */
+function pageLink(book, event) {
+	const link = plainClick(event) ? event.target.closest?.('a[href^="#"]') : null
+	const element = link ? linkTarget(book, link) : null
+	return element ? { href: link.getAttribute('href'), element } : null
+}
+
+/**
+ * Follows links to places on this page by turning to their page, instead of letting the browser
+ * scroll the clipped viewport to an arbitrary offset; the hash still changes, so Back returns.
+ */
+function followLinks(book) {
+	const onLink = (event) => {
+		const link = pageLink(book, event)
+		if (!link) return
+		event.preventDefault()
+		history.pushState(history.state, '', link.href)
+		showElement(book, link.element, true)
+	}
+	const onHash = () => {
+		if (!showElement(book, fragmentTarget(location.hash), true) && !location.hash) show(book, 0)
+	}
+	return on([
+		[document, 'click', onLink],
+		[window, 'hashchange', onHash],
+		[window, 'popstate', onHash]
+	])
+}
+
+/** Turns pages from keys and clicks on the page edges. */
+function turnControls(book) {
 	const onKey = (event) => {
 		const step = keyStep(event)
 		if (!step) return
@@ -136,23 +218,33 @@ function listen(book) {
 		const step = clickStep(book, event)
 		if (step) turn(book, step)
 	}
+	return on([
+		[window, 'keydown', onKey],
+		[book.viewport, 'click', onClick]
+	])
+}
+
+/** Lays the pages out again when the space, the text settings or the fonts change. */
+function relayouts(book) {
+	const relayout = () => layout(book)
 	const resized = new ResizeObserver(relayout)
 	resized.observe(book.viewport.parentElement)
-	// text size, width and face change the page count
 	const attributes = new MutationObserver(relayout)
 	attributes.observe(document.documentElement, {
 		attributes: true,
 		attributeFilter: ['data-size', 'data-measure', 'data-face']
 	})
-	window.addEventListener('keydown', onKey)
-	book.viewport.addEventListener('click', onClick)
 	document.fonts?.ready.then(relayout)
 	return () => {
 		resized.disconnect()
 		attributes.disconnect()
-		window.removeEventListener('keydown', onKey)
-		book.viewport.removeEventListener('click', onClick)
 	}
+}
+
+/** Listens for what turns pages and what changes them; returns a function that stops listening. */
+function listen(book) {
+	const stops = [followLinks(book), turnControls(book), relayouts(book)]
+	return () => stops.forEach((stop) => stop())
 }
 
 /**
@@ -173,8 +265,9 @@ export function startPages(viewport, article, options = {}) {
 		prev: options.prev ?? null,
 		next: options.next ?? null,
 		onChange: options.onChange ?? (() => {}),
-		...{ view: 0, views: 1, count: 1, stride: 1, columns: 1 }
+		...{ view: 0, views: 1, count: 1, stride: 1, columns: 1, anchor: null }
 	}
+	book.anchor = fragmentTarget(location.hash)
 	const unlisten = listen(book)
 	layout(book)
 	return {
