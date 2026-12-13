@@ -185,10 +185,13 @@ function dataTable(rows) {
 const LAST_STEP = 11
 const SERIES_PAINT = (value) => value && !['none', 'transparent', 'currentColor'].includes(value)
 
-/** Whether a path is a series line or area: no role of its own, and painted in a palette colour. */
+/** Roles a series path (line, area, pie slice) may carry: none, or presentation. */
+const SERIES_ROLES = new Set([undefined, 'presentation'])
+
+/** Whether a path is a series line, area or slice: painted in a palette colour. */
 const isSeries = (node) =>
 	node.tagName === 'path' &&
-	!node.properties.role &&
+	SERIES_ROLES.has(node.properties.role) &&
 	(SERIES_PAINT(node.properties.fill) || SERIES_PAINT(node.properties.stroke))
 
 /** How a chart mark is revealed in a story: data marks rise, series lines and areas fade in. */
