@@ -84,13 +84,15 @@ test.describe('one-page layout', () => {
 		await page.keyboard.press('ArrowRight')
 		await expect.poll(async () => (await pages(page))[0]).toBe(2)
 
-		const firstParagraphVisible = await page.evaluate(() => {
-			const viewport = document.querySelector('.pages-viewport').getBoundingClientRect()
-			const box = document.querySelector('article p').getBoundingClientRect()
-			return box.right > viewport.left && box.left < viewport.right
-		})
-		expect(firstParagraphVisible).toBe(false)
-		expect(await visibleColumns(page)).toBe(1)
+		// the turn glides; once it settles, the first page is out of view
+		const firstParagraphVisible = () =>
+			page.evaluate(() => {
+				const viewport = document.querySelector('.pages-viewport').getBoundingClientRect()
+				const box = document.querySelector('article p').getBoundingClientRect()
+				return box.right > viewport.left && box.left < viewport.right
+			})
+		await expect.poll(firstParagraphVisible).toBe(false)
+		await expect.poll(() => visibleColumns(page)).toBe(1)
 	})
 
 	test('past the last page opens the next chapter; before the first, the previous one', async ({
@@ -121,7 +123,7 @@ test.describe('one-page layout', () => {
 		await expect.poll(async () => (await pages(page))[2]).toBeGreaterThan(count)
 		const [now, , newCount] = await pages(page)
 		expect(Math.abs(now / newCount - middle / count)).toBeLessThan(0.25)
-		expect(await visibleColumns(page)).toBe(1)
+		await expect.poll(() => visibleColumns(page)).toBe(1)
 	})
 
 	test('with reduced motion, a page turns at once', async ({ page }) => {
