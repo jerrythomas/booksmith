@@ -18,3 +18,7 @@ export const STORY_URL = 'http://127.0.0.1:4375'
 /** The sample story in examples/emaki-story, copied and served on the port after the story's. */
 export const E2E_EXAMPLE = path.join(os.tmpdir(), 'booksmith-e2e-example')
 export const EXAMPLE_URL = 'http://127.0.0.1:4376'
+
+/** A three-chapter novel (spec/fixtures/novel) for the paged layouts, served on the next port. */
+export const E2E_NOVEL = path.join(os.tmpdir(), 'booksmith-e2e-novel')
+export const NOVEL_URL = 'http://127.0.0.1:4377'

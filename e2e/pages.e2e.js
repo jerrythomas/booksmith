@@ -1,0 +1,192 @@
+import { test, expect } from '@playwright/test'
+import { NOVEL_URL } from './book.js'
+
+const CHAPTER = `${NOVEL_URL}/01-the-harbour/`
+
+/** Chooses a layout before the page loads, as an earlier visit would have. */
+const layout = (page, value, extra = {}) =>
+	page.addInitScript(
+		(choices) => localStorage.setItem('booksmith-reading', JSON.stringify(choices)),
+		{ layout: value, ...extra }
+	)
+
+const indicator = (page) => page.getByTestId('page-indicator')
+/** Page numbers from the indicator: "Page 3 of 9" → [3, 3, 9]; "Pages 5–6 of 9" → [5, 6, 9]. */
+async function pages(page) {
+	const text = (await indicator(page).textContent()).trim()
+	const numbers = text.match(/\d+/g).map(Number)
+	return numbers.length === 2 ? [numbers[0], numbers[0], numbers[1]] : numbers
+}
+
+/** How many columns of text are at least partly inside the page viewport. */
+const visibleColumns = (page) =>
+	page.evaluate(() => {
+		const viewport = document.querySelector('.pages-viewport').getBoundingClientRect()
+		const lefts = new Set()
+		for (const p of document.querySelectorAll('article p')) {
+			const box = p.getBoundingClientRect()
+			if (box.right > viewport.left + 4 && box.left < viewport.right - 4)
+				lefts.add(Math.round(box.left))
+		}
+		return lefts.size
+	})
+
+test.describe('one-page layout', () => {
+	test.beforeEach(async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 })
+		await layout(page, 'page')
+	})
+
+	test('lays the chapter out as pages, one at a time', async ({ page }) => {
+		await page.goto(CHAPTER)
+
+		const [first, , count] = await pages(page)
+		expect(first).toBe(1)
+		expect(count).toBeGreaterThan(2)
+		expect(await visibleColumns(page)).toBe(1)
+		await expect(page.locator('main')).toHaveCSS('overflow-y', /visible|clip|hidden/)
+		expect(
+			await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+		).toBeLessThanOrEqual(1)
+	})
+
+	test('turns pages with the keys, the buttons and the page edges', async ({ page }) => {
+		await page.goto(CHAPTER)
+		const at = async () => (await pages(page))[0]
+
+		await page.keyboard.press('ArrowRight')
+		await expect.poll(at).toBe(2)
+		await page.keyboard.press('PageDown')
+		await expect.poll(at).toBe(3)
+		await page.keyboard.press('PageUp')
+		await expect.poll(at).toBe(2)
+		await page.keyboard.press('ArrowLeft')
+		await expect.poll(at).toBe(1)
+		await page.keyboard.press(' ')
+		await expect.poll(at).toBe(2)
+		await page.keyboard.press('Shift+ ')
+		await expect.poll(at).toBe(1)
+
+		await page.getByRole('button', { name: 'Next page' }).click()
+		await expect.poll(at).toBe(2)
+		await page.getByRole('button', { name: 'Previous page' }).click()
+		await expect.poll(at).toBe(1)
+
+		const box = await page.locator('.pages-viewport').boundingBox()
+		await page.mouse.click(box.x + box.width - 10, box.y + box.height / 2)
+		await expect.poll(at).toBe(2)
+		await page.mouse.click(box.x + 10, box.y + box.height / 2)
+		await expect.poll(at).toBe(1)
+	})
+
+	test('shows the page it says it shows', async ({ page }) => {
+		await page.goto(CHAPTER)
+		await page.keyboard.press('ArrowRight')
+		await expect.poll(async () => (await pages(page))[0]).toBe(2)
+
+		const firstParagraphVisible = await page.evaluate(() => {
+			const viewport = document.querySelector('.pages-viewport').getBoundingClientRect()
+			const box = document.querySelector('article p').getBoundingClientRect()
+			return box.right > viewport.left && box.left < viewport.right
+		})
+		expect(firstParagraphVisible).toBe(false)
+		expect(await visibleColumns(page)).toBe(1)
+	})
+
+	test('past the last page opens the next chapter; before the first, the previous one', async ({
+		page
+	}) => {
+		await page.goto(CHAPTER)
+		const [, , count] = await pages(page)
+		for (let turn = 1; turn < count; turn++) await page.keyboard.press('ArrowRight')
+		await expect.poll(async () => (await pages(page))[0]).toBe(count)
+
+		await page.keyboard.press('ArrowRight')
+		await expect(page).toHaveURL(`${NOVEL_URL}/02-the-orchard/`)
+		await expect.poll(async () => (await pages(page))[0]).toBe(1)
+
+		await page.keyboard.press('ArrowLeft')
+		await expect(page).toHaveURL(`${NOVEL_URL}/01-the-harbour/`)
+	})
+
+	test('keeps the reading place when the window is resized', async ({ page }) => {
+		await page.goto(CHAPTER)
+		const [, , count] = await pages(page)
+		const middle = Math.ceil(count / 2)
+		for (let turn = 1; turn < middle; turn++) await page.keyboard.press('ArrowRight')
+		await expect.poll(async () => (await pages(page))[0]).toBe(middle)
+
+		await page.setViewportSize({ width: 1000, height: 700 })
+
+		await expect.poll(async () => (await pages(page))[2]).toBeGreaterThan(count)
+		const [now, , newCount] = await pages(page)
+		expect(Math.abs(now / newCount - middle / count)).toBeLessThan(0.25)
+		expect(await visibleColumns(page)).toBe(1)
+	})
+
+	test('with reduced motion, a page turns at once', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' })
+		await page.goto(CHAPTER)
+
+		const offset = await page.evaluate(() => {
+			const viewport = document.querySelector('.pages-viewport')
+			dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+			return viewport.scrollLeft
+		})
+		expect(offset).toBeGreaterThan(100)
+	})
+})
+
+test.describe('two-page layout', () => {
+	test('shows an open-book spread on a wide screen', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 })
+		await layout(page, 'spread')
+		await page.goto(`${NOVEL_URL}/02-the-orchard/`)
+
+		expect(await pages(page)).toEqual([1, 2, expect.any(Number)])
+		expect(await visibleColumns(page)).toBe(2)
+		await page.keyboard.press('ArrowRight')
+		await page.keyboard.press('ArrowRight')
+		await expect.poll(async () => (await pages(page)).slice(0, 2)).toEqual([5, 6])
+		await expect(indicator(page)).toHaveText(/Pages 5–6 of \d+/)
+	})
+
+	test('falls back to one page where two do not fit', async ({ page }) => {
+		await page.setViewportSize({ width: 820, height: 900 })
+		await layout(page, 'spread')
+		await page.goto(CHAPTER)
+
+		await expect(indicator(page)).toHaveText(/^Page 1 of \d+$/)
+		expect(await visibleColumns(page)).toBe(1)
+	})
+})
+
+test.describe('scroll layout', () => {
+	test('has no pages: the chapter scrolls as before', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 })
+		await layout(page, 'scroll')
+		await page.goto(CHAPTER)
+
+		await expect(indicator(page)).toBeHidden()
+		expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight * 2)).toBe(
+			true
+		)
+	})
+
+	test('switching layout in the panel pages the chapter without a reload', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 })
+		await page.goto(CHAPTER)
+		await page.getByRole('button', { name: 'Reading' }).click()
+		await page
+			.getByRole('radiogroup', { name: 'Layout' })
+			.getByRole('radio', { name: 'One page' })
+			.click()
+
+		await expect(indicator(page)).toHaveText(/^Page 1 of \d+$/)
+		await page
+			.getByRole('radiogroup', { name: 'Layout' })
+			.getByRole('radio', { name: 'Scroll' })
+			.click()
+		await expect(indicator(page)).toBeHidden()
+	})
+})
