@@ -30,7 +30,7 @@ reader chooses, and pages that turn instead of an endless scroll.
 ## Impact
 
 - Capabilities: `reader-site` (ADDED requirements)
-- Viewer only: `viewer/reading.js` (settings + persistence), `viewer/pages.js` (pagination),
+- Viewer: `src/formats/site/reading.js` (settings + persistence, shared with the builder), `viewer/pages.js` (pagination),
   `viewer/Reading.svelte` (panel), Rokkit `skins` in `viewer/rokkit.config.js`, CSS
 - The EPUB is unchanged: reading systems already offer themes, sizes and pages, and Booksmith's
   EPUB sets no colours or sizes that would fight them.

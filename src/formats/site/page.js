@@ -1,5 +1,6 @@
 import { siteRoute } from '../../render/links.js'
 import { isEmaki } from '../../render/emaki.js'
+import { bookReading } from './reading.js'
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 
@@ -137,7 +138,12 @@ export function shellProps(book, item, rendered) {
 	const page = { id: item.id, title: item.title, route: siteRoute(item.file), file: item.file }
 	return {
 		...storyProps(item, rendered, page),
-		site: { title: book.metadata?.title ?? '', home: '/' },
+		site: {
+			title: book.metadata?.title ?? '',
+			home: '/',
+			// the book's reading defaults (book.json config.reading), validated
+			reading: bookReading(book.config?.reading)
+		},
 		page,
 		html: rendered.html,
 		nav: navItems(nav),

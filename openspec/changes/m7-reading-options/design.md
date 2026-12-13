@@ -1,6 +1,6 @@
 # M7 design — reading options
 
-## Settings model (`viewer/reading.js`)
+## Settings model (`src/formats/site/reading.js`)
 
 ```js
 { theme: 'light' | 'sepia' | 'dark', layout: 'scroll' | 'page' | 'spread',

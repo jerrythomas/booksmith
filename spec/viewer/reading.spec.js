@@ -5,7 +5,7 @@ import {
 	saveChoice,
 	settingsAttributes,
 	bookReading
-} from '../../viewer/reading.js'
+} from '../../src/formats/site/reading.js'
 import { shellProps } from '../../src/formats/site/page.js'
 
 /** A localStorage stand-in. */
