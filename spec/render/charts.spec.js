@@ -113,7 +113,7 @@ describe('chart renderer', () => {
 
 		expect(panels).toHaveLength(3)
 		expect(titles).toEqual(['North', 'South', 'East'])
-		expect(panels.map((panel) => panel.properties.x)).toEqual([0, 200, 400])
+		expect(panels.map((panel) => Number(panel.properties.x))).toEqual([0, 200, 400])
 		expect(
 			selectAll('rect', svg).filter((rect) => Number(rect.properties.height) > 0)
 		).toHaveLength(6)
