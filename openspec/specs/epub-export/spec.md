@@ -105,3 +105,15 @@ path relative to that page. Without `config.styles` pages SHALL link no styleshe
 - **GIVEN** `config.styles` is `["assets/Styles/main.css"]` and a page `02-part/01-one.md`
 - **WHEN** the EPUB is built
 - **THEN** that page's head links `../assets/Styles/main.css`
+
+### Requirement: Figures and charts in the EPUB
+
+Charts, figures, tables and their references SHALL appear in the EPUB as inline SVG, `figure` and
+`figcaption` elements and links to the content document holding the target, and the package SHALL
+pass epubcheck.
+
+#### Scenario: Sample report in EPUB
+
+- **GIVEN** the sample report with ten charts and cross references
+- **WHEN** it is exported to EPUB
+- **THEN** epubcheck reports no errors and every reference links to its figure
