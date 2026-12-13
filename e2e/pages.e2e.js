@@ -18,16 +18,18 @@ async function pages(page) {
 	return numbers.length === 2 ? [numbers[0], numbers[0], numbers[1]] : numbers
 }
 
-/** How many columns of text are at least partly inside the page viewport. */
+/**
+ * How many columns of text are at least partly inside the page viewport. A paragraph that breaks
+ * across columns has one rectangle per column (getClientRects), so each fragment counts on its own.
+ */
 const visibleColumns = (page) =>
 	page.evaluate(() => {
 		const viewport = document.querySelector('.pages-viewport').getBoundingClientRect()
 		const lefts = new Set()
-		for (const p of document.querySelectorAll('article p')) {
-			const box = p.getBoundingClientRect()
-			if (box.right > viewport.left + 4 && box.left < viewport.right - 4)
-				lefts.add(Math.round(box.left))
-		}
+		for (const p of document.querySelectorAll('article p'))
+			for (const box of p.getClientRects())
+				if (box.right > viewport.left + 4 && box.left < viewport.right - 4)
+					lefts.add(Math.round(box.left))
 		return lefts.size
 	})
 
