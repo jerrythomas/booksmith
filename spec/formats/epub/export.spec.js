@@ -328,6 +328,36 @@ describe('EPUB export', () => {
 		})
 	})
 
+	describe('charts and figures', () => {
+		it('are inline SVG figures on pages that declare SVG, with references as links', async () => {
+			const book = await loadBook(path.join('spec', 'fixtures', 'charts'))
+			const zip = await readEpub(await exportEpub(book, path.join(tmp, 'charts.epub')))
+			const opf = parseXml(await zip.file('content.opf').async('string'))
+			const properties = (href) =>
+				opf.querySelector(`manifest > item[href="${href}"]`).getAttribute('properties')
+			const traffic = parseXml(await zip.file('01-traffic.xhtml').async('string'))
+			const berths = parseXml(await zip.file('02-berths.xhtml').async('string'))
+
+			expect(properties('01-traffic.xhtml')).toBe('svg')
+			expect(traffic.querySelector('figure#fig-traffic svg')).not.toBeNull()
+			expect(traffic.querySelector('#fig-traffic figcaption').textContent).toBe(
+				'Figure 1.1 Ships per month'
+			)
+			expect(berths.querySelector('table#tbl-berths caption').textContent).toBe(
+				'Table 2.1 Berths by depth'
+			)
+			expect(
+				Array.from(berths.querySelectorAll('p a')).map((a) => [
+					a.textContent,
+					a.getAttribute('href')
+				])
+			).toEqual([
+				['Figure 1.1', '01-traffic.xhtml#fig-traffic'],
+				['Figure 2.1', '#fig-depth']
+			])
+		})
+	})
+
 	it('packages in-memory binary assets byte-for-byte', async () => {
 		const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff])
 		const book = {
