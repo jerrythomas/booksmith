@@ -67,8 +67,14 @@ describe('re-anchoring corpus (docs/)', () => {
 	})
 
 	it('re-anchors at least 95% after edits elsewhere in the same files', () => {
+		// the edits depend only on the page, so each page is rendered once, not once per annotation
+		const edited = new Map()
+		const editedSections = (item) => {
+			if (!edited.has(item.id)) edited.set(item.id, render(item, editElsewhere(item.content)))
+			return edited.get(item.id)
+		}
 		const found = annotations.filter(({ item, target }) => {
-			const sections = render(item, editElsewhere(item.content))
+			const sections = editedSections(item)
 			const match = resolveAnchor(target, sections)
 			const section = match && sections.find((s) => s.heading === match.heading)
 			return section?.text.slice(match.start, match.end) === target.quote.exact
