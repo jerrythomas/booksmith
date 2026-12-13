@@ -15,7 +15,8 @@ import { resolveInside } from '../utils/paths.js'
 const META_LANGUAGES = new Set(['chart', 'mermaid'])
 /** Rows shown in the table that stands in for a chart that cannot be drawn. */
 const TABLE_ROWS = 50
-const NUMBER = /^-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/
+/** A number as written in data; a code with a leading zero (`06`, `007`) stays text. */
+const NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][-+]?\d+)?$|^-?\.\d+$/
 
 /** The entries of an object whose values are defined. */
 const defined = (entries) =>
