@@ -176,3 +176,34 @@ test.describe('readable text', () => {
 		expect(await style(page, 'article svg', 'breakInside')).toBe('avoid')
 	})
 })
+
+test.describe('first paint', () => {
+	test('stored settings apply before the viewer runs: no flash of the wrong theme or size', async ({
+		page
+	}) => {
+		await page.goto('/01-overview/')
+		const settled = await page.evaluate(() => ({
+			paper: getComputedStyle(document.querySelector('[data-booksmith-shell]')).backgroundColor
+		}))
+		await remember(page, { theme: 'sepia', size: 5, face: 'serif' })
+		await page.reload()
+		await page.waitForTimeout(300)
+		const sepia = await page.evaluate(() => ({
+			paper: getComputedStyle(document.querySelector('[data-booksmith-shell]')).backgroundColor,
+			size: getComputedStyle(document.querySelector('article p')).fontSize,
+			face: getComputedStyle(document.querySelector('article p')).fontFamily
+		}))
+
+		// without the viewer bundle, only the pre-paint script can have applied them
+		await page.route('**/_booksmith/viewer-*.js', (route) => route.abort())
+		await page.reload()
+		const first = await page.evaluate(() => ({
+			paper: getComputedStyle(document.querySelector('[data-booksmith-shell]')).backgroundColor,
+			size: getComputedStyle(document.querySelector('article p')).fontSize,
+			face: getComputedStyle(document.querySelector('article p')).fontFamily
+		}))
+
+		expect(first).toEqual(sepia)
+		expect(first.paper).not.toBe(settled.paper)
+	})
+})

@@ -155,6 +155,23 @@ test.describe('two-page layout', () => {
 		await expect(indicator(page)).toHaveText(/Pages 5–6 of \d+/)
 	})
 
+	test('every page of a spread is reachable with the keyboard alone', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 })
+		await layout(page, 'spread')
+		await page.goto(`${NOVEL_URL}/02-the-orchard/`)
+		const [, , count] = await pages(page)
+		const seen = new Set()
+
+		for (let turn = 0; turn < count; turn++) {
+			const [first, last] = await pages(page)
+			for (let number = first; number <= last; number++) seen.add(number)
+			if (last === count) break
+			await page.keyboard.press('ArrowRight')
+			await expect.poll(async () => (await pages(page))[0]).toBe(last + 1)
+		}
+		expect(seen.size).toBe(count)
+	})
+
 	test('falls back to one page where two do not fit', async ({ page }) => {
 		await page.setViewportSize({ width: 820, height: 900 })
 		await layout(page, 'spread')
