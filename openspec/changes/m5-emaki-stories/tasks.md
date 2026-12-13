@@ -5,5 +5,5 @@
 - [x] 3 Viewer: wheel→horizontal mapping, keyboard stepping, hash sync, minimap
 - [x] 4 Viewer: `data-reveal` scroll-driven animations + reduced-motion guard
 - [x] 5 Spec + impl choices / `[[scene-id]]` jumps (rendering landed in 1, gliding in 3; tests here)
-- [ ] 6 Spec + impl EPUB fallback (one page per scene; choices → links); epubcheck
+- [x] 6 Spec + impl EPUB fallback (one page per scene; choices → links); epubcheck (fixture: 0 errors)
 - [ ] 7 Sample story in `examples/emaki-story/`; Playwright keyboard walk-through

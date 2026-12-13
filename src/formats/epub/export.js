@@ -9,10 +9,66 @@ import { createRenderer } from '../../render/pipeline.js'
 import { EPUB_FILES } from '../../constants.js'
 import { resolveInside } from '../../utils/paths.js'
 import { bookStyles } from '../../core/book.js'
+import { isEmaki } from '../../render/emaki.js'
+import { splitScenes, retargetLinks } from './scenes.js'
 
 /**
- * Renders every content item to its packaged XHTML document with the shared renderer.
- * Pages that contain inline SVG are marked so the manifest can declare it.
+ * The documents one content item is packaged as: one, or one per scene for an emaki story.
+ *
+ * @param {Object} item - Content item
+ * @param {Object} result - Renderer output for it
+ * @returns {Array<Object>} - `{ item, result, page, file, scene, tree }`
+ */
+function documentsOf(item, result) {
+	const page = toXhtmlPath(item.file)
+	const parts = isEmaki(item)
+		? splitScenes(result.hast, page)
+		: [{ file: page, scene: null, tree: result.hast }]
+	return parts.map((part) => ({ ...part, item, result, page }))
+}
+
+/** A document's markup: the renderer's own, unless the tree was split or its links changed. */
+const documentHtml = (doc, renderer) =>
+	doc.tree === doc.result.hast && !doc.changed ? doc.result.html : renderer.stringify(doc.tree)
+
+/** The title of a document: the page's, with the scene's title for later scenes of a story. */
+function documentTitle({ item, result, scene, file, page }) {
+	if (file === page) return item.title
+	const title = result.scenes.find((entry) => entry.id === scene)?.title ?? scene
+	return `${item.title}: ${title}`
+}
+
+/**
+ * A packaged content item for one document. Later scenes of a story get their own manifest
+ * order (`<order>-<scene>`) and a title naming the scene.
+ *
+ * @param {Object} doc - Document (see documentsOf)
+ * @param {Object} options - `{ book, renderer, styles }`
+ * @returns {Object} - Content item with XHTML content
+ */
+function packagedDocument(doc, { book, renderer, styles }) {
+	const { item } = doc
+	const html = documentHtml(doc, renderer)
+	const title = documentTitle(doc)
+	const scene = doc.file === doc.page ? {} : { order: `${item.order}-${doc.scene}`, title }
+	return {
+		...item,
+		...scene,
+		file: doc.file,
+		properties: /<svg[\s>]/.test(html) ? 'svg' : undefined,
+		content: xhtmlDocument({
+			title,
+			language: book.metadata?.language,
+			body: html,
+			styles: styles.map((file) => path.posix.relative(path.posix.dirname(item.file), file))
+		})
+	}
+}
+
+/**
+ * Renders every content item to its packaged XHTML document(s) with the shared renderer. Emaki
+ * stories become one document per scene (see scenes.js). Pages that contain inline SVG are
+ * marked so the manifest can declare it.
  *
  * @param {Object} book - Book with `contents`, `assets` and `metadata`
  * @param {Object} options - Export options (`mermaid` is passed to the renderer)
@@ -23,21 +79,13 @@ function renderContents(book, options) {
 	const renderer = createRenderer({ target: 'epub', book, mermaid: options.mermaid })
 	const generated = new Map()
 	const styles = bookStyles(book)
-	const contents = (book.contents ?? []).map((item) => {
+	const documents = (book.contents ?? []).flatMap((item) => {
 		const result = renderer.render(item)
 		result.generated.forEach((asset) => generated.set(asset.file, asset))
-		return {
-			...item,
-			file: toXhtmlPath(item.file),
-			properties: /<svg[\s>]/.test(result.html) ? 'svg' : undefined,
-			content: xhtmlDocument({
-				title: item.title,
-				language: book.metadata?.language,
-				body: result.html,
-				styles: styles.map((file) => path.posix.relative(path.posix.dirname(item.file), file))
-			})
-		}
+		return documentsOf(item, result)
 	})
+	retargetLinks(documents)
+	const contents = documents.map((doc) => packagedDocument(doc, { book, renderer, styles }))
 	return { contents, generated: [...generated.values()] }
 }
 

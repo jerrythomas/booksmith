@@ -110,8 +110,9 @@ function freshContext() {
  * @param {{ target: 'site'|'epub', book?: Object, mermaid?: { command?: string[]|null } }} options -
  *   Output target, the book whose pages and assets links may point at, and the Mermaid CLI
  *   (default: `mmdc` on the PATH; `null` disables)
- * @returns {{ render: Function }} - `render(item)` → `{ html, hast, headings, brokenLinks, assets,
- *   generated, warnings, scenes }`
+ * @returns {{ render: Function, stringify: Function }} - `render(item)` → `{ html, hast, headings,
+ *   brokenLinks, assets, generated, warnings, scenes }`; `stringify(hast)` serialises a (part of
+ *   a) rendered tree for the target, as `render` does
  */
 export function createRenderer({ target, book = {}, mermaid }) {
 	if (!STRINGIFY[target]) throw new Error(`Unknown render target: ${target}`)
@@ -125,6 +126,7 @@ export function createRenderer({ target, book = {}, mermaid }) {
 	const toHtml = unified().use(rehypeStringify, STRINGIFY[target])
 
 	return {
+		stringify: (tree) => toHtml.stringify(tree),
 		render(item) {
 			Object.assign(context, freshContext(), { item })
 			const toHast = processor(isEmaki(item))
