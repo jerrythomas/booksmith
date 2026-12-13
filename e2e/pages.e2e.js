@@ -194,3 +194,67 @@ test.describe('scroll layout', () => {
 		await expect(indicator(page)).toBeHidden()
 	})
 })
+
+test.describe('links in paged layouts', () => {
+	const ORCHARD = `${NOVEL_URL}/02-the-orchard/`
+	/** Whether an element has a fragment inside the page viewport. */
+	const inView = (page, selector) =>
+		page.evaluate((target) => {
+			const viewport = document.querySelector('.pages-viewport').getBoundingClientRect()
+			const box = document.querySelector(target).getBoundingClientRect()
+			return box.left >= viewport.left - 1 && box.right <= viewport.right + 1
+		}, selector)
+
+	test.beforeEach(async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 })
+		await layout(page, 'page')
+	})
+
+	test('a deep link opens on the page holding its heading', async ({ page }) => {
+		await page.goto(`${ORCHARD}#the-ferry`)
+
+		await expect.poll(async () => (await pages(page))[0]).toBeGreaterThan(1)
+		await expect.poll(() => inView(page, '#the-ferry')).toBe(true)
+	})
+
+	test('an outline link turns to its section, and Back returns', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 800 })
+		await page.goto(ORCHARD)
+		const outline = page.getByRole('navigation', { name: 'On this page' })
+
+		await outline.getByRole('link', { name: 'Evening' }).click()
+		await expect.poll(() => inView(page, '#evening')).toBe(true)
+		await expect(page).toHaveURL(`${ORCHARD}#evening`)
+
+		await page.goBack()
+		await expect.poll(async () => (await pages(page))[0]).toBe(1)
+	})
+
+	test('a search result opens on the page holding the section', async ({ page }) => {
+		await page.goto(`${NOVEL_URL}/`)
+		await page.getByRole('button', { name: 'Search' }).click()
+		await page.keyboard.type('The Ferry')
+		await page.getByRole('option').filter({ hasText: 'The Ferry' }).first().click()
+
+		await expect(page).toHaveURL(`${ORCHARD}#the-ferry`)
+		await expect.poll(() => inView(page, '#the-ferry')).toBe(true)
+	})
+
+	test('the outline marks the section on the page being read', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 800 })
+		await page.goto(ORCHARD)
+		const outline = page.getByRole('navigation', { name: 'On this page' })
+		const [, , count] = await pages(page)
+
+		for (let turn = 1; turn < count; turn++) await page.keyboard.press('ArrowRight')
+		await expect(outline.getByRole('link', { name: 'The Ferry' })).toHaveAttribute(
+			'aria-current',
+			'location'
+		)
+		for (let turn = 1; turn < count; turn++) await page.keyboard.press('ArrowLeft')
+		await expect(outline.getByRole('link', { name: 'Morning' })).toHaveAttribute(
+			'aria-current',
+			'location'
+		)
+	})
+})
