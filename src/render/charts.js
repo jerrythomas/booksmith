@@ -167,16 +167,83 @@ function checkChart(spec, data) {
 
 const CHART_DEFAULTS = { ...CHART_SIZE, label: '', prefix: 'user-content-chart-' }
 
-/** The drawn chart's SVG markup with styles inlined and runtime attributes removed. */
-function staticMarkup(window, target) {
-	const svg = target.querySelector('svg')
-	if (!svg) throw new Error('the chart produced no SVG')
+const SVG_NS = 'http://www.w3.org/2000/svg'
+/** Height of the title strip above each small-multiple panel. */
+const PANEL_TITLE = 22
+
+/** An SVG element in the chart window with the given attributes. */
+function svgNode(window, tag, attributes) {
+	const node = window.document.createElementNS(SVG_NS, tag)
+	Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, String(value)))
+	return node
+}
+
+/** A panel's title, centred above it in the text colour. */
+function panelTitle(window, text, x, y) {
+	const title = svgNode(window, 'text', {
+		x,
+		y,
+		'text-anchor': 'middle',
+		'font-size': 13,
+		fill: 'currentColor'
+	})
+	title.textContent = text ?? ''
+	return title
+}
+
+/**
+ * Small multiples, drawn as one SVG per panel inside HTML boxes, composed into a single SVG: each
+ * panel nested at its place in the grid, under its title.
+ *
+ * @param {Window} window - The chart window
+ * @param {Element} target - Where the chart was drawn
+ * @param {Element[]} panels - One SVG per panel, in order
+ * @param {{ cols?: number }} [facet] - The spec's facet (its column count)
+ * @returns {{ svg: Element, width: number, height: number }} - The composed SVG and its size
+ */
+function composePanels(window, target, panels, facet) {
+	const titles = [...target.querySelectorAll('[data-facet-title]')].map(
+		(title) => title.textContent
+	)
+	const [panelWidth, panelHeight] = ['width', 'height'].map((name) =>
+		Number(panels[0].getAttribute(name))
+	)
+	const columns = Math.max(1, facet?.cols ?? Math.min(panels.length, 3))
+	const rows = Math.ceil(panels.length / columns)
+	const width = columns * panelWidth
+	const height = rows * (panelHeight + PANEL_TITLE)
+	const svg = svgNode(window, 'svg', { width, height })
+	panels.forEach((panel, index) => {
+		const x = (index % columns) * panelWidth
+		const top = Math.floor(index / columns) * (panelHeight + PANEL_TITLE)
+		svg.append(panelTitle(window, titles[index], x + panelWidth / 2, top + 15))
+		panel.setAttribute('x', String(x))
+		panel.setAttribute('y', String(top + PANEL_TITLE))
+		svg.append(panel)
+	})
+	return { svg, width, height }
+}
+
+/**
+ * The drawn chart as one static SVG — styles inlined, runtime attributes removed, small multiples
+ * composed — with its size.
+ *
+ * @returns {{ markup: string, width: number, height: number }} - SVG markup and size
+ */
+function staticMarkup(window, target, size, facet) {
+	const svgs = [...target.querySelectorAll('svg')].filter(
+		(svg) => !svg.parentElement.closest('svg')
+	)
+	if (svgs.length === 0) throw new Error('the chart produced no SVG')
 	const rules = styleRules(window)
-	for (const element of [svg, ...svg.querySelectorAll('*')]) {
-		inlineStyles(rules, element)
-		stripRuntime(element)
-	}
-	return svg.outerHTML
+	for (const svg of svgs)
+		for (const element of [svg, ...svg.querySelectorAll('*')]) {
+			inlineStyles(rules, element)
+			stripRuntime(element)
+		}
+	if (svgs.length === 1) return { markup: svgs[0].outerHTML, ...size }
+	const { svg, width, height } = composePanels(window, target, svgs, facet)
+	return { markup: svg.outerHTML, width, height }
 }
 
 /**
@@ -198,8 +265,9 @@ export function renderChart(chart) {
 	window.document.body.append(target)
 	const stop = window.booksmithChart.render(target, { spec, data, width, height })
 	try {
-		const clean = svgElement(staticMarkup(window, target), label || spec.title || 'Chart', prefix)
-		clean.properties.viewBox = `0 0 ${width} ${height}`
+		const drawn = staticMarkup(window, target, { width, height }, spec.facet)
+		const clean = svgElement(drawn.markup, label || spec.title || 'Chart', prefix)
+		clean.properties.viewBox = `0 0 ${drawn.width} ${drawn.height}`
 		return clean
 	} finally {
 		stop()
