@@ -49,6 +49,22 @@ describe('chart renderer', () => {
 		expect(html).not.toMatch(/var\(--/)
 	})
 
+	it('keeps grid lines faint and dashed, as the chart styles them', () => {
+		const svg = renderChart({ spec: BAR, data: SALES })
+		const grid = selectAll('line', svg).filter(
+			(line) => line.properties.strokeDasharray !== undefined
+		)
+
+		expect(grid.length).toBeGreaterThan(3)
+		for (const line of grid) expect(Number(line.properties.opacity)).toBeLessThanOrEqual(0.3)
+	})
+
+	it('falls back to the default size when none is given', () => {
+		const svg = renderChart({ spec: BAR, data: SALES, width: undefined, height: undefined })
+
+		expect(svg.properties.viewBox).toBe('0 0 640 400')
+	})
+
 	it('draws a line chart as a path', () => {
 		const svg = renderChart({ spec: { ...BAR, geoms: [{ type: 'line' }] }, data: SALES })
 
