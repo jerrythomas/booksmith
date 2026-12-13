@@ -250,6 +250,70 @@ describe('static site export', () => {
 			fs.rmSync(tmp, { recursive: true, force: true })
 		}
 	})
+	describe('emaki stories', () => {
+		let tmp
+		const story = {
+			metadata: { title: 'Lantern' },
+			contents: [
+				{
+					id: 'story',
+					file: 'story.md',
+					title: 'The keeper',
+					layout: 'emaki',
+					content:
+						'# The keeper\n\n:::scene{#dawn bg=art/dawn.svg width=2}\n## Dawn\n:::\n\n:::scene{#river}\nRiver.\n:::'
+				}
+			],
+			nav: [{ id: 'story', title: 'The keeper', path: 'story.md', headings: [], children: [] }],
+			assets: [{ file: 'art/dawn.svg', content: '<svg viewBox="0 0 10 10"><circle r="4"/></svg>' }]
+		}
+		const built = (file) => new JSDOM(fs.readFileSync(path.join(tmp, file), 'utf8')).window.document
+
+		beforeAll(async () => {
+			tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'booksmith-site-emaki-'))
+			await exportBook(story, tmp, { format: 'site' })
+		})
+		afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }))
+
+		it('lay the scenes out on a horizontal track that spans the page', () => {
+			const doc = built('index.html')
+
+			expect(doc.querySelector('[data-booksmith-shell]').dataset.layout).toBe('emaki')
+			expect(doc.querySelector('main article').classList.contains('emaki-track')).toBe(true)
+			expect([...doc.querySelectorAll('article > .emaki-scene')].map((scene) => scene.id)).toEqual([
+				'dawn',
+				'river'
+			])
+			// the contents and outline columns give their width to the track
+			expect(doc.querySelector('.layout-contents')).toBeNull()
+			expect(doc.querySelector('.layout-outline')).toBeNull()
+		})
+
+		it('pass the layout and scene list to the browser and serve the background file', () => {
+			const data = JSON.parse(built('index.html').getElementById('booksmith-data').textContent)
+
+			expect(data.page.layout).toBe('emaki')
+			expect(data.scenes).toEqual([
+				{ id: 'dawn', title: 'Dawn', thumb: '/art/dawn.svg' },
+				{ id: 'river', title: 'river', thumb: null }
+			])
+			expect(fs.existsSync(path.join(tmp, 'art/dawn.svg'))).toBe(true)
+		})
+
+		it('size each scene in multiples of the track width', () => {
+			const css = fs.readFileSync(path.join(tmp, '_booksmith/viewer.css'), 'utf8')
+
+			expect(built('index.html').getElementById('dawn').getAttribute('style')).toBe('--width:2')
+			expect(css).toMatch(/\.emaki-scene\s*\{[^}]*calc\(var\(--width,\s*1\)\s*\*\s*100cqw\)/)
+		})
+
+		it('leave ordinary pages in the three-column layout', () => {
+			expect(page('index.html').querySelector('[data-booksmith-shell]').dataset.layout).toBe(
+				undefined
+			)
+			expect(page('index.html').querySelector('.layout-contents')).not.toBeNull()
+		})
+	})
 	describe('book stylesheets', () => {
 		let tmp
 		const styled = (config, css = 'body { font-family: "Book Serif" } p { text-indent: 1em }') => ({

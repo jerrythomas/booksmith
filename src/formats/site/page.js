@@ -1,4 +1,5 @@
 import { siteRoute } from '../../render/links.js'
+import { isEmaki } from '../../render/emaki.js'
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 
@@ -108,17 +109,34 @@ function neighbours(nav, id) {
 }
 
 /**
+ * For an emaki story, marks the page's layout and returns the scene list, which the Shell lays
+ * out on a horizontal track (see viewer/emaki.css); nothing for other pages.
+ *
+ * @param {Object} item - Content item
+ * @param {{ scenes?: Array<Object> }} rendered - Renderer output
+ * @param {Object} page - Page props (gains `layout`)
+ * @returns {Object} - `{ scenes }` or nothing
+ */
+function storyProps(item, rendered, page) {
+	if (!isEmaki(item)) return {}
+	page.layout = 'emaki'
+	return { scenes: rendered.scenes }
+}
+
+/**
  * Everything the viewer Shell needs for one page.
  *
  * @param {Object} book - Book (metadata, nav)
  * @param {Object} item - Content item
- * @param {{ html: string, headings: Array<Object> }} rendered - Renderer output for the item
+ * @param {{ html: string, headings: Array<Object>, scenes?: Array<Object> }} rendered - Renderer
+ *   output for the item
  * @returns {Object} - Shell props
  */
 export function shellProps(book, item, rendered) {
 	const nav = book.nav ?? []
 	const page = { id: item.id, title: item.title, route: siteRoute(item.file), file: item.file }
 	return {
+		...storyProps(item, rendered, page),
 		site: { title: book.metadata?.title ?? '', home: '/' },
 		page,
 		html: rendered.html,

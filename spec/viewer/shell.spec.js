@@ -139,3 +139,35 @@ describe('page title heading', () => {
 		])
 	})
 })
+
+describe('emaki story shell (server-rendered, no JavaScript)', () => {
+	let doc
+
+	beforeAll(async () => {
+		const { renderPage } = await import(path.join(VIEWER, 'server.js'))
+		const props = {
+			...PROPS,
+			page: { id: 'story', title: 'The Lantern Path', route: '/story/', layout: 'emaki' },
+			html: '<section class="emaki-scene" id="dawn"></section><section class="emaki-scene" id="river"></section>',
+			scenes: [
+				{ id: 'dawn', title: 'Dawn', thumb: '/art/dawn.svg' },
+				{ id: 'river', title: 'River', thumb: null }
+			]
+		}
+		doc = new JSDOM(renderPage(props).body).window.document
+	})
+
+	it('shows a minimap of the scenes as links, the first one current', () => {
+		const minimap = doc.querySelector('nav[aria-label="Scenes"]')
+		const links = [...minimap.querySelectorAll('a')]
+
+		expect(links.map((a) => [a.getAttribute('href'), a.textContent.trim()])).toEqual([
+			['#dawn', 'Dawn'],
+			['#river', 'River']
+		])
+		expect(links[0].getAttribute('aria-current')).toBe('step')
+		expect(links[1].hasAttribute('aria-current')).toBe(false)
+		expect(links[0].querySelector('img').getAttribute('src')).toBe('/art/dawn.svg')
+		expect(links[1].querySelector('img')).toBeNull()
+	})
+})

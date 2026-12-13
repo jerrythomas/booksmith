@@ -2,6 +2,7 @@ import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkGfm from 'remark-gfm'
 import remarkFrontmatter from 'remark-frontmatter'
+import remarkDirective from 'remark-directive'
 import remarkRehype from 'remark-rehype'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
@@ -13,6 +14,7 @@ import { indexBook, rehypeLinks } from './links.js'
 import { rehypeImages } from './images.js'
 import { SANITIZE_SCHEMA } from './sanitize.js'
 import { mermaidCommand, rehypeMermaid } from './mermaid.js'
+import { isEmaki, remarkEmaki, rehypeEmakiScenes, rehypeEmakiHeadings } from './emaki.js'
 
 const HEADING = /^h([1-6])$/
 
@@ -55,26 +57,29 @@ function rehypeSvgNamespace() {
 
 /**
  * The Markdown → hast processor: parse, sanitise user HTML, then add heading ids, links and
- * images for the target.
+ * images for the target. Emaki pages also parse directives (scenes, layers, choices); other
+ * pages never do, so `:::` and `:name` in ordinary prose stay text.
  *
- * @param {{ target: string, book: Object, context: Object, mermaid?: Object }} options - Target,
- *   book, the per-render context shared with the plugins, and Mermaid options
+ * @param {{ target: string, book: Object, context: Object, mermaid?: Object, emaki?: boolean }}
+ *   options - Target, book, the per-render context shared with the plugins, Mermaid options, and
+ *   whether this processor renders emaki pages
  * @returns {import('unified').Processor} - Processor
  */
-function markdownToHast({ target, book, context, mermaid }) {
+function markdownToHast({ target, book, context, mermaid, emaki = false }) {
 	const index = indexBook(book)
+	const processor = unified().use(remarkParse).use(remarkFrontmatter).use(remarkGfm)
+	if (emaki) processor.use(remarkDirective).use(remarkEmaki, { context })
 	return (
-		unified()
-			.use(remarkParse)
-			.use(remarkFrontmatter)
-			.use(remarkGfm)
+		processor
 			// footnote ids stay unprefixed here; the sanitiser applies the single user-content- prefix
 			.use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: '' })
 			.use(rehypeRaw)
 			// sanitise user input before adding our own ids, links and inline SVG (sanitised separately)
 			.use(rehypeSanitize, SANITIZE_SCHEMA)
 			.use(rehypeSvgNamespace)
+			.use(rehypeEmakiScenes, { target, index, context })
 			.use(rehypeSlug)
+			.use(rehypeEmakiHeadings, { context })
 			.use(rehypeLinks, { target, index, context })
 			.use(rehypeImages, { target, index, book, context })
 			.use(rehypeMermaid, { target, context, command: mermaidCommand(mermaid?.command) })
@@ -93,7 +98,8 @@ function freshContext() {
 		assets: new Set(),
 		svgCount: 0,
 		warnings: [],
-		generated: new Map()
+		generated: new Map(),
+		scenes: []
 	}
 }
 
@@ -104,20 +110,26 @@ function freshContext() {
  * @param {{ target: 'site'|'epub', book?: Object, mermaid?: { command?: string[]|null } }} options -
  *   Output target, the book whose pages and assets links may point at, and the Mermaid CLI
  *   (default: `mmdc` on the PATH; `null` disables)
- * @returns {{ render: Function }} - `render(item)` → `{ html, hast, headings, brokenLinks, assets,
- *   generated, warnings }`
+ * @returns {{ render: Function, stringify: Function }} - `render(item)` → `{ html, hast, headings,
+ *   brokenLinks, assets, generated, warnings, scenes }`; `stringify(hast)` serialises a (part of
+ *   a) rendered tree for the target, as `render` does
  */
 export function createRenderer({ target, book = {}, mermaid }) {
 	if (!STRINGIFY[target]) throw new Error(`Unknown render target: ${target}`)
 
 	// Rendering is synchronous, so per-call state can be shared with the plugins safely.
 	const context = freshContext()
-	const toHast = markdownToHast({ target, book, context, mermaid })
+	const processors = {}
+	// built on first use: most books have no emaki page
+	const processor = (emaki) =>
+		(processors[emaki] ??= markdownToHast({ target, book, context, mermaid, emaki }))
 	const toHtml = unified().use(rehypeStringify, STRINGIFY[target])
 
 	return {
+		stringify: (tree) => toHtml.stringify(tree),
 		render(item) {
 			Object.assign(context, freshContext(), { item })
+			const toHast = processor(isEmaki(item))
 			const hast = toHast.runSync(toHast.parse(item.content ?? ''))
 			return {
 				html: toHtml.stringify(hast),
@@ -126,7 +138,8 @@ export function createRenderer({ target, book = {}, mermaid }) {
 				brokenLinks: context.broken,
 				assets: [...context.assets],
 				generated: [...context.generated.values()],
-				warnings: context.warnings
+				warnings: context.warnings,
+				scenes: context.scenes
 			}
 		}
 	}

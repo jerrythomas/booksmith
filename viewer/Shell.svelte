@@ -4,7 +4,7 @@
 	import Breadcrumb from './Breadcrumb.svelte'
 	import Pager from './Pager.svelte'
 	import Search from './Search.svelte'
-	import Lightbox from './Lightbox.svelte'
+	import Minimap from './Minimap.svelte'
 	import { zoomableDiagrams, diagramFor } from './diagrams.js'
 	import { trackSections } from './sections.js'
 	import { onMount } from 'svelte'
@@ -26,6 +26,7 @@
 		breadcrumb = [],
 		prev = null,
 		next = null,
+		scenes = [],
 		live = false
 	} = $props()
 
@@ -33,6 +34,9 @@
 	let activeSection = $state(null)
 	let mounted = $state(false)
 	let diagram = $state(null)
+	// the lightbox is loaded the first time a diagram is opened (openDiagram), keeping it out of
+	// the entry bundle
+	let lightbox = $state(false)
 	let article = $state()
 	// the server cannot know the reader's theme (the pre-paint theme.js applies it), so the
 	// toggle's state is only claimed once running in the browser
@@ -40,10 +44,28 @@
 	// a page whose content has no h1 (an imported chapter titled by an image, say) shows its title
 	// as the heading, above the article so annotation offsets into the article's text stay put
 	const untitled = $derived(!headings.some((heading) => heading.depth === 1))
+	// an emaki story: the scenes run along one horizontal track that takes the page's full width
+	const emaki = $derived(page.layout === 'emaki')
+	// the scene in view: the first one until the story's navigation reports another (the server
+	// cannot know the hash); writable, so emaki.js can set it
+	let currentScene = $derived(scenes[0]?.id ?? null)
 
 	onMount(() => trackSections((id) => (activeSection = id)))
 	onMount(() => (mounted = true))
 	onMount(() => zoomableDiagrams(article))
+	// story navigation: loaded only on emaki pages, so other pages never download it
+	onMount(() => {
+		if (!emaki) return undefined
+		let stop = () => {}
+		let stopped = false
+		import('./emaki.js').then(({ startEmaki }) => {
+			if (!stopped) stop = startEmaki(article, { onScene: (id) => (currentScene = id) })
+		})
+		return () => {
+			stopped = true
+			stop()
+		}
+	})
 
 	// review and chat (live preview only): loaded on demand, so static sites never download them
 	let reviewOpen = $state(false)
@@ -86,6 +108,7 @@
 		const found = diagramFor(event.target)
 		if (!found) return
 		event.preventDefault()
+		lightbox = true
 		diagram = found
 	}
 
@@ -113,6 +136,7 @@
 <div
 	class="min-h-screen bg-paper text-ink"
 	data-booksmith-shell
+	data-layout={emaki ? 'emaki' : undefined}
 	style:--booksmith-header="{headerHeight}px"
 	use:shortcuts={commands}
 >
@@ -154,12 +178,14 @@
 		</div>
 	</header>
 	<div class="layout grid gap-8 px-4 py-6">
-		<aside class="layout-contents" data-chrome>
-			<Toc items={nav} current={page.id} />
-		</aside>
+		{#if !emaki}
+			<aside class="layout-contents" data-chrome>
+				<Toc items={nav} current={page.id} />
+			</aside>
+		{/if}
 		<main id="content" tabindex="-1" class="layout-main min-w-0">
 			<Breadcrumb crumbs={breadcrumb} />
-			{#if untitled && page.title}
+			{#if untitled && page.title && !emaki}
 				<div class="prose max-w-none mt-4"><h1>{page.title}</h1></div>
 			{/if}
 			<!-- diagrams in the article are made focusable after hydration (see diagrams.js); the
@@ -167,17 +193,22 @@
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 			<article
 				bind:this={article}
-				class="booksmith-book prose max-w-none mt-4"
+				class={['booksmith-book prose max-w-none mt-4', emaki && 'emaki-track']}
 				onclick={openDiagram}
 				onkeydown={openDiagram}
 			>
 				{@html html}
 			</article>
+			{#if emaki}
+				<Minimap {scenes} current={currentScene} />
+			{/if}
 			<Pager {prev} {next} />
 		</main>
-		<aside class="layout-outline" data-chrome>
-			<Outline {headings} active={activeSection} />
-		</aside>
+		{#if !emaki}
+			<aside class="layout-outline" data-chrome>
+				<Outline {headings} active={activeSection} />
+			</aside>
+		{/if}
 	</div>
 	{#if review}
 		{#await import('./review/Review.svelte') then { default: Review }}
@@ -194,4 +225,8 @@
 <svelte:body use:themable={{ theme: vibe }} />
 
 <Search bind:open={searchOpen} />
-<Lightbox bind:diagram onannotate={review ? annotateDiagram : null} />
+{#if lightbox}
+	{#await import('./Lightbox.svelte') then { default: Lightbox }}
+		<Lightbox bind:diagram onannotate={review ? annotateDiagram : null} />
+	{/await}
+{/if}

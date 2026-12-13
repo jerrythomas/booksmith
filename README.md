@@ -89,6 +89,51 @@ Markdown, so rules that target publisher classes (`.calibre3`) match nothing; ru
 (`p`, `h1`, `blockquote`) and `@font-face` fonts carry over. `booksmith validate` and `build`
 warn about listed files that are not stylesheets in the book, or that cannot be parsed.
 
+### Emaki stories
+
+A page with `layout: emaki` in its front matter is told as one horizontal picture scroll
+(絵巻, emaki): a row of scenes, each with its own background art.
+
+```text
+---
+layout: emaki
+---
+
+::::scene{#dawn bg=art/dawn.svg width=1.5 transition=fade}
+
+## Dawn
+
+The keeper lights the last lantern.
+
+:::layer{x=.6 y=.15 depth=.5}
+![A heron](art/heron.svg)
+:::
+
+:::choice[Which way?]
+
+- [Cross the bridge](#castle)
+- [[river]]
+:::
+::::
+```
+
+- `scene`: `#id`, `bg` (an SVG or image of the book, inlined when SVG), `width` (multiples of the
+  screen, default 1), `transition` (`fade`, `parallax` or `none`). A scene that holds other
+  blocks opens with four colons.
+- `layer`: a picture or text placed at `x`, `y` (fractions of the scene) that drifts at `depth`
+  (0–1) as the story scrolls.
+- `choice`: links (shown as buttons) to other scenes, for branching stories; `[[scene-id]]` is a
+  link to a scene anywhere on the page.
+- `data-reveal="fade|rise|zoom"` on an element of a scene's SVG makes it appear as the scene
+  scrolls into view.
+
+On the reading site the wheel scrolls sideways, ← → and PageUp/PageDown step one scene, a strip
+of thumbnails jumps to any scene, and the address keeps the current scene (`#dawn`). Readers who
+ask their system for reduced motion get no animation or parallax. In the EPUB each scene is a
+page of its own, in order, and choices are ordinary links. Directives are only read on emaki
+pages, so `:::` in other pages stays text. [examples/emaki-story](examples/emaki-story) is a
+complete ten-scene story.
+
 SVG images can be inlined with `![Caption](diagram.svg){inline}` (or `svg: inline` in front matter).
 Fenced ` ```mermaid ` blocks are rendered to SVG when the Mermaid CLI (`mmdc`, with its headless
 Chrome) is installed; otherwise they stay as code and a warning is reported. All HTML and SVG is
@@ -118,6 +163,7 @@ await exportBook(book, './my-book.epub', { format: 'epub' })
 | Reader site: TOC, search, deep links, themes, diagram zoom, live reload | ✅ working (M2)                                            |
 | Review annotations in `serve`, `review export` / `review list`          | ✅ working (M3)                                            |
 | AI editing with Muse: `serve` chat, `booksmith ai`, reviewed changesets | ✅ working (M4); needs `MUSE_API_KEY`                      |
+| Emaki stories: horizontal scenes, layers, choices; one EPUB page each   | ✅ working (M5)                                            |
 
 Milestones are described in [docs/roadmap.md](docs/roadmap.md) and specified as OpenSpec changes
 under [openspec/changes](openspec/changes).

@@ -119,6 +119,10 @@ function imageFile(node, index, context) {
 	return isRelative(src) ? checkedSource(src, index, context) : undefined
 }
 
+/** Whether an image should be inlined: marked `{inline}`, asked for by a plugin, or by the page. */
+const wantsInline = (node, marked, context) =>
+	marked || Boolean(node.data?.inline) || context.item.svg === 'inline'
+
 /**
  * The inline SVG element to use in place of an image, if it should be inlined.
  *
@@ -129,8 +133,7 @@ function imageFile(node, index, context) {
  * @returns {Object|undefined} - hast svg element
  */
 function inlineSvg(node, file, marked, { book, context }) {
-	const wanted = marked || context.item.svg === 'inline'
-	if (!wanted || !SVG_FILE.test(file)) return undefined
+	if (!wantsInline(node, marked, context) || !SVG_FILE.test(file)) return undefined
 	context.svgCount += 1
 	const prefix = `${CLOBBER_PREFIX}svg${context.svgCount}-`
 	return svgElement(readSvg(book, file), node.properties.alt ?? '', prefix)

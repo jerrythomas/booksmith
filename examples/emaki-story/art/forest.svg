@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 900" preserveAspectRatio="xMidYMid slice">
+  <title>Pines along the path</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e7efe3"/>
+      <stop offset="1" stop-color="#f3f5ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="2400" height="900" fill="url(#sky)"/>
+  <path d="M0 640 Q150.0 610 300 640 Q450.0 650.0 600 640 Q750.0 610 900 640 Q1050.0 650.0 1200 640 Q1350.0 610 1500 640 Q1650.0 650.0 1800 640 Q1950.0 610 2100 640 Q2250.0 650.0 2400 640 V900 H0 Z" fill="#9fb38f"/>
+  <g data-reveal="rise">
+    <rect x="140.4" y="700" width="19.200000000000003" height="96.0" fill="#6b4f3a"/>
+    <path d="M150 460.0 L246.0 716.0 L54.0 716.0 Z" fill="#4f7a5a"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="372.8" y="670" width="14.400000000000002" height="72.00000000000001" fill="#6b4f3a"/>
+    <path d="M380 490.0 L452.0 682.0 L308.0 682.0 Z" fill="#3f6a4c"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="600.4" y="640" width="19.200000000000003" height="96.0" fill="#6b4f3a"/>
+    <path d="M610 400.0 L706.0 656.0 L514.0 656.0 Z" fill="#5d8a64"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="832.8" y="700" width="14.400000000000002" height="72.00000000000001" fill="#6b4f3a"/>
+    <path d="M840 520.0 L912.0 712.0 L768.0 712.0 Z" fill="#4f7a5a"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="1060.4" y="670" width="19.200000000000003" height="96.0" fill="#6b4f3a"/>
+    <path d="M1070 430.0 L1166.0 686.0 L974.0 686.0 Z" fill="#3f6a4c"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="1292.8" y="640" width="14.400000000000002" height="72.00000000000001" fill="#6b4f3a"/>
+    <path d="M1300 460.0 L1372.0 652.0 L1228.0 652.0 Z" fill="#5d8a64"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="1520.4" y="700" width="19.200000000000003" height="96.0" fill="#6b4f3a"/>
+    <path d="M1530 460.0 L1626.0 716.0 L1434.0 716.0 Z" fill="#4f7a5a"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="1752.8" y="670" width="14.400000000000002" height="72.00000000000001" fill="#6b4f3a"/>
+    <path d="M1760 490.0 L1832.0 682.0 L1688.0 682.0 Z" fill="#3f6a4c"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="1980.4" y="640" width="19.200000000000003" height="96.0" fill="#6b4f3a"/>
+    <path d="M1990 400.0 L2086.0 656.0 L1894.0 656.0 Z" fill="#5d8a64"/>
+  </g>
+  <g data-reveal="rise">
+    <rect x="2212.8" y="700" width="14.400000000000002" height="72.00000000000001" fill="#6b4f3a"/>
+    <path d="M2220 520.0 L2292.0 712.0 L2148.0 712.0 Z" fill="#4f7a5a"/>
+  </g>
+  <rect y="780" width="2400" height="120" fill="#7b9a6c"/>
+</svg>

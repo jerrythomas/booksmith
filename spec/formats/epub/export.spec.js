@@ -204,6 +204,130 @@ describe('EPUB export', () => {
 		})
 	})
 
+	describe('emaki stories', () => {
+		const STORY = [
+			'# The keeper',
+			'',
+			'Before the first scene.',
+			'',
+			'::::scene{#dawn bg=art/dawn.svg}',
+			'## Dawn',
+			'',
+			':::choice[Where now?]',
+			'- [Cross the bridge](#castle)',
+			'- [[river]]',
+			':::',
+			'::::',
+			'',
+			':::scene{#river}',
+			'## River',
+			'',
+			'Back to [the start](#dawn) or [its heading](#dawn-title).',
+			':::',
+			'',
+			':::scene{#castle}',
+			'## Castle',
+			':::'
+		].join('\n')
+		const storyBook = () => ({
+			metadata: { title: 'Lantern' },
+			contents: [
+				{
+					id: 'story',
+					file: 'story.md',
+					title: 'The keeper',
+					order: 1,
+					layout: 'emaki',
+					content: STORY
+				},
+				{
+					id: 'notes/after',
+					file: 'notes/after.md',
+					title: 'After',
+					order: 2,
+					content: '# After\n\nSee [the castle](../story.md#castle) and [the story](../story.md).'
+				}
+			],
+			assets: [
+				{
+					file: 'art/dawn.svg',
+					content: '<svg viewBox="0 0 10 10"><circle r="4" data-reveal="rise"/></svg>'
+				}
+			]
+		})
+		const page = async (zip, file) => parseXml(await zip.file(file).async('string'))
+		const hrefs = (doc) =>
+			Array.from(doc.querySelectorAll('a')).map((a) => [a.textContent, a.getAttribute('href')])
+
+		let zip
+		let opf
+
+		beforeEach(async () => {
+			zip = await readEpub(await exportEpub(storyBook(), path.join(tmp, 'story.epub')))
+			opf = await zip.file('content.opf').async('string')
+		})
+
+		it('put each scene on its own page, in scene order in the spine', () => {
+			const doc = parseXml(opf)
+			const hrefOf = (id) => doc.querySelector(`manifest > item[id="${id}"]`).getAttribute('href')
+			const spine = Array.from(doc.querySelectorAll('spine > itemref')).map((ref) =>
+				hrefOf(ref.getAttribute('idref'))
+			)
+
+			expect(spine).toEqual([
+				'story.xhtml',
+				'story--river.xhtml',
+				'story--castle.xhtml',
+				'notes/after.xhtml'
+			])
+		})
+
+		it("keep the introduction with the first scene, under the page's own name", async () => {
+			const first = await page(zip, 'story.xhtml')
+
+			expect(first.querySelector('h1').textContent).toBe('The keeper')
+			expect(
+				Array.from(first.querySelectorAll('section')).map((scene) => scene.getAttribute('id'))
+			).toEqual(['dawn'])
+			expect(first.querySelector('#dawn svg circle')).not.toBeNull()
+			expect(
+				Array.from((await page(zip, 'story--river.xhtml')).querySelectorAll('section')).map(
+					(scene) => scene.getAttribute('id')
+				)
+			).toEqual(['river'])
+		})
+
+		it('turn choices and scene links into links to the page holding the scene', async () => {
+			expect(hrefs(await page(zip, 'story.xhtml'))).toEqual([
+				['Cross the bridge', 'story--castle.xhtml#castle'],
+				['river', 'story--river.xhtml#river']
+			])
+			expect(hrefs(await page(zip, 'story--river.xhtml'))).toEqual([
+				['the start', 'story.xhtml#dawn'],
+				['its heading', 'story.xhtml#dawn-title']
+			])
+		})
+
+		it('point links from other pages at the page holding the scene', async () => {
+			expect(hrefs(await page(zip, 'notes/after.xhtml'))).toEqual([
+				['the castle', '../story--castle.xhtml#castle'],
+				['the story', '../story.xhtml']
+			])
+		})
+
+		it('declare inline SVG only on the pages that have it', () => {
+			const properties = Object.fromEntries(
+				Array.from(parseXml(opf).querySelectorAll('manifest > item')).map((item) => [
+					item.getAttribute('href'),
+					item.getAttribute('properties')
+				])
+			)
+
+			expect(properties['story.xhtml']).toBe('svg')
+			expect(properties['story--river.xhtml']).toBeNull()
+		})
+	})
+
 	it('packages in-memory binary assets byte-for-byte', async () => {
 		const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff])
 		const book = {

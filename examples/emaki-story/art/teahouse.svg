@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <title>A tea house at the turn of the path</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4e6d4"/>
+      <stop offset="1" stop-color="#f8f1e6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <path d="M0 620 Q200.0 580 400 620 Q600.0 633.3333333333334 800 620 Q1000.0 580 1200 620 Q1400.0 633.3333333333334 1600 620 V900 H0 Z" fill="#c7b99f"/>
+  <g data-reveal="zoom">
+    <rect x="560" y="600" width="216.0" height="168.0" fill="#f1e4cc"/>
+    <path d="M531.2 600 L668.0 480.0 L804.8 600 Z" fill="#5d3a32"/>
+    <rect x="644.0" y="672.0" width="48.0" height="96.0" fill="#5b4636"/>
+  </g>
+  <path d="M520 470 q30 -60 60 0" fill="none" stroke="#bfb4a5" stroke-width="6" data-reveal="fade"/>
+  <g data-reveal="zoom">
+    <line x1="480" y1="588.0" x2="480" y2="621.8" stroke="#3b2f2a" stroke-width="3.9000000000000004"/>
+    <rect x="461.8" y="621.8" width="36.4" height="49.4" rx="10.4" fill="#f2a65a"/>
+    <circle cx="480" cy="646.5" r="9.1" fill="#fff1c9"/>
+  </g>
+  <g data-reveal="zoom">
+    <line x1="860" y1="588.0" x2="860" y2="621.8" stroke="#3b2f2a" stroke-width="3.9000000000000004"/>
+    <rect x="841.8" y="621.8" width="36.4" height="49.4" rx="10.4" fill="#f2a65a"/>
+    <circle cx="860" cy="646.5" r="9.1" fill="#fff1c9"/>
+  </g>
+  <rect y="770" width="1600" height="130" fill="#b9a585"/>
+</svg>

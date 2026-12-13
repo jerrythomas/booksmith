@@ -10,14 +10,14 @@ walkthrough of a system flow.
 ## What changes
 
 - A page with front matter `layout: emaki` is rendered as a horizontal scroll of
-  **scenes**. A scene is delimited by a `::: scene` container directive
-  (`remark-directive`) with attributes `id`, `bg` (SVG/image), `width` (viewport
+  **scenes**. A scene is delimited by a `:::scene{#id}` container directive
+  (`remark-directive`; see design.md for the exact syntax) with attributes `id`, `bg` (SVG/image), `width` (viewport
   multiples, default 1), and optional `transition` (`fade|parallax|none`).
 - Within a scene: Markdown text blocks plus positioned layers
-  (`::: layer {x=.6 y=.2 depth=0.5}`) for parallax. The scene's SVG can use
+  (`:::layer{x=.6 y=.2 depth=.5}`) for parallax. The scene's SVG can use
   `data-reveal` on elements to animate them in as the scene scrolls into view
   (scroll-driven CSS animations, with a JS IntersectionObserver fallback).
-- **Interactivity (optional)**: `::: choice` blocks render buttons that jump to a scene
+- **Interactivity (optional)**: `:::choice` blocks render buttons that jump to a scene
   id, giving branching stories. A `[[scene-id]]` link jumps along the scroll.
 - Navigation: wheel/trackpad scroll maps to horizontal movement, ←/→ and PageUp/PageDown
   step one scene, a minimap strip shows scene thumbnails, and the URL hash holds the
@@ -29,8 +29,8 @@ walkthrough of a system flow.
 
 ## Impact
 
-- Capabilities: `emaki` (ADDED), `render-pipeline` (MODIFIED: directive support)
-- New dep: `remark-directive`
+- Capabilities: `emaki` (ADDED), `render-pipeline` (ADDED: directives on emaki pages)
+- New dep: `remark-directive` 4.0.0 (pinned)
 - Sample: `examples/emaki-story/` (original story + SVG art made for this repo)
 
 ## Success measure

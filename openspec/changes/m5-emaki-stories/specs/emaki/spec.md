@@ -4,7 +4,7 @@
 
 ### Requirement: Emaki layout from Markdown
 
-A page with `layout: emaki` SHALL render its `::: scene` blocks as an ordered horizontal
+A page with `layout: emaki` SHALL render its `:::scene` blocks as an ordered horizontal
 track. Each scene's background and layers SHALL come from the referenced SVG/images.
 
 #### Scenario: Three-scene story
@@ -26,7 +26,7 @@ scene. The current scene SHALL be reflected in the URL hash.
 
 ### Requirement: Branching choices
 
-`::: choice` blocks SHALL render as buttons that move to the target scene id.
+`:::choice` blocks SHALL render as links styled as buttons (so they work without JavaScript and in EPUB) that move the track to the target scene id.
 
 #### Scenario: Choose a path
 

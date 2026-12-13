@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3200 900" preserveAspectRatio="xMidYMid slice">
+  <title>The long river, with two boats</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3eff4"/>
+      <stop offset="1" stop-color="#f4f7f3"/>
+    </linearGradient>
+  </defs>
+  <rect width="3200" height="900" fill="url(#sky)"/>
+  <path d="M0 520 Q250.0 470 500 520 Q750.0 536.6666666666666 1000 520 Q1250.0 470 1500 520 Q1750.0 536.6666666666666 2000 520 Q2250.0 470 2500 520 Q2750.0 536.6666666666666 3000 520 Q3250.0 470 3500 520 V900 H0 Z" fill="#c6d3c3"/>
+  <path d="M0 620 Q190.0 585 380 620 Q570.0 631.6666666666666 760 620 Q950.0 585 1140 620 Q1330.0 631.6666666666666 1520 620 Q1710.0 585 1900 620 Q2090.0 631.6666666666666 2280 620 Q2470.0 585 2660 620 Q2850.0 631.6666666666666 3040 620 Q3230.0 585 3420 620 V900 H0 Z" fill="#a9bfa6"/>
+  <path d="M0 700 C600 650 1200 760 1800 700 S2800 660 3200 710 V900 H0 Z" fill="#7aa6c2" data-reveal="fade"/>
+  <path d="M700 740 h180 l-30 30 h-120 Z" fill="#6b4f3a" data-reveal="rise"/>
+  <path d="M2100 760 h200 l-30 30 h-140 Z" fill="#6b4f3a" data-reveal="rise"/>
+  <g data-reveal="zoom">
+    <line x1="790" y1="660" x2="790" y2="686" stroke="#3b2f2a" stroke-width="3"/>
+    <rect x="776" y="686" width="28" height="38" rx="8" fill="#f2a65a"/>
+    <circle cx="790" cy="705" r="7" fill="#fff1c9"/>
+  </g>
+  <g data-reveal="zoom">
+    <line x1="2200" y1="680" x2="2200" y2="706" stroke="#3b2f2a" stroke-width="3"/>
+    <rect x="2186" y="706" width="28" height="38" rx="8" fill="#f2a65a"/>
+    <circle cx="2200" cy="725" r="7" fill="#fff1c9"/>
+  </g>
+</svg>

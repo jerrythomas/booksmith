@@ -10,12 +10,20 @@
 
 ### Features
 
+- Emaki stories: a page with `layout: emaki` is told as one horizontal scroll of scenes
+  (`:::scene{#id bg=art.svg width=2}`), with parallax layers, art that reveals as it scrolls in
+  (`data-reveal`), and branching choices (`:::choice`, `[[scene-id]]`). The reading site steps
+  through scenes with the wheel, ← → and PageUp/PageDown, keeps the scene in the address and
+  shows a thumbnail strip; reduced motion turns all animation off. In the EPUB each scene is its
+  own page. A ten-scene sample is in `examples/emaki-story`.
 - A book can use its own stylesheets: list them in `book.json` as `config.styles`. The EPUB links
   them from every page; the reading site applies them to the page text only, rewriting font and
   image urls and dropping remote loads. `booksmith import --styles` lists the EPUB's stylesheets.
 
 ### Fixes and improvements
 
+- The reading site's diagram lightbox is loaded the first time a diagram is opened, making the
+  script every page downloads about 3 KB smaller.
 - Saving a book whose metadata changed (a chat edit, `clean`) no longer drops the other keys of
   `book.json`, such as `config`.
 - The reading site shows a page's title as its heading when the page has no top-level heading
