@@ -58,6 +58,22 @@ function rehypeSvgNamespace() {
 }
 
 /**
+ * Rehype plugin for the EPUB: table cells' `align` (from Markdown column alignment) is not allowed
+ * in EPUB 3 content documents, so it becomes the equivalent `text-align` style.
+ *
+ * @returns {Function} - Transformer
+ */
+function rehypeCellAlignment() {
+	return (tree) => {
+		visit(tree, 'element', (node) => {
+			if ((node.tagName !== 'td' && node.tagName !== 'th') || !node.properties.align) return
+			node.properties.style = `text-align: ${node.properties.align}`
+			delete node.properties.align
+		})
+	}
+}
+
+/**
  * The Markdown → hast processor: parse, sanitise user HTML, then add heading ids, links and
  * images for the target. Emaki pages also parse directives (scenes, layers, choices); other
  * pages never do, so `:::` and `:name` in ordinary prose stay text.
@@ -84,6 +100,7 @@ function markdownToHast({ target, book, context, mermaid, emaki = false }) {
 			// sanitise user input before adding our own ids, links and inline SVG (sanitised separately)
 			.use(rehypeSanitize, SANITIZE_SCHEMA)
 			.use(rehypeSvgNamespace)
+			.use(target === 'epub' ? rehypeCellAlignment : () => undefined)
 			.use(rehypeEmakiScenes, { target, index, context })
 			.use(rehypeSlug)
 			.use(rehypeEmakiHeadings, { context })
