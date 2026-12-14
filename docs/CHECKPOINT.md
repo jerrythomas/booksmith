@@ -1,28 +1,26 @@
 # Checkpoint
 
-**Slice:** M7–M9 plan complete. Branch `chore/archive-m9` archives
-`m9-emaki-json-and-epub-motion` (PR #18 merged into develop)
+**Slice:** test speed and CI upkeep, branch `chore/test-speed-and-ci` (M7–M9 merged and archived;
+PR #19 merged)
 
 ## Done
 
-- M7 reading options (PR #16), M8 figures and JSON charts (PR #17), M9 JSON emaki, chart scenes
-  and CSS-only EPUB motion (PR #18): all merged, M7 and M8 archived
-- M9 archived: specs `emaki` (+2 requirements) and `epub-export` (+1) synced; `openspec validate
-  --specs` 11/11
-- Rokkit heatmap scale problem raised upstream: sensei-hq/rokkit#229
+- README spec reads `booksmith --help` once (was one CLI process per command, ~9 s → ~1.8 s)
+- Re-anchoring corpus renders each edited page once (was once per annotation)
+- Full suite 806/806, three runs in a row with no timeouts; lint at baseline (0 errors, 8 warnings)
+- CI: checkout v7.0.1 and setup-node v7.1.0 pinned by SHA (as in publish.yml); Node 24 (20 is EOL)
+- Rokkit issues raised: heatmap scale sensei-hq/rokkit#229, facet baseline sensei-hq/rokkit#230
 
 ## Next
 
 ```
-gh pr create --base develop   # archive PR for chore/archive-m9; merge on green
+git push -u origin chore/test-speed-and-ci && gh pr create --base develop   # merge on green
 ```
 
 ## Open questions
 
 - Apple Books itself not checked (WebKit stand-in passes); a manual look is the author's
-- Rokkit FacetPlot bars start at the data minimum (Booksmith draws facets itself); not yet raised
-- Two tests (README docs, re-anchoring) can time out at 5 s under full-suite load
-- CI still uses actions/checkout@v3
+- When Rokkit fixes #229/#230: drop the heatmap label note and Booksmith's own facet drawing
 
 ## Known broken
 
