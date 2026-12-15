@@ -1,29 +1,29 @@
 # Checkpoint
 
-**Slice:** none active. develop at `be08c9c` (PR #20 merged); no open OpenSpec changes.
-M0–M9 done and archived; book-styles and imported-pages-polish archived.
+**Slice:** Rokkit 1.16.3 upgrade, branch `chore/rokkit-1.16.3` (PR open; carries the #21
+checkpoint commit). No active OpenSpec change; M0–M9 done and archived.
 
 ## Done
 
-- M7 reading options (#16), M8 figures and JSON charts (#17), M9 JSON emaki, chart scenes and
-  CSS-only EPUB motion (#18); all archived (#19)
-- Test speedups: README spec spawns the CLI once, re-anchoring corpus renders each edited page once;
-  806 unit tests stable across repeated full runs; 101 Playwright (Chromium + WebKit)
-- CI on Node 24 with checkout v7.0.1 / setup-node v7.1.0 pinned by SHA (#20)
-- Rokkit issues raised: heatmap scale sensei-hq/rokkit#229, facet baseline sensei-hq/rokkit#230
+- All seven @rokkit packages at 1.16.3: an agreed exception to the two-week pin rule (own
+  library, one day old, carries the fixes for sensei-hq/rokkit#229 and #230)
+- Number-like labels (`06`) are chart categories: a heatmap of hours draws every cell; README note
+  on heatmap labels removed
+- Facets stay drawn by Booksmith (viewer/Chart.svelte): FacetPlot passes panels only x/y/color/
+  geoms, so `stack` and other spec options would be lost. Found and fixed: stacked facets were
+  scaled to single values, cutting bars off above the panel; now scaled to stacked totals
+- 808 unit, 101 Playwright (Chromium + WebKit); lint at baseline (0 errors, 8 warnings)
 
 ## Next
 
 ```
-git checkout develop && git pull --ff-only
-OPENSPEC_TELEMETRY=0 openspec list   # then propose the next milestone (openspec-propose)
+gh pr checks <this PR> --watch   # merge on green; then choose the next milestone (openspec-propose)
 ```
 
 ## Open questions
 
 - Apple Books itself not checked (WebKit stand-in passes): export examples/data-story and open it
-- When Rokkit ships #229/#230: drop the README heatmap label note and Booksmith's own facet
-  drawing (viewer/Chart.svelte, composePanels in src/render/charts.js); bump @rokkit/chart
+- Rokkit FacetPlot could forward the full spec (stack, axes, animate) — worth an upstream issue
 - Next milestone not yet chosen
 
 ## Known broken
