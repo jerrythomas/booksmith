@@ -106,8 +106,7 @@ on the reading site and in every e-reader, and their axes and labels follow the 
   `point`, `box`, `heatmap`, `arc` for pies with `"props": { "theta": "share" }`, `radar`, …),
   `stack`, `facet: { "by": "region", "cols": 3 }` for small multiples — plus `caption`, `width`,
   `height` and `data`: a list of rows, or a CSV or JSON file of the book. A CSV column is numeric
-  when every value in it is a number (codes like `06` stay text). Heatmap axes need category
-  labels (`6 am`, not `06`).
+  when every value in it is a number (codes like `06` stay text, and chart as categories).
 - A chart that cannot be drawn shows its caption and data as a table, and `booksmith validate`
   says why; the build carries on.
 
