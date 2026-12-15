@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jerrythomas/booksmith/blob/develop/src/assets/emaki.schema.json",
+  "$id": "https://github.com/sensei-hq/booksmith/blob/develop/src/assets/emaki.schema.json",
   "title": "Booksmith emaki story",
   "description": "A horizontal picture-scroll story: scenes in order, each with art, text, layers, a chart and choices. Named by a page's front matter (emaki: story.json).",
   "type": "object",

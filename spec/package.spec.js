@@ -46,3 +46,20 @@ describe('published package', () => {
 		expect(leaked).toEqual([])
 	})
 })
+
+describe('package metadata', () => {
+	const REPO = 'https://github.com/sensei-hq/booksmith'
+	const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'))
+
+	it('points npm at the sensei-hq repository: source, issues and home page', () => {
+		expect(pkg.repository).toEqual({ type: 'git', url: `git+${REPO}.git` })
+		expect(pkg.bugs).toEqual({ url: `${REPO}/issues` })
+		expect(pkg.homepage).toBe(`${REPO}#readme`)
+	})
+
+	it('names the emaki schema by its sensei-hq address', () => {
+		const schema = JSON.parse(fs.readFileSync('src/assets/emaki.schema.json', 'utf8'))
+
+		expect(schema.$id).toBe(`${REPO}/blob/develop/src/assets/emaki.schema.json`)
+	})
+})
