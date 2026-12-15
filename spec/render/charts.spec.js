@@ -144,6 +144,44 @@ describe('chart renderer', () => {
 		expect(bars.filter((bar) => Number(bar.properties.y) < 0)).toEqual([])
 	})
 
+	it('stacks a stacked spec in every small multiple: one column per month, segments one on another', () => {
+		const rows = ['North', 'South'].flatMap((quay) =>
+			['Jan', 'Feb'].flatMap((month) =>
+				['bulk', 'box'].map((kind, k) => ({ quay, month, kind, ships: 2 + k }))
+			)
+		)
+		const svg = renderChart({
+			spec: {
+				x: 'month',
+				y: 'ships',
+				fill: 'kind',
+				stack: true,
+				facet: { by: 'quay', cols: 2 },
+				geoms: [{ type: 'bar' }]
+			},
+			data: rows,
+			width: 600,
+			height: 240
+		})
+		const bars = selectAll('rect', svg)
+			.filter((rect) => rect.properties.role === 'graphics-symbol')
+			.map(({ properties }) => ({
+				x: Number(properties.x),
+				y: Number(properties.y),
+				height: Number(properties.height)
+			}))
+		const panels = [bars.slice(0, 4), bars.slice(4)]
+
+		for (const panel of panels) {
+			const columns = Map.groupBy(panel, (bar) => bar.x)
+			expect(columns.size).toBe(2)
+			for (const segments of columns.values()) {
+				const [lower, upper] = segments.toSorted((a, b) => b.y - a.y)
+				expect(upper.y + upper.height).toBeCloseTo(lower.y, 5)
+			}
+		}
+	})
+
 	it('keeps number-like labels as categories: a heatmap of hours "06"… draws every cell', () => {
 		const rows = ['06', '09', '12', '15'].flatMap((hour) =>
 			['Mon', 'Tue'].map((day, i) => ({ hour, day, arrivals: i + 1 }))
