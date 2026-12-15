@@ -8,8 +8,9 @@
 	 *
 	 * A spec with `facet` draws small multiples: one plot per value of `facet.by`, all on the same
 	 * scales — categories in one order, values from zero (or below, for negative data) to the
-	 * largest — each under a title; charts.js composes the panels into one SVG. (Rokkit's
-	 * FacetPlot starts each panel's values at the smallest, which leaves its bar with no height.)
+	 * largest, or to the largest stacked total when the spec stacks — each under a title;
+	 * charts.js composes the panels into one SVG. (Rokkit's FacetPlot passes each panel only x, y,
+	 * color and geoms, so stacking and the other spec options would be lost.)
 	 */
 	let { spec, data, width, height } = $props()
 
@@ -30,7 +31,23 @@
 	})
 	const columns = $derived(Math.max(1, spec.facet?.cols ?? Math.min(panels.length, 3)))
 	const rows = $derived(Math.max(1, Math.ceil(panels.length / columns)))
-	const values = $derived(data.map((row) => Number(row[spec.y])).filter(Number.isFinite))
+	/** Each stacked bar's lowest and highest ends: negative and positive values stack apart. */
+	function stackedEnds(rows) {
+		const ends = new Map()
+		for (const row of rows) {
+			const value = Number(row[spec.y])
+			if (!Number.isFinite(value)) continue
+			const key = JSON.stringify([row[spec.facet.by], row[spec.x]])
+			const [low, high] = ends.get(key) ?? [0, 0]
+			ends.set(key, value < 0 ? [low + value, high] : [low, high + value])
+		}
+		return [...ends.values()].flat()
+	}
+	const values = $derived(
+		spec.stack
+			? stackedEnds(data)
+			: data.map((row) => Number(row[spec.y])).filter(Number.isFinite)
+	)
 	const shared = $derived({
 		...spec,
 		facet: undefined,

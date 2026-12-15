@@ -119,6 +119,46 @@ describe('chart renderer', () => {
 		).toHaveLength(6)
 	})
 
+	it('scales stacked small multiples to the stacked totals, so every bar stays in its panel', () => {
+		const rows = ['North', 'South'].flatMap((quay) =>
+			['Jan', 'Feb'].flatMap((month) =>
+				['bulk', 'box'].map((kind, k) => ({ quay, month, kind, ships: 2 + k }))
+			)
+		)
+		const svg = renderChart({
+			spec: {
+				x: 'month',
+				y: 'ships',
+				fill: 'kind',
+				stack: true,
+				facet: { by: 'quay', cols: 2 },
+				geoms: [{ type: 'bar' }]
+			},
+			data: rows,
+			width: 600,
+			height: 240
+		})
+		const bars = selectAll('rect', svg).filter((rect) => rect.properties.role === 'graphics-symbol')
+
+		expect(bars).toHaveLength(8)
+		expect(bars.filter((bar) => Number(bar.properties.y) < 0)).toEqual([])
+	})
+
+	it('keeps number-like labels as categories: a heatmap of hours "06"… draws every cell', () => {
+		const rows = ['06', '09', '12', '15'].flatMap((hour) =>
+			['Mon', 'Tue'].map((day, i) => ({ hour, day, arrivals: i + 1 }))
+		)
+		const svg = renderChart({
+			spec: { x: 'hour', y: 'day', fill: 'arrivals', geoms: [{ type: 'heatmap' }] },
+			data: rows
+		})
+		const cells = selectAll('rect', svg).filter((rect) => rect.properties.fill !== 'none')
+		const labels = selectAll('text', svg).map((node) => node.children[0]?.value)
+
+		expect(cells.filter((cell) => Number(cell.properties.width) > 0)).toHaveLength(8)
+		expect(labels).toEqual(expect.arrayContaining(['06', '09', '12', '15']))
+	})
+
 	it('draws a line chart as a path', () => {
 		const svg = renderChart({ spec: { ...BAR, geoms: [{ type: 'line' }] }, data: SALES })
 

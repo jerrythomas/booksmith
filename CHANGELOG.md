@@ -44,6 +44,9 @@
 
 ### Fixes and improvements
 
+- Charts: labels that look like numbers (`06`, `2024`) are categories, so a heatmap of hours draws
+  every cell (Rokkit 1.16.3); stacked small multiples are scaled to their stacked totals, so no
+  bar is cut off above its panel.
 - EPUB: table column alignment is written as a style (`align` is not allowed in EPUB 3), and every
   asset, data files included, gets a valid media type — both made epubcheck fail before.
 - Inline SVG keeps dashed lines (`stroke-dasharray` was dropped by the sanitiser).
